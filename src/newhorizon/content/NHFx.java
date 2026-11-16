@@ -28,6 +28,8 @@ import newhorizon.NHSetting;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.game.PosLightning;
 import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
 import newhorizon.util.struct.Vec2Seq;
 
 import java.util.Arrays;
@@ -62,6 +64,13 @@ public class NHFx {
         trail.drawCap(e.color, e.rotation * e.foutpow());
         trail.draw(e.color, e.rotation * e.foutpow());
     }),
+
+    trailFadeAdvanced = new Effect(60f, 64f, e -> {
+        if (!(e.data instanceof NHTrail trail)) return;
+        e.lifetime = trail.style == null ? 18f : Math.max(trail.style.fadeLife, trail.style.smoke ? trail.style.smokeLife * 1.3f : 0f);
+        float baseDissolve = trail.style == null ? 0.75f : trail.style.dissolve;
+        NHTrailPolyRenderer.draw(trail, e.fout(Interp.pow2Out) * 0.45f, Mathf.lerp(baseDissolve, 1f, e.fin()));
+    }).layer(Layer.bullet - 0.05f),
 
     cautionOutline = new Effect(60f, e -> {
         Draw.color(e.color);
@@ -1995,18 +2004,3 @@ public class NHFx {
     }
 
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

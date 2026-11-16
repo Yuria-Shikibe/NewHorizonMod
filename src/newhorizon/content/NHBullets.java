@@ -42,6 +42,7 @@ import newhorizon.util.game.PosLightning;
 import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.EffectWrapper;
 import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.graphic.TrailStyle;
 
 import static arc.graphics.g2d.Draw.color;
 import static arc.graphics.g2d.Lines.*;
@@ -59,7 +60,7 @@ public class NHBullets {
             pesterBlackHole, nuBlackHole, laugraBullet,
             collapserBullet,
             railGun1, railGun2, railGun3,
-            declineProjectile, atomSeparator, blastEnergyPst, blastEnergyNgt,
+            declineProjectile, atomSeparator, blastEnergyPst, blastEnergyNgt, fusionEnergyBolt, darkEnergyBolt,
             warperBullet, airRaidBomb,
             hyperBlastLinker, hyperBlast,
             arc_9000, eternity, arc_9000_frag,
@@ -1190,9 +1191,10 @@ public class NHBullets {
             despawnEffect = NHFx.hyperBlast(backColor);
             shootEffect = NHFx.shootCircleSmall(backColor);
             smokeEffect = Fx.shootBigSmoke;
-            trailEffect = NHFx.trailToGray;
-            trailChance = 0.23f;
-            trailParam = 2.7f;
+            trailEffect = Fx.none;
+            trailChance = 0f;
+            lightRadius = 45f;
+            lightOpacity = 0.55f;
 
             trailLength = 15;
             trailWidth = 2.2f;
@@ -1225,7 +1227,9 @@ public class NHBullets {
             despawnEffect = NHFx.crossBlast(backColor);
             shootEffect = NHFx.shootCircleSmall(backColor);
             smokeEffect = Fx.shootBigSmoke;
-            trailEffect = NHFx.trailToGray;
+            trailEffect = Fx.none;
+            lightRadius = 45f;
+            lightOpacity = 0.55f;
 
             reloadMultiplier = 1.25f;
 
@@ -1235,6 +1239,169 @@ public class NHBullets {
 
             inaccuracy = 0;
         }};
+
+        fusionEnergyBolt = new AccelBulletType(5f, 520f, CIRCLE_BOLT) {
+            boolean trailConfigured;
+
+            {
+                frontColor = Color.white;
+                backColor = lightningColor = trailColor = lightColor = NHItems.fusionEnergy.color.cpy().lerp(Color.valueOf("ffb347"), 0.6f);
+
+                lifetime = 84f;
+                velocityBegin = 4.5f;
+                velocityIncrease = 10f;
+                accelerateBegin = 0.05f;
+                accelerateEnd = 0.7f;
+
+                homingPower = 0.07f;
+                homingRange = 520f;
+                homingDelay = 18f;
+
+                width = height = 10f;
+                pierce = true;
+                pierceCap = 3;
+                pierceBuilding = true;
+                shrinkX = shrinkY = 0f;
+
+                damage = 520f;
+                ammoMultiplier = 2f;
+                splashDamage = damage * 0.35f;
+                splashDamageRadius = 36f;
+                scaledSplashDamage = true;
+
+                lightning = 2;
+                lightningCone = 360f;
+                lightningLength = 6;
+                lightningLengthRand = 10;
+                lightningDamage = damage * 0.5f;
+
+                hitShake = despawnShake = 4f;
+                hitEffect = NHFx.hitSparkHuge;
+                despawnEffect = NHFx.crossBlast(backColor);
+                shootEffect = NHFx.shootCircleSmall(backColor);
+                smokeEffect = Fx.shootBigSmoke;
+                trailEffect = Fx.none;
+                trailChance = 0f;
+                lightRadius = 65f;
+                lightOpacity = 0.65f;
+
+                trailLength = 26;
+                trailWidth = 3.6f;
+                drawSize = 600f;
+
+                hitSound = Sounds.explosion;
+                despawnSound = Sounds.explosion;
+            }
+
+            @Override
+            public TrailStyle advancedTrailStyle() {
+                TrailStyle style = super.advancedTrailStyle();
+
+                if (!trailConfigured) {
+                    trailConfigured = true;
+
+                    style.maxPoints = 96;
+                    style.minStep = 3.2f;
+                    style.dissolve = 0.5f;
+                    style.tailSpread = 2.6f;
+                    style.widthScale = 4f;
+                    style.alphaPow = 0.8f;
+                    style.flowSpeed = 0.6f;
+                    style.turbulence = 0.7f;
+                    style.strandStrength = 0.5f;
+                    style.noiseWorldScale = 0.18f;
+                    style.strandWorldScale = 0.38f;
+                    style.edgeWorldScale = 0.12f;
+                    style.fadeLife = 14f;
+                    style.fadeDissolve = 0.45f;
+                    style.coreColor = Color.white;
+                }
+
+                return style;
+            }
+        };
+
+        darkEnergyBolt = new AccelBulletType(4.6f, 380f) {
+            boolean trailConfigured;
+
+            {
+                frontColor = NHColor.darkEnrFront;
+                backColor = lightningColor = trailColor = lightColor = NHItems.darkEnergy.color;
+
+                lifetime = 92f;
+                velocityBegin = 3.4f;
+                velocityIncrease = 7f;
+                accelerateBegin = 0.08f;
+                accelerateEnd = 0.78f;
+
+                homingPower = 0.14f;
+                homingRange = 620f;
+                homingDelay = 22f;
+
+                width = 12f;
+                height = 30f;
+                pierce = true;
+                pierceCap = 3;
+                shrinkX = shrinkY = 0f;
+
+                damage = 380f;
+                ammoMultiplier = 3f;
+                splashDamage = damage * 0.6f;
+                splashDamageRadius = 68f;
+                scaledSplashDamage = true;
+
+                lightning = 3;
+                lightningCone = 360f;
+                lightningLength = 8;
+                lightningLengthRand = 14;
+                lightningDamage = damage * 0.55f;
+
+                hitShake = despawnShake = 5f;
+                hitEffect = NHFx.lightningHitLarge(backColor);
+                despawnEffect = NHFx.crossBlast(backColor);
+                shootEffect = NHFx.shootCircleSmall(backColor);
+                smokeEffect = Fx.shootBigSmoke;
+                trailEffect = Fx.none;
+                trailChance = 0f;
+                lightRadius = 70f;
+                lightOpacity = 0.65f;
+
+                trailLength = 22;
+                trailWidth = 3.2f;
+                drawSize = 600f;
+
+                hitSound = Sounds.explosion;
+                despawnSound = Sounds.explosion;
+            }
+
+            @Override
+            public TrailStyle advancedTrailStyle() {
+                TrailStyle style = super.advancedTrailStyle();
+
+                if (!trailConfigured) {
+                    trailConfigured = true;
+
+                    style.maxPoints = 80;
+                    style.minStep = 3.2f;
+                    style.dissolve = 0.7f;
+                    style.tailSpread = 2.7f;
+                    style.widthScale = 4.5f;
+                    style.alphaPow = 0.75f;
+                    style.flowSpeed = 1f;
+                    style.turbulence = 1f;
+                    style.strandStrength = 0.7f;
+                    style.noiseWorldScale = 0.25f;
+                    style.strandWorldScale = 0.5f;
+                    style.edgeWorldScale = 0.16f;
+                    style.fadeLife = 14f;
+                    style.fadeDissolve = 0.85f;
+                    style.coreColor = NHItems.darkEnergy.color.cpy().lerp(Color.white, 0.55f);
+                    style.smoke = false;
+                }
+
+                return style;
+            }
+        };
 
         atomSeparator = new ContinuousFlameBulletType(300) {
             {
@@ -2855,4 +3022,3 @@ public class NHBullets {
         RaidBullets.load();
     }
 }
-

@@ -1851,7 +1851,10 @@ public class NHBlocks {
             armor = 10;
             requirements(Category.turret, BuildVisibility.shown, with(NHItems.irayrondPanel, 650, Items.tungsten, 375, NHItems.seniorProcessor, 150, NHItems.multipleSteel, 400));
             ammo(
-                    NHItems.thermoCorePositive, NHBullets.blastEnergyPst, NHItems.thermoCoreNegative, NHBullets.blastEnergyNgt
+                    NHItems.thermoCorePositive, NHBullets.blastEnergyPst,
+                    NHItems.thermoCoreNegative, NHBullets.blastEnergyNgt,
+                    NHItems.fusionEnergy, NHBullets.fusionEnergyBolt,
+                    NHItems.darkEnergy, NHBullets.darkEnergyBolt
             );
 
             shoot = new ShootBarrel() {{
@@ -2237,4 +2240,3 @@ public class NHBlocks {
         PayloadBlock.load();
     }
 }
-

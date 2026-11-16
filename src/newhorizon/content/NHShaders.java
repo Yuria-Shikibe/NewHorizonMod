@@ -30,12 +30,17 @@ public class NHShaders {
     public static GalaxyNebulaShader galaxyNebula;
     public static ShieldQuantumShader shieldQuantum;
     public static ShieldQuantumCompositeShader shieldQuantumComposite;
+    public static Shader trail;
+    public static Shader trailPoly;
 
     public static float alphaInner, alphaOuter;
 
     public static void init() {
         alphaInner = NHSetting.getFloat(NHSetting.GRAPHIC_GRAVITY_TRAP_ALPHA, 0.20f);
         alphaOuter = NHSetting.getFloat(NHSetting.GRAPHIC_GRAVITY_TRAP_OUTLINE_ALPHA, 0.60f);
+
+        trail = new Shader(getShaderFi("trail.vert"), getShaderFi("VFX_trail.frag"));
+        trailPoly = new Shader(getShaderFi("trailpoly.vert"), getShaderFi("VFX_trailPoly.frag"));
 
         gravityTrap = new ModShader("VFX_gravityTrap") {
             @Override

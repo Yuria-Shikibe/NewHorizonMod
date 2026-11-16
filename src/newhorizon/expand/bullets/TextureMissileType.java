@@ -21,6 +21,7 @@ import static mindustry.Vars.headless;
 public class TextureMissileType extends AccelBulletType {
     public TextureMissileType(float damage, String bulletSprite) {
         super(damage, bulletSprite);
+        advancedTrail = false;
 
         absorbable = false;
     }

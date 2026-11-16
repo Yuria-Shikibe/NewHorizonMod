@@ -34,10 +34,12 @@ public class TrailFadeBulletType extends AccelBulletType {
 
     public TrailFadeBulletType() {
         super();
+        advancedTrail = false;
     }
 
     public TrailFadeBulletType(float speed, float damage, String bulletSprite) {
         super(speed, damage, bulletSprite);
+        advancedTrail = false;
 
         impact = true;
     }

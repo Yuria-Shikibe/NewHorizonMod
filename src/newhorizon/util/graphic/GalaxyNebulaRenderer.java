@@ -51,8 +51,10 @@ public class GalaxyNebulaRenderer implements Disposable {
         var camera = Vars.renderer.planets.cam;
         var shader = NHShaders.galaxyNebula;
 
+        boolean cull = Gl.isEnabled(Gl.cullFace);
+
         Gl.depthMask(false);
-        Gl.disable(Gl.cullFace);
+        if (cull) Gl.disable(Gl.cullFace);
         Blending.additive.apply();
 
         shader.bind();
@@ -72,8 +74,10 @@ public class GalaxyNebulaRenderer implements Disposable {
         }
 
         Blending.normal.apply();
-        Gl.enable(Gl.cullFace);
-        Gl.cullFace(Gl.back);
+        if (cull) {
+            Gl.enable(Gl.cullFace);
+            Gl.cullFace(Gl.back);
+        }
         Gl.depthMask(true);
     }
 
