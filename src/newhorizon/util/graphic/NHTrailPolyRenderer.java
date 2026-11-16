@@ -121,6 +121,7 @@ public class NHTrailPolyRenderer {
         shader.bind();
         shader.setUniformMatrix4("u_proj", Draw.proj());
         shader.setUniformf("u_time", Time.time / 60f);
+        shader.setUniformf("u_seed", trail.seedX, trail.seedY);
         shader.setUniformf("u_color", color.r, color.g, color.b);
         shader.setUniformf("u_headColor", style.coreColor.r, style.coreColor.g, style.coreColor.b);
         shader.setUniformf("u_tailColor", tmpColor.r, tmpColor.g, tmpColor.b);

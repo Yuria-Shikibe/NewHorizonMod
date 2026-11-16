@@ -12,6 +12,7 @@ public class NHTrail {
     public int maxPoints = 48;
     public float minStep = 4f;
     public float phase = Mathf.random(360f);
+    public float seedX, seedY;
     public TrailStyle style;
     public Color color;
 
@@ -75,6 +76,11 @@ public class NHTrail {
         headX = x;
         headY = y;
         headWidth = width;
+    }
+
+    public void seed(int id) {
+        seedX = (id * 0.6180339f % 1f) * 97f;
+        seedY = (id * 0.4142135f % 1f) * 89f;
     }
 
     public void update(float x, float y, float width, float delta) {
@@ -203,6 +209,8 @@ public class NHTrail {
         out.headWidth = headWidth;
         out.started = started;
         out.phase = phase;
+        out.seedX = seedX;
+        out.seedY = seedY;
         out.style = style;
         out.color = color;
         return out;

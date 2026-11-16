@@ -245,6 +245,18 @@
 	"size": 1,
 	"color": 255
 },
+"new-horizon-advanced-scan-collector": {
+	"synthetic": true,
+	"solid": true,
+	"size": 4,
+	"color": 255
+},
+"new-horizon-advanced-scan-collector-link-entity": {
+	"synthetic": true,
+	"solid": true,
+	"size": 1,
+	"color": 255
+},
 "new-horizon-sand-cracker": {
 	"synthetic": true,
 	"solid": true,
@@ -417,6 +429,60 @@
 	"synthetic": true,
 	"solid": true,
 	"size": 1,
+	"color": 255
+},
+"new-horizon-insulated-wall": {
+	"synthetic": true,
+	"solid": true,
+	"size": 1,
+	"color": 255
+},
+"new-horizon-seton-wall": {
+	"synthetic": true,
+	"solid": true,
+	"size": 1,
+	"color": 255
+},
+"new-horizon-seton-wall-large": {
+	"synthetic": true,
+	"solid": true,
+	"size": 2,
+	"color": 255
+},
+"new-horizon-heavy-defence-wall": {
+	"synthetic": true,
+	"solid": true,
+	"size": 1,
+	"color": 255
+},
+"new-horizon-heavy-defence-wall-large": {
+	"synthetic": true,
+	"solid": true,
+	"size": 2,
+	"color": 255
+},
+"new-horizon-heavy-defence-door": {
+	"synthetic": true,
+	"solid": false,
+	"size": 1,
+	"color": 255
+},
+"new-horizon-heavy-defence-door-large": {
+	"synthetic": true,
+	"solid": false,
+	"size": 2,
+	"color": 255
+},
+"new-horizon-charge-wall": {
+	"synthetic": true,
+	"solid": true,
+	"size": 1,
+	"color": 255
+},
+"new-horizon-charge-wall-large": {
+	"synthetic": true,
+	"solid": true,
+	"size": 2,
 	"color": 255
 },
 "new-horizon-standard-regen-projector": {

@@ -119,6 +119,7 @@ public class AccelBulletType extends BasicBulletType {
             trail = existing;
         } else {
             trail = new NHTrail();
+            trail.seed(b.id);
             trail.style = advancedTrailStyle();
             trail.color = trailColor;
             trail.maxPoints = trail.style.maxPoints;

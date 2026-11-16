@@ -1,5 +1,7 @@
 new-horizon-Basic-jump-gate 1 1 2 0
 new-horizon-accumulating-storage 1 1 1 0
+new-horizon-advanced-scan-collector 1 1 4 0
+new-horizon-advanced-scan-collector-link-entity 1 1 1 0
 new-horizon-air-radiator 1 1 2 0
 new-horizon-air-raider 1 1 3 0
 new-horizon-alloy-smelter 1 1 3 0
