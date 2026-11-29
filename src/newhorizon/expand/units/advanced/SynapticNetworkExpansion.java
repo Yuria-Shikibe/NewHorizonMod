@@ -12,6 +12,7 @@ import mindustry.gen.Unit;
 import mindustry.world.Tile;
 import newhorizon.content.NHUnitTypes;
 import newhorizon.expand.units.advanced.SynapticNetworkState.Network;
+import newhorizon.expand.units.advanced.SynapticNetworkState.NodeLoss;
 import newhorizon.expand.units.unitEntity.SynapticClusterEntity;
 
 import java.util.BitSet;
@@ -73,9 +74,13 @@ final class SynapticNetworkExpansion {
     static Slot findSlot(Network network, SynapticClusterEntity core, float x, float y,
                          boolean growing, SynapticNodeIndex index) {
         Coverage area = coverage(network, core);
-        if (area.occupiedRegions.isEmpty() || (growing && area.coveredTiles >= area.targetTiles)) return null;
+        if (area.occupiedRegions.isEmpty() || (growing && area.coveredTiles >= area.targetTiles
+                && network.nodeLosses.isEmpty() && network.recoveryTargetNodeCount <= network.nodeIds.size)) return null;
 
-        Search search = new Search(network, core, area, index, x, y, growing);
+        boolean recovering = growing && (!network.nodeLosses.isEmpty()
+                || network.recoveryTargetNodeCount > network.nodeIds.size);
+        Search search = new Search(network, core, area, index, x, y, growing,
+                recovering ? preferredLoss(network, core) : null, recovering);
         for (SynapticClusterEntity node : area.connectedNodes) {
             for (int[] offset : SynapticNodeIndex.NEIGHBORS) {
                 int q = node.gridQ + offset[0], r = node.gridR + offset[1];
@@ -105,6 +110,46 @@ final class SynapticNetworkExpansion {
             }
         }
         return search.best;
+    }
+
+    private static NodeLoss preferredLoss(Network network, SynapticClusterEntity core) {
+        if (network.nodeLosses.isEmpty()) return null;
+        int[] lossesByFront = new int[SynapticNodeIndex.NEIGHBORS.length];
+        for (NodeLoss loss : network.nodeLosses.values()) lossesByFront[loss.frontId]++;
+        int preferredFront = -1;
+        for (int front = 0; front < lossesByFront.length; front++) {
+            if (preferredFront < 0 || lossesByFront[front] > lossesByFront[preferredFront]) preferredFront = front;
+        }
+
+        NodeLoss selected = null;
+        float farthest = Float.NEGATIVE_INFINITY;
+        for (NodeLoss loss : network.nodeLosses.values()) {
+            if (loss.frontId != preferredFront) continue;
+            float distance = Mathf.dst2(core.x, core.y, loss.x, loss.y);
+            if (distance > farthest || distance == farthest && (selected == null || loss.id < selected.id)) {
+                selected = loss;
+                farthest = distance;
+            }
+        }
+        return selected;
+    }
+
+    static int frontId(int q, int r) {
+        float x = q + r * 0.5f;
+        float y = r * Mathf.sqrt3 * 0.5f;
+        int selected = 0;
+        float best = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < SynapticNodeIndex.NEIGHBORS.length; i++) {
+            int[] direction = SynapticNodeIndex.NEIGHBORS[i];
+            float dx = direction[0] + direction[1] * 0.5f;
+            float dy = direction[1] * Mathf.sqrt3 * 0.5f;
+            float dot = x * dx + y * dy;
+            if (dot > best) {
+                selected = i;
+                best = dot;
+            }
+        }
+        return selected;
     }
 
     private static Coverage coverage(Network network, SynapticClusterEntity core) {
@@ -261,14 +306,17 @@ final class SynapticNetworkExpansion {
         final int requestRegion;
         final float margin = NHUnitTypes.synapticCluster.hitSize * 0.5f + tilesize;
         final boolean growing;
+        final NodeLoss preferredLoss;
+        final boolean recovering;
         final LongMap<Boolean> evaluated = new LongMap<>();
         Slot best;
         int bestScore = -1;
         float bestDistance = Float.POSITIVE_INFINITY;
         float bestThickness = Float.POSITIVE_INFINITY;
+        float bestLossDistance = Float.POSITIVE_INFINITY;
 
         Search(Network network, SynapticClusterEntity core, Coverage area, SynapticNodeIndex index,
-               float x, float y, boolean growing) {
+               float x, float y, boolean growing, NodeLoss preferredLoss, boolean recovering) {
             this.network = network;
             this.core = core;
             this.area = area;
@@ -277,6 +325,8 @@ final class SynapticNetworkExpansion {
             requestY = y;
             requestRegion = area.terrain.regionAt(x, y);
             this.growing = growing;
+            this.preferredLoss = preferredLoss;
+            this.recovering = recovering;
         }
 
         void consider(int q, int r, SynapticClusterEntity source, int passage) {
@@ -291,7 +341,9 @@ final class SynapticNetworkExpansion {
             evaluated.put(key, Boolean.TRUE);
 
             int gain = growing ? area.cover(x, y, region, false) : 0;
-            if (growing && gain == 0) return;
+            boolean restoresLoss = preferredLoss != null && q == preferredLoss.gridQ && r == preferredLoss.gridR;
+            boolean followsLossFront = preferredLoss != null && frontId(q, r) == preferredLoss.frontId;
+            if (growing && gain == 0 && !restoresLoss && !followsLossFront && !recovering) return;
             int openness = 0;
             for (int dy = -2; dy <= 2; dy++) {
                 for (int dx = -2; dx <= 2; dx++) {
@@ -300,6 +352,14 @@ final class SynapticNetworkExpansion {
                 }
             }
             int score = gain * 4 + openness;
+            if (growing && preferredLoss != null) {
+                if (restoresLoss) {
+                    score += 1_000_000;
+                } else if (frontId(q, r) == preferredLoss.frontId) {
+                    float steps = Mathf.dst2(x, y, preferredLoss.x, preferredLoss.y) / (spacing * spacing);
+                    score += Math.max(0, 50_000 - Mathf.floor(steps * 1_000f));
+                }
+            }
             float distance = Mathf.dst2(requestX, requestY, x, y);
             int byScore = Integer.compare(score, bestScore);
             int byDistance = Float.compare(bestDistance, distance);
@@ -321,14 +381,29 @@ final class SynapticNetworkExpansion {
             for (SynapticClusterEntity source : area.connectedNodes) {
                 int sourceRegion = area.terrain.regionAt(source.x, source.y);
                 if (sourceRegion == 0 || area.terrain.landByRegion[sourceRegion] != land) continue;
-                float thickness = mountainThickness(source.x, source.y, x, y, bestThickness);
+                float thickness = mountainThickness(source.x, source.y, x, y,
+                        preferredLoss == null ? bestThickness : Float.POSITIVE_INFINITY);
                 if (!(thickness > 0f) || !Float.isFinite(thickness)) continue;
                 float distance = source.dst2(x, y);
-                if (best != null && thickness == bestThickness && (distance > bestDistance
-                        || (distance == bestDistance && source.id() >= best.bridgeSourceId))) continue;
+                float lossDistance = preferredLoss == null ? 0f : Mathf.dst2(preferredLoss.x, preferredLoss.y, x, y);
+                if (best != null) {
+                    if (preferredLoss != null) {
+                        boolean followsPreferredFront = frontId(q, r) == preferredLoss.frontId;
+                        boolean bestFollowsPreferredFront = frontId(best.q, best.r) == preferredLoss.frontId;
+                        if (followsPreferredFront != bestFollowsPreferredFront) {
+                            if (!followsPreferredFront) continue;
+                        } else if (lossDistance > bestLossDistance || lossDistance == bestLossDistance
+                                && (thickness > bestThickness || thickness == bestThickness
+                                && (distance > bestDistance || distance == bestDistance && source.id() >= best.bridgeSourceId))) {
+                            continue;
+                        }
+                    } else if (thickness == bestThickness && (distance > bestDistance
+                            || (distance == bestDistance && source.id() >= best.bridgeSourceId))) continue;
+                }
                 best = new Slot(q, r, x, y, source.id());
                 bestThickness = thickness;
                 bestDistance = distance;
+                bestLossDistance = lossDistance;
             }
         }
     }

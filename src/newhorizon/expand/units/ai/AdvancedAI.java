@@ -58,11 +58,14 @@ public class AdvancedAI extends CommandAI {
 
     @Override
     public boolean retarget() {
-        return activeDefenseAttack() == null ? super.retarget() : timer.get(timerTarget, DEFENSE_RETARGET_INTERVAL);
+        return activeDefenseAttack() == null && activeLossAttack() == null
+                ? super.retarget() : timer.get(timerTarget, DEFENSE_RETARGET_INTERVAL);
     }
 
     @Override
     public Teamc findMainTarget(float x, float y, float range, boolean air, boolean ground) {
+        SynapticNetworkState.NodeLoss loss = activeLossAttack();
+        if (loss != null) return nearestLossThreat(loss.x, loss.y, air, ground);
         SynapticClusterEntity defense = activeDefenseAttack();
         return defense == null ? super.findMainTarget(x, y, range, air, ground)
                 : nearestDefenseThreat(defense, x, y, Float.POSITIVE_INFINITY, air, ground);
@@ -73,6 +76,12 @@ public class AdvancedAI extends CommandAI {
         if (hasManualOrder()) return super.findTarget(x, y, range, air, ground);
         SynapticNetworkState.CombatGroup group = AncientAdvancedAttackFramework.group(unit);
         if (group == null) return null;
+        SynapticNetworkState.NodeLoss loss = AncientAdvancedAttackFramework.lossTarget(group);
+        if (loss != null) {
+            SynapticNetworkState.UnitBinding binding = AncientAdvancedAttackFramework.binding(unit);
+            return binding != null && binding.defenseAttackNodeId == loss.id
+                    ? nearestLossThreat(loss.x, loss.y, air, ground) : null;
+        }
         SynapticClusterEntity defense = AncientAdvancedAttackFramework.defenseNode(group);
         if (defense != null) {
             SynapticNetworkState.UnitBinding binding = AncientAdvancedAttackFramework.binding(unit);
@@ -100,8 +109,19 @@ public class AdvancedAI extends CommandAI {
         }
         SynapticNetworkState.UnitBinding binding = AncientAdvancedAttackFramework.binding(unit);
         SynapticNetworkState.CombatGroup group = AncientAdvancedAttackFramework.group(unit);
-        if (group == null || binding == null || group.status == SynapticNetworkState.GROUP_WAITING) {
+        if (group == null || binding == null) {
             if (binding != null) binding.defenseAttackNodeId = -1;
+            holdPosition();
+            return;
+        }
+
+        SynapticNetworkState.NodeLoss loss = AncientAdvancedAttackFramework.lossTarget(group);
+        if (loss != null) {
+            updateLossAttack(loss);
+            return;
+        }
+        if (group.status == SynapticNetworkState.GROUP_WAITING) {
+            binding.defenseAttackNodeId = -1;
             holdPosition();
             return;
         }
@@ -166,6 +186,59 @@ public class AdvancedAI extends CommandAI {
         updateTargeting();
         if (target == null) moveToDestination(anchor(group, defense), 48f);
         else engage(target, false, null);
+    }
+
+    private void updateLossAttack(SynapticNetworkState.NodeLoss loss) {
+        SynapticNetworkState.UnitBinding binding = AncientAdvancedAttackFramework.binding(unit);
+        if (binding == null) return;
+        if (!unit.within(loss.x, loss.y, AncientAdvancedAttackFramework.DEFENSE_RALLY_RADIUS)) {
+            binding.defenseAttackNodeId = -1;
+            clearTarget();
+            moveToDestination(anchorPosition.set(loss.x, loss.y), 48f);
+            return;
+        }
+        if (binding.defenseAttackNodeId != loss.id) {
+            binding.defenseAttackNodeId = loss.id;
+            clearTarget();
+            timer.reset(timerTarget, DEFENSE_RETARGET_INTERVAL);
+        }
+        if (target != null && !validLossThreat(target, unit.type.targetAir, unit.type.targetGround)) target = null;
+        updateVisuals();
+        updateTargeting();
+        if (target == null) moveToDestination(anchorPosition.set(loss.x, loss.y), 48f);
+        else engage(target, false, null);
+    }
+
+    private SynapticNetworkState.NodeLoss activeLossAttack() {
+        if (unit == null || hasManualOrder()) return null;
+        SynapticNetworkState.UnitBinding binding = AncientAdvancedAttackFramework.binding(unit);
+        if (binding == null || binding.defenseAttackNodeId < 0 || binding.retreating) return null;
+        SynapticNetworkState.CombatGroup group = AncientAdvancedAttackFramework.group(unit);
+        SynapticNetworkState.NodeLoss loss = AncientAdvancedAttackFramework.lossTarget(group);
+        return loss != null && loss.id == binding.defenseAttackNodeId ? loss : null;
+    }
+
+    private Teamc nearestLossThreat(float x, float y, boolean air, boolean ground) {
+        ClosestThreat nearest = new ClosestThreat(x, y, DEFENSE_SEARCH_RADIUS);
+        Units.nearbyEnemies(unit.team, x, y, DEFENSE_SEARCH_RADIUS, enemy -> {
+            if (validLossThreat(enemy, air, ground)) nearest.consider(enemy);
+        });
+        if (ground) {
+            Vars.indexer.allBuildings(x, y, DEFENSE_SEARCH_RADIUS, building -> {
+                if (validLossThreat(building, air, true)) nearest.consider(building);
+            });
+        }
+        return nearest.target;
+    }
+
+    private boolean validLossThreat(Teamc enemy, boolean air, boolean ground) {
+        if (enemy == null || enemy.team() == unit.team || enemy.team() == Team.derelict) return false;
+        if (enemy instanceof Unit other) {
+            return validTarget(other) && other.checkTarget(air, ground) && other.targetable(unit.team)
+                    && !other.inFogTo(unit.team);
+        }
+        return ground && enemy instanceof Building building && validBuilding(building) && building.block.targetable
+                && building.block.flags.contains(BlockFlag.turret) && !building.inFogTo(unit.team);
     }
 
     private SynapticClusterEntity activeDefenseAttack() {

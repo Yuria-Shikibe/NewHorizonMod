@@ -44,7 +44,7 @@ final class ProbeFactoryRelocation {
         for (Tile anchor : anchors) {
             float x = anchor.worldx();
             float y = anchor.worldy();
-            if (!ProbeFactoryLayout.insideBounds(factory, radius, x, y)) continue;
+            if (!ProbeFactoryLayout.canBuildAt(factory, radius, x, y)) continue;
             Site expansion = new Site(factory, x, y, radius, false);
             Seq<Site> blockers = new Seq<>();
             float value = 0f;
@@ -113,7 +113,7 @@ final class ProbeFactoryRelocation {
         Site nearest = null;
         for (Tile anchor : anchors) {
             float candidateDistance = factory.dst2(anchor);
-            if (candidateDistance >= distance || !ProbeFactoryLayout.insideBounds(factory, radius, anchor.worldx(), anchor.worldy())) continue;
+            if (candidateDistance >= distance || !ProbeFactoryLayout.canBuildAt(factory, radius, anchor.worldx(), anchor.worldy())) continue;
             Site candidate = new Site(factory, anchor.worldx(), anchor.worldy(), radius, false);
             if (reserved.contains(candidate::overlaps)) continue;
             reserved.add(candidate);
@@ -129,7 +129,7 @@ final class ProbeFactoryRelocation {
 
     private static boolean hasExit(Site site, Seq<Site> occupied) {
         if (site.factory.selectedProduction == null) return true;
-        return ProbeFactoryExitAI.hasExit(site.factory, site.radius, site.x, site.y, (x, y, margin) -> {
+        return ProbeFactoryExitAI.hasExit(site.factory, site.factory.selectedProduction, site.radius, site.x, site.y, (x, y, margin) -> {
             for (Site other : occupied) {
                 if (other != site && ProbeFactoryLayout.blocksExit(x, y, margin, other.radius, other.x, other.y)) return false;
             }

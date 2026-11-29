@@ -253,7 +253,7 @@ public final class ProbeColonyManager {
     }
 
     static boolean canKeepFactoryPosition(ProbeEntity factory, UnitType type) {
-        return ProbeFactoryLayout.canPlace(factory, factory.x, factory.y, ProbeProductionPlan.factoryRadius(type), probes);
+        return ProbeFactoryLayout.canPlace(factory, type, factory.x, factory.y, ProbeProductionPlan.factoryRadius(type), probes);
     }
 
     private static ProbeEntity findFactory(ProbeEntity probe) {
@@ -329,7 +329,8 @@ public final class ProbeColonyManager {
         if (factory.selectedProduction == null) return true;
         float radius = ProbeProductionPlan.factoryRadius(factory.selectedProduction);
         float previousRadius = factory.factoryRadius;
-        if (radius <= previousRadius || ProbeFactoryLayout.canPlace(factory, factory.x, factory.y, radius, probes)) {
+        if (radius == previousRadius) return true;
+        if (ProbeFactoryLayout.canPlace(factory, factory.x, factory.y, radius, probes)) {
             factory.factoryRadius = radius;
             return true;
         }
@@ -430,8 +431,12 @@ public final class ProbeColonyManager {
             AncientAdvancedAttackFramework.updateProductionRequestReason(factory, "NO_CAPACITY");
             return;
         }
-        if (networkManaged && !ProbeFactoryExitAI.hasExit(factory, type)) {
+        if (!ProbeFactoryExitAI.hasExit(factory, type)) {
             AncientAdvancedAttackFramework.updateProductionRequestReason(factory, "NO_EXIT");
+            if (factory.controller() instanceof ProbeAI && targetSearchBudget > 0 && Time.time >= factory.miningTargetRetry) {
+                factory.miningTargetTile = -2;
+                deploymentTarget(factory);
+            }
             return;
         }
         float buildTime = ProbeProductionPlan.buildTime(type);

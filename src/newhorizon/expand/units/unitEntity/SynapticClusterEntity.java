@@ -94,6 +94,12 @@ public class SynapticClusterEntity extends UnitEntity {
     }
 
     @Override
+    public void killed() {
+        if (isAdded()) AncientAdvancedAttackFramework.onNodeDestroyed(this);
+        super.killed();
+    }
+
+    @Override
     public void rawDamage(float amount) {
         float before = Math.max(0f, health);
         super.rawDamage(amount);

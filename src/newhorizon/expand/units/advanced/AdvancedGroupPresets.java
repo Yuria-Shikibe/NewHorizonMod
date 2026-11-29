@@ -29,10 +29,12 @@ public final class AdvancedGroupPresets {
         loaded = true;
 
         // The first argument is the explicit aiMode field for every hand-authored entry.
-        add(0, "histone-patrol", 1, 0.5f, 0.5f,
+        add(0, "histone-1", 1, 0.5f, 0.5f,
+                member(NHUnitTypes.histone, 3));
+        add(0, "histone-2", 1, 0.5f, 0.5f,
                 member(NHUnitTypes.histone, 3));
         add(0, "enzyme-escort", 2, 0.5f, 0.5f,
-                member(NHUnitTypes.restrictionEnzyme, 1), member(NHUnitTypes.histone, 2));
+                member(NHUnitTypes.restrictionEnzyme, 3), member(NHUnitTypes.histone, 4));
         add(1, "pester-assault", 3, 0f, 1f,
                 member(NHUnitTypes.pester, 1), member(NHUnitTypes.histone, 4));
         add(2, "lymph-defense", 4, 1f, 0f,

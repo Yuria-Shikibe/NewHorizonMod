@@ -9,7 +9,6 @@ import mindustry.gen.Groups;
 import mindustry.gen.Teamc;
 import mindustry.gen.Unit;
 import mindustry.type.UnitType;
-import mindustry.world.Tile;
 import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 
@@ -97,9 +96,9 @@ public final class ProbeFactoryExitAI extends CommandAI {
                 (x, y, margin) -> ProbeColonyManager.canExitAt(type, x, y, factory.id()));
     }
 
-    static boolean hasExit(ProbeEntity factory, float radius, float x, float y, ExitClearance clearance) {
+    static boolean hasExit(ProbeEntity factory, UnitType type, float radius, float x, float y, ExitClearance clearance) {
         int networkId = AncientAdvancedAttackFramework.networkId(factory);
-        return findExit(factory.selectedProduction, factory.team.id, x, y, radius * 2f, 0,
+        return findExit(type, factory.team.id, x, y, radius * 2f, 0,
                 (exitX, exitY, margin) -> (networkId == 0
                         || AncientAdvancedAttackFramework.containsPoint(networkId, exitX, exitY, margin))
                         && clearance.clear(exitX, exitY, margin));
@@ -110,8 +109,7 @@ public final class ProbeFactoryExitAI extends CommandAI {
         float margin = type.hitSize / 2f + tilesize;
         float centerX = x + extent / 2f;
         float centerY = y + extent / 2f;
-        Tile center = world.tileWorld(centerX, centerY);
-        if (!canPass(type, teamId, center)) return false;
+        if (!ProbeFactoryLayout.clearProductionArea(type, teamId, centerX, centerY)) return false;
         for (float clearance : exitClearances) {
             for (int attempt = 0; attempt < 8; attempt++) {
                 float angle = ((offset + attempt) & 7) * 45f;
@@ -121,17 +119,13 @@ public final class ProbeFactoryExitAI extends CommandAI {
                 float targetX = centerX + directionX * distance;
                 float targetY = centerY + directionY * distance;
                 if (targetX < margin || targetY < margin || targetX > world.unitWidth() - margin || targetY > world.unitHeight() - margin) continue;
-                if (!canPass(type, teamId, world.tileWorld(targetX, targetY))
+                if ((!type.flying && !ProbeFactoryLayout.clearProductionArea(type, teamId, targetX, targetY))
                         || !clearanceCheck.clear(targetX, targetY, margin)) continue;
                 exitPosition.set(targetX, targetY);
                 return true;
             }
         }
         return false;
-    }
-
-    private static boolean canPass(UnitType type, int teamId, Tile tile) {
-        return tile != null && (type.flying || type.pathCost.getCost(teamId, mindustry.Vars.pathfinder.get(tile.x, tile.y)) != -1);
     }
 
     interface ExitClearance {

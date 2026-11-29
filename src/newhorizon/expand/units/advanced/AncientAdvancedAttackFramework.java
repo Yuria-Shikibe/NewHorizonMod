@@ -54,6 +54,7 @@ public final class AncientAdvancedAttackFramework {
     private static final float GROUP_WAIT_TICKS = 90f * Time.toSeconds;
     private static final float ATTACK_TICKS = 180f * Time.toSeconds;
     private static final float RETURN_TICKS = 60f * Time.toSeconds;
+    private static final int LOSS_GROUPS_PER_NODE = 4;
     private static final IntSet recruitmentDisabled = new IntSet();
     private static final IntSet pendingDefense = new IntSet();
     private static final SynapticNodeIndex nodeIndex = new SynapticNodeIndex();
@@ -127,6 +128,11 @@ public final class AncientAdvancedAttackFramework {
         SynapticNetworkState.Network network = network(group.networkId);
         if (network == null || network.status != SynapticNetworkState.ACTIVE) return null;
         return SynapticNetworkDefense.target(network, group.defenseNodeId);
+    }
+
+    public static SynapticNetworkState.NodeLoss lossTarget(SynapticNetworkState.CombatGroup group) {
+        SynapticNetworkState.Network network = group == null ? null : network(group.networkId);
+        return network == null || group.lossTargetNodeId < 0 ? null : network.nodeLosses.get(group.lossTargetNodeId);
     }
 
     public static void enableRecruitment(Team team, boolean enabled) {
@@ -474,6 +480,23 @@ public final class AncientAdvancedAttackFramework {
         scheduleNetworks = true;
     }
 
+    public static void onNodeDestroyed(SynapticClusterEntity node) {
+        if (state == null || node == null || !authoritative() || restoringWorld() || !node.isAdded() || node.isCore()) return;
+        SynapticNetworkState.Network network = state.networks.get(node.networkId);
+        if (network == null || network.status != SynapticNetworkState.ACTIVE || !network.nodeIds.contains(node.id())
+                || network.nodeLosses.containsKey(node.id())) return;
+
+        int front = SynapticNetworkExpansion.frontId(node.gridQ, node.gridR);
+        network.nodeLosses.put(node.id(), new SynapticNetworkState.NodeLoss(node.id(), front,
+                node.gridQ, node.gridR, node.x, node.y));
+        network.recoveryTargetNodeCount = Math.max(network.recoveryTargetNodeCount,
+                network.nodeIds.size + network.nodeLosses.size - 1);
+        dispatchLossResponse(network);
+        network.growthElapsed = 0f;
+        scheduleNetworks = true;
+        Log.info("[New Horizon] Synaptic node @ was destroyed on front @ of network @.", node.id(), front, network.id);
+    }
+
     public static void onNodeDamaged(SynapticClusterEntity node, float loss) {
         if (state == null || node == null || !node.isValid() || loss <= 0f || !authoritative() || restoringWorld()) return;
         SynapticNetworkState.Network network = state.networks.get(node.networkId);
@@ -531,10 +554,18 @@ public final class AncientAdvancedAttackFramework {
         for (SynapticNetworkState.Network network : state.networks.values()) {
             if (network.status != SynapticNetworkState.ACTIVE) continue;
             float progress = Mathf.clamp((network.nodeIds.size - 1f) / (MAX_GROWTH_INTERVAL_NODES - 1f));
-            float interval = Mathf.lerp(FIRST_CHILD_TICKS, MAX_GROWTH_INTERVAL_TICKS, progress);
+            boolean recovering = !network.nodeLosses.isEmpty()
+                    || network.recoveryTargetNodeCount > network.nodeIds.size;
+            float interval = recovering ? FIRST_CHILD_TICKS
+                    : Mathf.lerp(FIRST_CHILD_TICKS, MAX_GROWTH_INTERVAL_TICKS, progress);
             network.growthElapsed += elapsed;
             if (network.growthElapsed < interval) continue;
-            network.growthElapsed = growChild(network) ? 0f : Math.max(0f, interval - GROWTH_RETRY_TICKS);
+            if (growChild(network)) {
+                network.growthElapsed = 0f;
+            } else {
+                float retryDelay = Math.min(interval, GROWTH_RETRY_TICKS);
+                network.growthElapsed = Math.max(0f, interval - retryDelay);
+            }
         }
     }
 
@@ -711,6 +742,18 @@ public final class AncientAdvancedAttackFramework {
         long key = SynapticNodeIndex.key(node.gridQ, node.gridR);
         int existing = network.grid.get(key, -1);
         if (existing < 0 || existing == node.id()) network.grid.put(key, node.id());
+        int restoredLoss = -1;
+        for (SynapticNetworkState.NodeLoss loss : network.nodeLosses.values()) {
+            if (loss.gridQ == node.gridQ && loss.gridR == node.gridR) {
+                restoredLoss = loss.id;
+                break;
+            }
+        }
+        if (restoredLoss >= 0) network.nodeLosses.remove(restoredLoss);
+        if (network.recoveryTargetNodeCount > 0 && network.nodeIds.size >= network.recoveryTargetNodeCount) {
+            network.nodeLosses.clear();
+            network.recoveryTargetNodeCount = 0;
+        }
         nodeIndex.add(node);
         network.coverage = null;
         SynapticNetworkRenderer.index(node);
@@ -915,7 +958,7 @@ public final class AncientAdvancedAttackFramework {
             SynapticNetworkState.Network network = state.networks.get(networkId);
             if (network == null) continue;
             if (network.status != SynapticNetworkState.ACTIVE) continue;
-            shrinkPatrolGroups(network);
+            if (network.nodeLosses.isEmpty()) shrinkPatrolGroups(network);
             Seq<SynapticNetworkState.CombatGroup> groups = new Seq<>();
             for (SynapticNetworkState.CombatGroup group : state.groups.values()) {
                 if (group.networkId == network.id) groups.add(group);
@@ -924,12 +967,34 @@ public final class AncientAdvancedAttackFramework {
                 updateGroup(network, group, elapsed);
             }
             scheduleGroupProduction(network, groups);
+            dispatchLossResponse(network);
             SynapticNetworkDefense.assign(network, state.groups.values());
             pendingDefense.remove(networkId);
         }
     }
 
     private static void updateGroup(SynapticNetworkState.Network network, SynapticNetworkState.CombatGroup group, float elapsed) {
+        if (group.lossTargetNodeId >= 0) {
+            SynapticNetworkState.NodeLoss loss = network.nodeLosses.get(group.lossTargetNodeId);
+            if (loss == null) {
+                group.lossTargetNodeId = -1;
+                if (group.status != SynapticNetworkState.GROUP_WAITING) beginReturn(group);
+                return;
+            }
+            group.anchorX = loss.x;
+            group.anchorY = loss.y;
+            if (group.status == SynapticNetworkState.GROUP_WAITING) {
+                group.remainingTicks = GROUP_WAIT_TICKS;
+                return;
+            }
+            if (group.memberIds.isEmpty()) {
+                cancelGroup(group);
+                return;
+            }
+            group.status = SynapticNetworkState.GROUP_ACTIVE;
+            group.remainingTicks = ATTACK_TICKS;
+            return;
+        }
         boolean rallyingToDefense = group.status == SynapticNetworkState.GROUP_READY && defenseNode(group) != null;
         if (!rallyingToDefense) group.remainingTicks = Math.max(0f, group.remainingTicks - elapsed);
         switch (group.status) {
@@ -959,6 +1024,65 @@ public final class AncientAdvancedAttackFramework {
                 if (group.remainingTicks <= 0f || groupReturned(group)) cancelGroup(group);
             }
         }
+    }
+
+    private static void dispatchLossResponse(SynapticNetworkState.Network network) {
+        SynapticNetworkState.NodeLoss target = strongestLossFront(network);
+        if (target == null) return;
+
+        Seq<SynapticNetworkState.CombatGroup> available = new Seq<>();
+        for (SynapticNetworkState.CombatGroup group : state.groups.values()) {
+            if (group.networkId == network.id && group.status != SynapticNetworkState.GROUP_CANCELLED
+                    && !group.memberIds.isEmpty()) {
+                available.add(group);
+            }
+        }
+        if (available.isEmpty()) return;
+
+        float responseFraction = Math.min(1f, 0.8f + 0.2f * (network.nodeLosses.size - 1));
+        int wanted = Math.min(available.size, Mathf.ceil(available.size * responseFraction));
+        available.sort((first, second) -> {
+            int bySize = Integer.compare(second.memberIds.size, first.memberIds.size);
+            return bySize != 0 ? bySize : Integer.compare(first.id, second.id);
+        });
+        for (int i = 0; i < wanted; i++) {
+            SynapticNetworkState.CombatGroup group = available.get(i);
+            boolean changedTarget = group.lossTargetNodeId != target.id;
+            group.lossTargetNodeId = target.id;
+            group.patrolSlot = false;
+            group.defenseNodeId = -1;
+            group.anchorX = target.x;
+            group.anchorY = target.y;
+            group.targetTile = -1;
+            if (changedTarget && group.status != SynapticNetworkState.GROUP_WAITING) {
+                group.status = SynapticNetworkState.GROUP_ACTIVE;
+                group.remainingTicks = ATTACK_TICKS;
+            }
+        }
+    }
+
+    private static SynapticNetworkState.NodeLoss strongestLossFront(SynapticNetworkState.Network network) {
+        int[] lossesByFront = new int[SynapticNodeIndex.NEIGHBORS.length];
+        for (SynapticNetworkState.NodeLoss loss : network.nodeLosses.values()) lossesByFront[loss.frontId]++;
+        int front = -1;
+        for (int candidate = 0; candidate < lossesByFront.length; candidate++) {
+            if (front < 0 || lossesByFront[candidate] > lossesByFront[front]) front = candidate;
+        }
+
+        SynapticClusterEntity core = coreNode(network.id);
+        float originX = core == null ? 0f : core.x;
+        float originY = core == null ? 0f : core.y;
+        SynapticNetworkState.NodeLoss target = null;
+        float farthest = Float.NEGATIVE_INFINITY;
+        for (SynapticNetworkState.NodeLoss loss : network.nodeLosses.values()) {
+            if (loss.frontId != front) continue;
+            float distance = Mathf.dst2(originX, originY, loss.x, loss.y);
+            if (distance > farthest || distance == farthest && (target == null || loss.id < target.id)) {
+                target = loss;
+                farthest = distance;
+            }
+        }
+        return target;
     }
 
     private static void beginReturn(SynapticNetworkState.CombatGroup group) {
@@ -1068,6 +1192,15 @@ public final class AncientAdvancedAttackFramework {
         }
         group.status = SynapticNetworkState.GROUP_READY;
         cancelGroupRequests(group);
+        SynapticNetworkState.NodeLoss loss = network.nodeLosses.get(group.lossTargetNodeId);
+        if (loss != null) {
+            group.anchorX = loss.x;
+            group.anchorY = loss.y;
+            group.targetTile = -1;
+            group.status = SynapticNetworkState.GROUP_ACTIVE;
+            group.remainingTicks = ATTACK_TICKS;
+            return;
+        }
         Vec2 anchor = choosePressureAnchor(network);
         group.anchorX = anchor.x;
         group.anchorY = anchor.y;
@@ -1095,7 +1228,7 @@ public final class AncientAdvancedAttackFramework {
         }
         SynapticClusterEntity core = coreNode(network.id);
         attackSlot = attackSlot && core != null && nearestEnemyCore(network.team, core.x, core.y) != null;
-        if (waiting.isEmpty() && patrolSlots <= 0 && !attackSlot) return;
+        if (waiting.isEmpty() && patrolSlots <= 0 && !attackSlot && network.nodeLosses.isEmpty()) return;
 
         int factories = networkFactoryCount(network.id);
         int queueWidth = Math.max(1, factories);
@@ -1109,6 +1242,8 @@ public final class AncientAdvancedAttackFramework {
             waitingCount++;
         }
 
+        ensureLossGroups(network, idle, factories);
+
         // Replenish demand for free factories while each waiting group still occupies its mission slot.
         for (int added = 0; added < queueWidth && waitingCount < queueWidth && (patrolSlots > 0 || attackSlot); added++) {
             if (countProductionJobs(network) >= queueWidth) break;
@@ -1121,6 +1256,34 @@ public final class AncientAdvancedAttackFramework {
                 updateGroupRequests(group, factories > 0);
                 waitingCount++;
             }
+        }
+    }
+
+    private static void ensureLossGroups(SynapticNetworkState.Network network,
+                                         ObjectMap<UnitType, Seq<SynapticNetworkState.UnitBinding>> idle,
+                                         int factories) {
+        if (network.nodeLosses.isEmpty()) return;
+        SynapticNetworkState.NodeLoss target = strongestLossFront(network);
+        if (target == null) return;
+
+        int desired = Math.max(1, network.nodeLosses.size * LOSS_GROUPS_PER_NODE);
+        int existing = 0;
+        for (SynapticNetworkState.CombatGroup group : state.groups.values()) {
+            if (group.networkId == network.id && group.lossTargetNodeId >= 0
+                    && group.status != SynapticNetworkState.GROUP_CANCELLED) existing++;
+        }
+        int productionWidth = Math.max(1, factories);
+        int guard = desired - existing;
+        while (guard-- > 0 && countProductionJobs(network) < productionWidth) {
+            SynapticNetworkState.CombatGroup group = createGroup(network, idle, false, true);
+            if (group == null) break;
+            group.lossTargetNodeId = target.id;
+            group.patrolSlot = false;
+            group.anchorX = target.x;
+            group.anchorY = target.y;
+            group.targetTile = -1;
+            fillWaitingGroup(network, group, idle);
+            if (group.status == SynapticNetworkState.GROUP_WAITING) updateGroupRequests(group, factories > 0);
         }
     }
 

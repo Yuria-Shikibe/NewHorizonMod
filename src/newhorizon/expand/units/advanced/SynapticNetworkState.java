@@ -48,9 +48,11 @@ public final class SynapticNetworkState {
         public final IntSet nodeIds = new IntSet();
         public final LongMap<Integer> grid = new LongMap<>();
         final IntMap<DefenseRequest> defenseRequests = new IntMap<>();
+        final IntMap<NodeLoss> nodeLosses = new IntMap<>();
         SynapticNetworkExpansion.Coverage coverage;
         public float lastDamagePressure;
         public float growthElapsed;
+        public int recoveryTargetNodeCount;
 
         public Network(int id, Team team, int coreUnitId) {
             this.id = id;
@@ -63,6 +65,24 @@ public final class SynapticNetworkState {
         float remainingTicks;
         float sustainedTicks;
         float peakPressure;
+    }
+
+    public static final class NodeLoss {
+        public final int id;
+        public final int frontId;
+        public final int gridQ;
+        public final int gridR;
+        public final float x;
+        public final float y;
+
+        NodeLoss(int id, int frontId, int gridQ, int gridR, float x, float y) {
+            this.id = id;
+            this.frontId = frontId;
+            this.gridQ = gridQ;
+            this.gridR = gridR;
+            this.x = x;
+            this.y = y;
+        }
     }
 
     public static final class UnitBinding {
@@ -108,6 +128,7 @@ public final class SynapticNetworkState {
         public boolean retreating;
         public float nextTargetRetry;
         public int defenseNodeId = -1;
+        public int lossTargetNodeId = -1;
 
         public CombatGroup(int id, int networkId, String presetId, int aiMode) {
             this.id = id;
@@ -117,7 +138,8 @@ public final class SynapticNetworkState {
         }
 
         boolean canDefend() {
-            return patrolSlot && !memberIds.isEmpty() && (status == GROUP_READY || status == GROUP_ACTIVE);
+            return lossTargetNodeId < 0 && patrolSlot && !memberIds.isEmpty()
+                    && (status == GROUP_READY || status == GROUP_ACTIVE);
         }
     }
 

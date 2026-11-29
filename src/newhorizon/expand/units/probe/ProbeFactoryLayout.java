@@ -3,10 +3,13 @@ package newhorizon.expand.units.probe;
 import arc.math.Mathf;
 import arc.math.geom.Vec2;
 import arc.struct.Seq;
+import mindustry.core.World;
+import mindustry.type.UnitType;
 import mindustry.world.Tile;
 import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 
+import static mindustry.Vars.pathfinder;
 import static mindustry.Vars.tilesize;
 import static mindustry.Vars.world;
 
@@ -77,7 +80,7 @@ public final class ProbeFactoryLayout {
     }
 
     public static boolean canStay(ProbeEntity factory, Seq<ProbeEntity> probes) {
-        if (!insideBounds(factory, factory.factoryRadius, factory.x, factory.y)) return false;
+        if (!canBuildAt(factory, factory.factoryRadius, factory.x, factory.y)) return false;
         for (ProbeEntity other : probes) {
             if (other == factory || !other.isValid() || !other.factory || other.id() > factory.id()) continue;
             Tile destination = moving(other) ? ProbeColonyManager.targetTile(other.miningTargetTile) : null;
@@ -94,6 +97,10 @@ public final class ProbeFactoryLayout {
     }
 
     public static boolean canPlace(ProbeEntity factory, float x, float y, float radius, Seq<ProbeEntity> probes) {
+        return canPlace(factory, factory.selectedProduction, x, y, radius, probes);
+    }
+
+    static boolean canPlace(ProbeEntity factory, UnitType type, float x, float y, float radius, Seq<ProbeEntity> probes) {
         if (!insideBounds(factory, radius, x, y)) return false;
         for (ProbeEntity other : probes) {
             if (other == factory || !other.isValid() || (!other.factory && !other.factoryCandidate)) continue;
@@ -102,6 +109,21 @@ public final class ProbeFactoryLayout {
             float anchorX = destination == null ? other.x : destination.worldx();
             float anchorY = destination == null ? other.y : destination.worldy();
             if (overlaps(radius, x, y, other.factoryRadius, anchorX, anchorY)) return false;
+        }
+        if (type == null) return clearProductionArea(null, factory.team.id, x + radius, y + radius);
+        return ProbeFactoryExitAI.hasExit(factory, type, radius, x, y,
+                (exitX, exitY, margin) -> clearOfReservedFactories(factory, exitX, exitY, margin, probes));
+    }
+
+    private static boolean clearOfReservedFactories(ProbeEntity factory, float x, float y, float margin,
+                                                    Seq<ProbeEntity> probes) {
+        for (ProbeEntity other : probes) {
+            if (other == factory || !other.isValid() || (!other.factory && !other.factoryCandidate)) continue;
+            Tile destination = other.miningTarget();
+            if ((!other.factory || moving(other)) && destination == null) continue;
+            float anchorX = destination == null ? other.x : destination.worldx();
+            float anchorY = destination == null ? other.y : destination.worldy();
+            if (blocksExit(x, y, margin, other.factoryRadius, anchorX, anchorY)) return false;
         }
         return true;
     }
@@ -156,7 +178,26 @@ public final class ProbeFactoryLayout {
         return null;
     }
 
-    static boolean insideBounds(ProbeEntity factory, float radius, float x, float y) {
+    static boolean canBuildAt(ProbeEntity factory, float radius, float x, float y) {
+        return insideBounds(factory, radius, x, y)
+                && clearProductionArea(factory.selectedProduction, factory.team.id, x + radius, y + radius);
+    }
+
+    static boolean clearProductionArea(UnitType type, int teamId, float x, float y) {
+        float halfSize = type == null ? 0f : type.hitSize * 0.5f;
+        int minX = World.toTile(x - halfSize), maxX = World.toTile(x + halfSize);
+        int minY = World.toTile(y - halfSize), maxY = World.toTile(y + halfSize);
+        for (int tx = minX; tx <= maxX; tx++) {
+            for (int ty = minY; ty <= maxY; ty++) {
+                Tile tile = world.tile(tx, ty);
+                if (tile == null || tile.solid() || tile.overlay().solid) return false;
+            }
+        }
+        return type == null || type.flying
+                || type.pathCost.getCost(teamId, pathfinder.get(World.toTile(x), World.toTile(y))) != -1;
+    }
+
+    private static boolean insideBounds(ProbeEntity factory, float radius, float x, float y) {
         return insideWorld(radius, x, y) && insideNetwork(factory, radius, x, y);
     }
 

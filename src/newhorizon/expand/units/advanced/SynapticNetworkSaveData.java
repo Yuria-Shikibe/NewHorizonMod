@@ -10,9 +10,10 @@ import java.io.DataOutput;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 
 public final class SynapticNetworkSaveData implements SaveFileReader.CustomChunk {
-    private static final short VERSION = 4;
+    private static final short VERSION = 5;
     private static final int MAX_RECORDS = 100000;
     private static final int MAX_CHUNK_BYTES = 64 * 1024 * 1024;
     private final SynapticNetworkState state;
@@ -41,6 +42,16 @@ public final class SynapticNetworkSaveData implements SaveFileReader.CustomChunk
             out.writeInt(network.coreUnitId);
             out.writeByte(network.status);
             out.writeFloat(network.growthElapsed);
+            out.writeInt(network.recoveryTargetNodeCount);
+            out.writeInt(network.nodeLosses.size);
+            for (IntMap.Entry<SynapticNetworkState.NodeLoss> loss : network.nodeLosses) {
+                out.writeInt(loss.value.id);
+                out.writeInt(loss.value.frontId);
+                out.writeInt(loss.value.gridQ);
+                out.writeInt(loss.value.gridR);
+                out.writeFloat(loss.value.x);
+                out.writeFloat(loss.value.y);
+            }
         }
         out.writeInt(state.bindings.size);
         for (IntMap.Entry<SynapticNetworkState.UnitBinding> entry : state.bindings) {
@@ -89,9 +100,28 @@ public final class SynapticNetworkSaveData implements SaveFileReader.CustomChunk
             int coreId = in.readInt();
             byte status = in.readByte();
             float growthElapsed = version >= 2 ? finite(in.readFloat(), 0f) : 0f;
+            int recoveryTarget = 0;
+            ArrayList<SynapticNetworkState.NodeLoss> savedLosses = new ArrayList<>();
+            if (version >= 5) {
+                recoveryTarget = Math.max(0, in.readInt());
+                int losses = count(in.readInt(), "node loss");
+                for (int lossIndex = 0; lossIndex < losses; lossIndex++) {
+                    int lostNodeId = in.readInt();
+                    int frontId = in.readInt();
+                    int gridQ = in.readInt();
+                    int gridR = in.readInt();
+                    float x = in.readFloat();
+                    float y = in.readFloat();
+                    if (lostNodeId >= 0 && frontId >= 0 && frontId < 6 && Float.isFinite(x) && Float.isFinite(y)) {
+                        savedLosses.add(new SynapticNetworkState.NodeLoss(lostNodeId, frontId, gridQ, gridR, x, y));
+                    }
+                }
+            }
             if (id <= 0 || team == null || status != SynapticNetworkState.ACTIVE) continue;
             SynapticNetworkState.Network network = new SynapticNetworkState.Network(id, team, coreId);
             network.growthElapsed = growthElapsed;
+            network.recoveryTargetNodeCount = recoveryTarget;
+            for (SynapticNetworkState.NodeLoss loss : savedLosses) network.nodeLosses.put(loss.id, loss);
             state.networks.put(id, network);
         }
 
@@ -220,12 +250,13 @@ public final class SynapticNetworkSaveData implements SaveFileReader.CustomChunk
         out.writeBoolean(group.retreating);
         out.writeFloat(group.nextTargetRetry);
         out.writeInt(group.defenseNodeId);
+        out.writeInt(group.lossTargetNodeId);
     }
 
     private SynapticNetworkState.CombatGroup readGroup(DataInput in, short version) throws IOException {
         int id = in.readInt();
         int networkId = in.readInt();
-        String presetId = in.readUTF();
+        String presetId = readPresetId(in);
         int aiMode = in.readInt();
         byte status = in.readByte();
         int memberCount = count(in.readInt(), "group member");
@@ -243,6 +274,7 @@ public final class SynapticNetworkSaveData implements SaveFileReader.CustomChunk
         group.retreating = in.readBoolean();
         group.nextTargetRetry = finite(in.readFloat(), 0f);
         if (version >= 2) group.defenseNodeId = in.readInt();
+        if (version >= 5) group.lossTargetNodeId = in.readInt();
         return id > 0 && networkId > 0 && status >= SynapticNetworkState.GROUP_WAITING
                 && status <= SynapticNetworkState.GROUP_CANCELLED ? group : null;
     }
@@ -268,7 +300,7 @@ public final class SynapticNetworkSaveData implements SaveFileReader.CustomChunk
         int id = in.readInt();
         int networkId = in.readInt();
         int groupId = in.readInt();
-        String presetId = in.readUTF();
+        String presetId = readPresetId(in);
         String typeName = in.readUTF();
         int remaining = Math.max(0, in.readInt());
         SynapticNetworkState.ProductionRequest request = new SynapticNetworkState.ProductionRequest(id, networkId, groupId, presetId, typeName, remaining);
@@ -281,6 +313,11 @@ public final class SynapticNetworkSaveData implements SaveFileReader.CustomChunk
         int produced = count(in.readInt(), "produced unit");
         for (int i = 0; i < produced; i++) request.producedUnitIds.add(in.readInt());
         return id > 0 && networkId > 0 ? request : null;
+    }
+
+    private static String readPresetId(DataInput in) throws IOException {
+        String id = in.readUTF();
+        return "histone-patrol".equals(id) ? "histone-1" : id;
     }
 
     private int count(int count, String kind) throws IOException {
