@@ -11,9 +11,11 @@ import arc.math.Mathf;
 import arc.math.geom.Vec2;
 import arc.util.Strings;
 import arc.util.Time;
+import mindustry.entities.Units;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.type.UnitType;
+import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 import newhorizon.util.graphic.DrawFunc;
 
@@ -147,8 +149,8 @@ public final class ProbeFactoryRenderer {
                         factory.rotation - 90f, progress, 0.8f, Time.time);
                 Draw.reset();
             });
-            drawProgress(factory, centerX, top);
         }
+        drawProgress(factory, centerX, top);
         Draw.reset();
         Draw.z(previousLayer);
     }
@@ -203,6 +205,8 @@ public final class ProbeFactoryRenderer {
         private int percent = -1;
         private int seconds = -1;
         private boolean ready;
+        private boolean networkManaged;
+        private String reason = "";
         private float amount = -1f;
         private float requirement = -1f;
         private String title;
@@ -211,20 +215,35 @@ public final class ProbeFactoryRenderer {
 
         private void update(ProbeEntity factory) {
             UnitType production = factory.selectedProduction;
-            if (type != production) {
+            boolean managed = AncientAdvancedAttackFramework.isNetworkBound(factory);
+            if (title == null || type != production || networkManaged != managed) {
                 type = production;
-                title = Core.bundle.format("mod.ui.probe-fabricating", production.localizedName);
+                networkManaged = managed;
+                title = production == null
+                        ? Core.bundle.get(managed
+                        ? "mod.ui.probe-network-waiting" : "mod.ui.probe-idle")
+                        : Core.bundle.format(managed ? "mod.ui.probe-network-fabricating" : "mod.ui.probe-fabricating",
+                        production.localizedName);
             }
-            int nextPercent = (int) (Mathf.clamp(factory.productionProgress) * 100f);
-            int nextSeconds = Mathf.ceil(ProbeProductionPlan.buildTime(production) * (1f - Mathf.clamp(factory.productionProgress))
+            int nextPercent = production == null ? 0 : (int) (Mathf.clamp(factory.productionProgress) * 100f);
+            int nextSeconds = production == null ? 0 : Mathf.ceil(ProbeProductionPlan.buildTime(production) * (1f - Mathf.clamp(factory.productionProgress))
                     / (Time.toSeconds * Math.max(1f, factory.productionSpeed)));
-            boolean nextReady = factory.productionRequirement > 0f && factory.productionContribution >= factory.productionRequirement;
-            if (percent != nextPercent || seconds != nextSeconds || ready != nextReady) {
+            boolean nextReady = production != null && factory.productionRequirement > 0f
+                    && factory.productionContribution >= factory.productionRequirement;
+            String nextReason = managed ? AncientAdvancedAttackFramework.productionReason(factory) : "";
+            if (nextReady && !Units.canCreate(factory.team, production)) nextReason = "NO_CAPACITY";
+            if (percent != nextPercent || seconds != nextSeconds || ready != nextReady || !reason.equals(nextReason)) {
                 percent = nextPercent;
                 seconds = nextSeconds;
                 ready = nextReady;
-                progressText = ready ? Core.bundle.format("mod.ui.probe-build-progress", percent, seconds)
-                        : Core.bundle.get("mod.ui.probe-waiting-resources");
+                reason = nextReason;
+                progressText = production == null ? "" : switch (reason) {
+                    case "NO_EXIT" -> Core.bundle.get("mod.ui.probe-network-no-exit");
+                    case "NO_CAPACITY" -> Core.bundle.get("mod.ui.probe-network-no-capacity");
+                    case "NO_SPACE" -> Core.bundle.get("mod.ui.probe-network-no-space");
+                    default -> ready ? Core.bundle.format("mod.ui.probe-build-progress", percent, seconds)
+                            : Core.bundle.get("mod.ui.probe-waiting-resources");
+                };
             }
             float nextAmount = Math.round(Math.min(factory.productionContribution, factory.productionRequirement) * 10f) / 10f;
             if (amount != nextAmount || requirement != factory.productionRequirement) {

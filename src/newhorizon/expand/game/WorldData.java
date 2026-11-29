@@ -3,7 +3,9 @@ package newhorizon.expand.game;
 import mindustry.Vars;
 import mindustry.io.SaveFileReader;
 
+import java.io.ByteArrayInputStream;
 import java.io.DataInput;
+import java.io.DataInputStream;
 import java.io.DataOutput;
 import java.io.IOException;
 
@@ -63,7 +65,10 @@ public class WorldData implements SaveFileReader.CustomChunk {
 
     @Override
     public void read(DataInput stream, int length) throws IOException {
-        read(stream);
+        if (length < 0) throw new IOException("Invalid New Horizon world data chunk length: " + length);
+        byte[] bytes = new byte[length];
+        stream.readFully(bytes);
+        read(new DataInputStream(new ByteArrayInputStream(bytes)));
     }
 
     public void afterRead() {

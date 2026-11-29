@@ -76,6 +76,7 @@ import newhorizon.expand.units.ai.SurroundAI;
 import newhorizon.expand.units.unitEntity.NucleoidEntity;
 import newhorizon.expand.units.unitEntity.PesterEntity;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
+import newhorizon.expand.units.unitEntity.SynapticClusterEntity;
 import newhorizon.expand.units.probe.ProbeMiningAI;
 import newhorizon.expand.units.probe.ProbeMiningEntity;
 import newhorizon.expand.units.probe.ProbeFactoryPart;
@@ -86,6 +87,7 @@ import newhorizon.expand.units.unitType.AncientUnitType;
 import newhorizon.expand.units.unitType.NHUnitType;
 import newhorizon.expand.units.unitType.ProbePhantomUnitType;
 import newhorizon.expand.units.unitType.ProbeUnitType;
+import newhorizon.expand.units.unitType.SynapticClusterUnitType;
 import newhorizon.expand.units.unitType.content.Destruction;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.func.NHInterp;
@@ -126,6 +128,7 @@ public class NHUnitTypes {
             sharp, branch, warper, striker, naxos, destruction, longinus, hurricane, //Air-1
             relay, ghost, zarkov, declining; //Navy
     public static ProbePhantomUnitType probeMiningPhantom, probeScannerPhantom;
+    public static SynapticClusterUnitType synapticCluster;
     public static UnitCommand probeProductionCommand = new UnitCommand(\u0022new-horizon-probe-production\u0022, \u0022production\u0022, unit -> new ProbeProductionCommandAI());
     public static Seq<StatusEffect> statuses;
 
@@ -150,6 +153,7 @@ public class NHUnitTypes {
         EntityMapping.nameMap.put(NewHorizon.name("histone"), EntityMapping.idMap[24]);
         EntityMapping.nameMap.put(NewHorizon.name("lymph"), EntityMapping.idMap[24]);
         EntityMapping.nameMap.put(NewHorizon.name("ancient-probe"), ProbeEntity::new);
+        EntityMapping.nameMap.put(NewHorizon.name("synaptic-cluster"), SynapticClusterEntity::new);
 
         EntityMapping.nameMap.put(NewHorizon.name("guardian"), EnergyUnit::new);
     }
@@ -5507,6 +5511,8 @@ public class NHUnitTypes {
                 Draw.reset();
             }
         };
+
+        synapticCluster = new SynapticClusterUnitType("synaptic-cluster");
     }
 
     public static Weapon copyAnd(Weapon weapon, Cons<Weapon> modifier) {
