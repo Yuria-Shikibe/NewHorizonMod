@@ -1,5 +1,8 @@
 package newhorizon.expand.units.probe;
 
+import newhorizon.content.units.AncientUnitTypes;
+
+
 import arc.math.Mathf;
 import arc.struct.Seq;
 import mindustry.Vars;
@@ -9,7 +12,6 @@ import mindustry.gen.Building;
 import mindustry.type.UnitType;
 import mindustry.world.Tile;
 import newhorizon.NewHorizon;
-import newhorizon.content.NHUnitTypes;
 import newhorizon.expand.logic.ThreatLevel;
 import newhorizon.expand.logic.UnitProductionRecipe;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
@@ -94,7 +96,7 @@ public final class ProbeProductionPlan {
         ensureInitialized();
         Seq<UnitType> pool = pools[level(threat) - 1];
         if (pool == null || !pool.contains(type)) return false;
-        if (type == NHUnitTypes.ancientProbe && threat < MAX_LEVEL) return false;
+        if (type == AncientUnitTypes.ancientProbe && threat < MAX_LEVEL) return false;
 
         Team friendly = Vars.state == null ? null : Vars.state.rules.defaultTeam;
         if (friendly != null && team != friendly && !(type instanceof AncientUnitType)) return false;

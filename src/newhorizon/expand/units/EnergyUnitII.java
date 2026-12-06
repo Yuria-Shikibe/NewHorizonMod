@@ -14,7 +14,7 @@ import mindustry.gen.Physicsc;
 import mindustry.gen.UnitEntity;
 import mindustry.gen.Unitc;
 import mindustry.graphics.Layer;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 
 public class EnergyUnitII extends UnitEntity {
     protected Seq<Clamper> clamps = new Seq<>(12);
@@ -73,7 +73,7 @@ public class EnergyUnitII extends UnitEntity {
 
         public void update() {
             if (Mathf.chance(0.1)) {
-                NHFx.hitSpark.at(Cx, Cy, team.color);
+                FxPresets.hitSpark.at(Cx, Cy, team.color);
             }
 
             if (target != null) {

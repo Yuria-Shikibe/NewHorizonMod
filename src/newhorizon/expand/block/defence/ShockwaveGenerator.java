@@ -7,7 +7,6 @@ import arc.graphics.g2d.TextureRegion;
 import arc.math.Mathf;
 import arc.struct.Seq;
 import arc.util.Eachable;
-import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.content.Fx;
 import mindustry.content.StatusEffects;
@@ -28,7 +27,7 @@ import mindustry.world.draw.DrawBlock;
 import mindustry.world.draw.DrawDefault;
 import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.util.game.PosLightning;
 
 import static mindustry.Vars.tilesize;
@@ -143,7 +142,7 @@ public class ShockwaveGenerator extends Block {
 
         protected void updateCharging() {
             if (reload < reloadTime) {
-                reload += Time.delta * efficiency;
+                reload += edelta();
             }
         }
 
@@ -161,7 +160,7 @@ public class ShockwaveGenerator extends Block {
                 unit.impulse(Tmp.v3.set(unit).sub(x, y).nor().scl(knockback * 40.0f));
                 acceptEffect.at(unit);
                 PosLightning.create(this, team, this, unit, lightningColor, false, damage, 0, PosLightning.WIDTH, gettingBoltNum, p -> {
-                    NHFx.lightningHitSmall.at(p.getX(), p.getY(), lightningColor);
+                    FxPresets.lightningHitSmall.at(p.getX(), p.getY(), lightningColor);
                 });
             });
         }

@@ -22,7 +22,6 @@ import newhorizon.util.graphic.SpriteUtil;
 import arc.math.geom.Geometry;
 import arc.math.geom.Point2;
 
-import java.sql.Blob;
 
 import static mindustry.Vars.*;
 
@@ -144,28 +143,30 @@ public class AdaptConveyor extends ArmoredConveyor {
         @Override
         public void draw() {
 
+            int frame = conveyorFrame();
+
             Draw.z(Layer.block - 0.25f);
             Draw.mixcol(team.color, Color.clear, 0.75f);
             Draw.rect(pulseRegions[drawIndex], x, y);
 
             Draw.z(Layer.block - 0.2f);
-            Draw.rect(arrowRegions[conveyorFrame()], x, y, tilesize * blendsclx, tilesize * blendscly, rotation * 90);
+            Draw.rect(arrowRegions[frame], x, y, tilesize * blendsclx, tilesize * blendscly, rotation * 90);
 
             boolean backDraw = true;
             if (blends(this, right())) {
-                Draw.rect(arrowRegions[conveyorFrame() + 16], x, y, rotdeg() + 90);
+                Draw.rect(arrowRegions[frame + 16], x, y, rotdeg() + 90);
                 backDraw = false;
             }
             if (blends(this, back())) {
-                Draw.rect(arrowRegions[conveyorFrame() + 16], x, y, rotdeg());
+                Draw.rect(arrowRegions[frame + 16], x, y, rotdeg());
                 backDraw = false;
             }
             if (blends(this, left())) {
-                Draw.rect(arrowRegions[conveyorFrame() + 16], x, y, rotdeg() - 90);
+                Draw.rect(arrowRegions[frame + 16], x, y, rotdeg() - 90);
                 backDraw = false;
             }
             if (backDraw) {
-                Draw.rect(arrowRegions[conveyorFrame() + 16], x, y, rotdeg());
+                Draw.rect(arrowRegions[frame + 16], x, y, rotdeg());
             }
 
             Draw.color();

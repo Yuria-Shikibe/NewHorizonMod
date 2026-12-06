@@ -91,6 +91,7 @@ public class AccumulatingStorage extends StorageBlock {
         private final Seq<ItemModule> modules = new Seq<>();
         private final Queue<AccumulatingStorageBuild> queue = new Queue<>();
         private final IntSet visited = new IntSet();
+        private final ItemModule syncModule = new ItemModule();
         private int networkSize = 1;
         private int drawIndex;
         private int drawInnerIndex;
@@ -229,7 +230,10 @@ public class AccumulatingStorage extends StorageBlock {
         public void readAll(Reads read, byte revision) {
             ItemModule original = items;
             boolean leader = isLeader();
-            if (!leader) items = new ItemModule();
+            if (!leader) {
+                syncModule.clear();
+                items = syncModule;
+            }
             super.readAll(read, revision);
             if (!leader) items = original;
             linkComponentToLeader();

@@ -50,8 +50,9 @@ import static mindustry.Vars.*;
 
 public class NHLogic {
     public static Seq<LogicBlock.LogicBuild> processors = new Seq<>();
-    public static LCategory nhwproc, nhcutscene, nhaction;
-    public static LCategory actionCameraControl, actionInputControl, actionCurtainControl, actionFlowControl;
+    public static LCategory
+            nhwproc, nhcutscene, nhaction,
+            actionCameraControl, actionInputControl, actionCurtainControl, actionFlowControl;
 
     private static boolean customRaidLogic;
     private static boolean customInterventionLogic;
@@ -153,7 +154,7 @@ public class NHLogic {
             ActionLStatement tempInstance = defaultCons.newInstance();
             name = (String) getNameMethod.invoke(tempInstance);
 
-            LAssembler.customParsers.put(name, (tokens) -> {
+            LAssembler.customParsers.put(name, tokens -> {
                 try {
                     return parserCons.newInstance((Object) tokens);
                 } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
@@ -180,7 +181,7 @@ public class NHLogic {
             parserCons.setAccessible(true);
             defaultCons.setAccessible(true);
 
-            LAssembler.customParsers.put(name, (tokens) -> {
+            LAssembler.customParsers.put(name, tokens -> {
                 try {
                     return parserCons.newInstance((Object) tokens);
                 } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
@@ -354,9 +355,9 @@ public class NHLogic {
                 Objects.equals(reuse.executor, eventExecutor))) {
             objectives().all.add(new ReuseObjective(time, eventTrigger, eventExecutor));
             Log.info("Registered reuse timer: " + eventTrigger + "|" + eventExecutor);
-        } else if (Log.level == Log.LogLevel.debug) {
+                } else if (Log.level == Log.LogLevel.debug) {
             Log.info("Already registered reuse timer: " + eventTrigger + "|" + eventExecutor + ", Skip.");
-        }
+                }
     }
 
     public static void registerTriggerTimer(String eventTimer) {

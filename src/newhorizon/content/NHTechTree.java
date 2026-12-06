@@ -1,5 +1,8 @@
 package newhorizon.content;
 
+import newhorizon.content.units.NavyUnitTypes;
+import newhorizon.content.units.AncientUnitTypes;
+
 import arc.Core;
 import arc.Events;
 import arc.struct.ObjectMap;
@@ -35,10 +38,11 @@ public class NHTechTree {
     private static final int defaultResearchCostMultiplier = 5;
     private static final String progressionResetKey = "new-horizon-primary-base-tech-reset";
 
-    public static Seq<ProductionNode> itemProductionTree = new Seq<>();
-    public static Seq<ProductionNode> liquidProductionTree = new Seq<>();
-    public static Seq<ProductionNode> particleStreamProductionTree = new Seq<>();
-    public static Seq<ProductionNode> blockTechTree = new Seq<>();
+    public static Seq<ProductionNode>
+            itemProductionTree = new Seq<>(),
+            liquidProductionTree = new Seq<>(),
+            particleStreamProductionTree = new Seq<>(),
+            blockTechTree = new Seq<>();
     public static TechNode root;
     private static final ObjectMap<UnlockableContent, Boolean> temporaryAlwaysUnlocked = new ObjectMap<>();
     private static boolean progressionEventsRegistered;
@@ -139,12 +143,12 @@ public class NHTechTree {
                 CraftingBlock.subCooler,
                 TurretBlock.synchro,
                 TurretBlock.argmot,
-                NHBlocks.gravity,
+                TurretBlock.gravity,
                 GroundUnitTypes.thynomo,
                 PowerBlock.fluxNodeLargeMK1,
                 LiquidBlock.turboPump,
                 PowerBlock.gravityTrapSmall,
-                NHBlocks.fireExtinguisher,
+                DefenseBlock.fireExtinguisher,
                 LiquidBlock.streamExtractor,
                 LiquidBlock.streamReceiver,
                 LiquidBlock.streamRepeater,
@@ -154,10 +158,10 @@ public class NHTechTree {
         addResearch(CraftingBlock.crystallizer, NHLiquids.ammonia);
 
         bindMap(NHSectorPresents.streamStation,
-                NHUnitTypes.relay,
+                NavyUnitTypes.relay,
                 ProductionBlock.decoherenceReverser
         );
-        addResearch(NHUnitTypes.relay, UnitBlock.jumpGateBasic);
+        addResearch(NavyUnitTypes.relay, UnitBlock.jumpGateBasic);
 
         bindMap(NHSectorPresents.edgeZone,
                 CraftingBlock.plasticator,
@@ -165,32 +169,32 @@ public class NHTechTree {
                 PowerBlock.hydrazineGenerator,
                 PowerBlock.xenExtractor,
                 CraftingBlock.xenSeparator,
-                NHBlocks.multipleLauncher,
+                TurretBlock.multipleLauncher,
                 DistributionBlock.lightStackLoader,
                 DistributionBlock.stackRail,
                 UnitBlock.jumpGatePrimary,
-                NHUnitTypes.aliotiat
+                GroundUnitTypes.aliotiat
         );
         addResearch(PowerBlock.hydrazineGenerator, NHLiquids.hydrazine);
         addResearch(PowerBlock.hydrazineGenerator, CraftingBlock.photocatalystFactory);
-        addResearch(NHUnitTypes.aliotiat, UnitBlock.jumpGatePrimary);
+        addResearch(GroundUnitTypes.aliotiat, UnitBlock.jumpGatePrimary);
 
         bindMap(NHSectorPresents.crossBranch,
                 CraftingBlock.crucibleFoundry,
                 CraftingBlock.multipleRollingMill,
                 SpecialBlock.heavyStorage,
                 LiquidBlock.heavyLiquidStorage,
-                NHBlocks.largeWaterExtractor,
-                NHUnitTypes.warper
+                ProductionBlock.largeWaterExtractor,
+                AirUnitTypes.warper
         );
-        addResearch(NHUnitTypes.warper, NHUnitTypes.branch);
-        addResearch(NHUnitTypes.warper, UnitBlock.jumpGatePrimary);
+        addResearch(AirUnitTypes.warper, AirUnitTypes.branch);
+        addResearch(AirUnitTypes.warper, UnitBlock.jumpGatePrimary);
 
         bindMap(NHSectorPresents.interferedArray,
-                NHBlocks.interferon,
-                NHUnitTypes.histone
+                TurretBlock.interferon,
+                AncientUnitTypes.histone
         );
-        addResearch(NHUnitTypes.histone, UnitBlock.jumpGateBasic);
+        addResearch(AncientUnitTypes.histone, UnitBlock.jumpGateBasic);
 
         bindMap(NHSectorPresents.hollow,
                 CraftingBlock.heavyStampingFacility,
@@ -249,7 +253,7 @@ public class NHTechTree {
             if (NHSectorPresents.primaryBase != null
                     && event.sector == NHSectorPresents.primaryBase.sector) {
                 clearTemporaryModTech();
-            }
+                    }
         });
         Events.run(EventType.Trigger.update, NHTechTree::checkCampaignReset);
         Events.on(EventType.SectorCaptureEvent.class, event -> {
@@ -258,7 +262,7 @@ public class NHTechTree {
                 clearTemporaryModTech();
                 resetModTechProgress();
                 NHSectorPresents.launchLandingPointFromPrimaryBase();
-            }
+                    }
         });
     }
 
@@ -292,7 +296,7 @@ public class NHTechTree {
             // granted temporarily when that sector is actually being played.
             NHSectorPresents.unlockPrimaryBase();
             Core.settings.put(progressionResetKey, false);
-        }
+                }
     }
 
     private static void syncTemporaryModTech() {
@@ -302,7 +306,7 @@ public class NHTechTree {
                 || NHSectorPresents.primaryBase.sector.info.wasCaptured) {
             clearTemporaryModTech();
             return;
-        }
+                }
 
         enableTemporaryModTech();
     }
@@ -507,7 +511,7 @@ public class NHTechTree {
                         ),
                         ProductionNode.node(ProductionBlock.interlockingDrill, ItemStack.with(NHItems.silicar, 30),
                                 ProductionNode.node(ProductionBlock.sandCracker),
-                                ProductionNode.node(NHBlocks.largeWaterExtractor),
+                                ProductionNode.node(ProductionBlock.largeWaterExtractor),
                                 ProductionNode.node(ProductionBlock.decoherenceReverser),
                                 ProductionNode.node(ProductionBlock.scanCollector,
                                         ProductionNode.node(ProductionBlock.advancedScanCollector),
@@ -664,8 +668,8 @@ public class NHTechTree {
                                                 )
                                         )
                                 ),
-                                ProductionNode.node(NHBlocks.fireExtinguisher,
-                                        ProductionNode.node(NHBlocks.blaster)
+                                ProductionNode.node(DefenseBlock.fireExtinguisher,
+                                        ProductionNode.node(DefenseBlock.blaster)
                                 )
                         ),
                         ProductionNode.node(DefenseBlock.titaniumWall,
@@ -673,7 +677,7 @@ public class NHTechTree {
                                         ProductionNode.node(DefenseBlock.refactoringMultiWall,
                                                 ProductionNode.node(DefenseBlock.setonPhasedWall,
                                                         ProductionNode.node(DefenseBlock.shapedWall,
-                                                                ProductionNode.node(NHBlocks.ancientLaserWall)
+                                                                ProductionNode.node(DefenseBlock.ancientLaserWall)
                                                         )
                                                 )
                                         )
@@ -691,16 +695,16 @@ public class NHTechTree {
                         ProductionNode.node(TurretBlock.thermo,
                                 ProductionNode.node(TurretBlock.beam,
                                         ProductionNode.node(TurretBlock.argmot,
-                                                ProductionNode.node(NHBlocks.gravity,
-                                                        ProductionNode.node(NHBlocks.antiBulletTurret,
-                                                                ProductionNode.node(NHBlocks.webber)
+                                                ProductionNode.node(TurretBlock.gravity,
+                                                        ProductionNode.node(TurretBlock.antiBulletTurret,
+                                                                ProductionNode.node(TurretBlock.webber)
                                                         )
                                                 ),
                                                 ProductionNode.node(TurretBlock.concentration,
-                                                        ProductionNode.node(NHBlocks.atomSeparator),
-                                                        ProductionNode.node(NHBlocks.prism)
+                                                        ProductionNode.node(TurretBlock.atomSeparator),
+                                                        ProductionNode.node(TurretBlock.prism)
                                                 ),
-                                                ProductionNode.node(NHBlocks.railGun,
+                                                ProductionNode.node(TurretBlock.railGun,
                                                         ProductionNode.node(TurretBlock.electro)
                                                 )
                                         )
@@ -709,28 +713,28 @@ public class NHTechTree {
                                         ProductionNode.node(TurretBlock.slavio,
                                                 ProductionNode.node(TurretBlock.vortex)
                                         ),
-                                        ProductionNode.node(NHBlocks.multipleLauncher,
+                                        ProductionNode.node(TurretBlock.multipleLauncher,
                                                 ProductionNode.node(TurretBlock.bombard),
-                                                ProductionNode.node(NHBlocks.hive),
-                                                ProductionNode.node(NHBlocks.bombLauncher,
-                                                        ProductionNode.node(NHBlocks.airRaider)
+                                                ProductionNode.node(TurretBlock.hive),
+                                                ProductionNode.node(DefenseBlock.bombLauncher,
+                                                        ProductionNode.node(DefenseBlock.airRaider)
                                                 )
                                         ),
                                         ProductionNode.node(TurretBlock.synchro,
-                                                ProductionNode.node(NHBlocks.bloodStar,
-                                                        ProductionNode.node(NHBlocks.executor,
-                                                                ProductionNode.node(NHBlocks.endOfEra,
-                                                                        ProductionNode.node(NHBlocks.eternity)
+                                                ProductionNode.node(TurretBlock.bloodStar,
+                                                        ProductionNode.node(TurretBlock.executor,
+                                                                ProductionNode.node(TurretBlock.endOfEra,
+                                                                        ProductionNode.node(TurretBlock.eternity)
                                                                 )
                                                         )
                                                 )
                                         )
                                 ),
-                                ProductionNode.node(NHBlocks.laserWall)
+                                ProductionNode.node(DefenseBlock.laserWall)
                         ),
-                        ProductionNode.node(NHBlocks.interferon,
-                                ProductionNode.node(NHBlocks.antibody),
-                                ProductionNode.node(NHBlocks.dendrite)
+                        ProductionNode.node(TurretBlock.interferon,
+                                ProductionNode.node(TurretBlock.antibody),
+                                ProductionNode.node(TurretBlock.dendrite)
                         ),
                         ProductionNode.node(SpecialBlock.standardStorage,
                                 ProductionNode.node(SpecialBlock.heavyStorage,
@@ -757,61 +761,61 @@ public class NHTechTree {
                         ),
                         ProductionNode.node(GroundUnitTypes.origin,
                                 ProductionNode.node(GroundUnitTypes.thynomo,
-                                        ProductionNode.node(NHUnitTypes.aliotiat,
-                                                ProductionNode.node(NHUnitTypes.tarlidor,
+                                        ProductionNode.node(GroundUnitTypes.aliotiat,
+                                                ProductionNode.node(GroundUnitTypes.tarlidor,
                                                         ProductionNode.node(GroundUnitTypes.annihilation,
-                                                                ProductionNode.node(NHUnitTypes.sin)
+                                                                ProductionNode.node(GroundUnitTypes.sin)
                                                         )
                                                 )
                                         )
                                 )
                         ),
-                        ProductionNode.node(NHUnitTypes.sharp,
-                                ProductionNode.node(NHUnitTypes.branch,
-                                        ProductionNode.node(NHUnitTypes.warper,
-                                                ProductionNode.node(NHUnitTypes.striker,
-                                                        ProductionNode.node(NHUnitTypes.longinus,
-                                                                ProductionNode.node(NHUnitTypes.hurricane)
+                        ProductionNode.node(AirUnitTypes.sharp,
+                                ProductionNode.node(AirUnitTypes.branch,
+                                        ProductionNode.node(AirUnitTypes.warper,
+                                                ProductionNode.node(AirUnitTypes.striker,
+                                                        ProductionNode.node(AirUnitTypes.longinus,
+                                                                ProductionNode.node(AirUnitTypes.hurricane)
                                                         )
                                                 ),
-                                                ProductionNode.node(NHUnitTypes.naxos,
-                                                        ProductionNode.node(NHUnitTypes.destruction)
+                                                ProductionNode.node(AirUnitTypes.naxos,
+                                                        ProductionNode.node(AirUnitTypes.destruction)
                                                 )
                                         )
                                 )
                         ),
-                        ProductionNode.node(NHUnitTypes.relay,
-                                ProductionNode.node(NHUnitTypes.ghost,
-                                        ProductionNode.node(NHUnitTypes.zarkov,
-                                                ProductionNode.node(NHUnitTypes.declining)
+                        ProductionNode.node(NavyUnitTypes.relay,
+                                ProductionNode.node(NavyUnitTypes.ghost,
+                                        ProductionNode.node(NavyUnitTypes.zarkov,
+                                                ProductionNode.node(NavyUnitTypes.declining)
                                         )
                                 )
                         ),
-                        ProductionNode.node(NHUnitTypes.histone,
-                                ProductionNode.node(NHUnitTypes.restrictionEnzyme,
-                                        ProductionNode.node(NHUnitTypes.lymph,
-                                                ProductionNode.node(NHUnitTypes.laugra)
+                        ProductionNode.node(AncientUnitTypes.histone,
+                                ProductionNode.node(AncientUnitTypes.restrictionEnzyme,
+                                        ProductionNode.node(AncientUnitTypes.lymph,
+                                                ProductionNode.node(AncientUnitTypes.laugra)
                                         ),
-                                        ProductionNode.node(NHUnitTypes.macrophage,
-                                                ProductionNode.node(NHUnitTypes.guardian),
-                                                ProductionNode.node(NHUnitTypes.pester)
+                                        ProductionNode.node(AncientUnitTypes.macrophage,
+                                                ProductionNode.node(AirUnitTypes.guardian),
+                                                ProductionNode.node(AncientUnitTypes.pester)
                                         )
                                 )
                         ),
-                        ProductionNode.node(NHUnitTypes.assaulter,
+                        ProductionNode.node(AirUnitTypes.assaulter,
                                 ProductionNode.node(AirUnitTypes.apparition,
-                                        ProductionNode.node(NHUnitTypes.anvil,
-                                                ProductionNode.node(NHUnitTypes.collapser)
+                                        ProductionNode.node(AirUnitTypes.anvil,
+                                                ProductionNode.node(AirUnitTypes.collapser)
                                         )
                                 )
                         ),
-                        ProductionNode.node(NHUnitTypes.rhino,
-                                ProductionNode.node(NHUnitTypes.gather,
-                                        ProductionNode.node(NHUnitTypes.saviour)
+                        ProductionNode.node(AirUnitTypes.rhino,
+                                ProductionNode.node(AirUnitTypes.gather,
+                                        ProductionNode.node(AirUnitTypes.saviour)
                                 )
                         ),
 
-                        ProductionNode.node(NHBlocks.hyperspaceWarper)
+                        ProductionNode.node(UnitBlock.hyperspaceWarper)
                 )
         );
     }

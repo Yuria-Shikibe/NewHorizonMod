@@ -3,15 +3,23 @@ package newhorizon.content.blocks;
 import mindustry.content.Items;
 import mindustry.type.Category;
 import mindustry.world.Block;
+import mindustry.world.draw.*;
 import mindustry.world.meta.BuildVisibility;
+import newhorizon.content.FxPresets;
+import newhorizon.content.NHColor;
 import newhorizon.content.NHItems;
-import newhorizon.expand.block.special.JumpGate;
+import newhorizon.content.NHLiquids;
+import newhorizon.expand.block.defence.HyperSpaceWarper;
+import newhorizon.expand.block.editor.UnitSpawner;
 import newhorizon.expand.block.special.JumpGate.JumpGateBuild;
+import newhorizon.expand.block.special.JumpGate;
 
 import static mindustry.type.ItemStack.with;
 
 public class UnitBlock {
-    public static Block jumpGateBasic,jumpGatePrimary, jumpGateStandard, jumpGateHyper;
+    public static Block
+            jumpGateBasic, jumpGatePrimary, jumpGateStandard, jumpGateHyper,
+            unitIniter, hyperspaceWarper;
 
     public static void load() {
         jumpGateBasic = new JumpGate("basic-jump-gate") {{
@@ -92,5 +100,34 @@ public class UnitBlock {
 
             consumePowerCond(60, JumpGateBuild::canConsume);
         }};
+        unitIniter = new UnitSpawner("unit-initer");
+
+        hyperspaceWarper = new HyperSpaceWarper("hyper-space-warper") {{
+            size = 4;
+            health = 2250;
+            squareSprite = false;
+
+            completeEffect = FxPresets.square45_4_45;
+
+            drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawPlasma() {{
+                plasma1 = NHColor.darkEnrColor;
+                plasma2 = NHColor.darkEnr;
+            }}, new DrawDefault());
+
+            hasPower = hasItems = hasLiquids = true;
+            itemCapacity = 20;
+            liquidCapacity = 120;
+            consumeItem(NHItems.fusionEnergy, 5);
+            consumePower(12f);
+            consumeLiquid(NHLiquids.quantumLiquid, 0.5f);
+
+            requirements(Category.units, BuildVisibility.shown, with(
+                    NHItems.ancimembrane, 200,
+                    NHItems.seniorProcessor, 200,
+                    NHItems.presstanium, 450,
+                    NHItems.zeta, 200
+            ));
+        }};
+
     }
 }

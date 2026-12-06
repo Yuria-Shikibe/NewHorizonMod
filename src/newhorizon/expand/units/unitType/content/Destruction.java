@@ -16,7 +16,8 @@ import mindustry.graphics.Pal;
 import mindustry.type.Weapon;
 import mindustry.world.meta.BlockFlag;
 import newhorizon.NewHorizon;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.content.NHStatusEffects;
 import newhorizon.expand.ability.passive.AccumulateAccelerate;
@@ -41,45 +42,11 @@ public class Destruction extends NHUnitType {
 
             smokeEffect = Fx.colorSpark;
 
-            endEffect = new Effect(16f, e -> {
-                color(e.color);
-                Drawf.tri(e.x, e.y, e.fout() * 1.5f, 6f, e.rotation);
-            });
+            endEffect = FxPresets.triEnd;
 
-            shootEffect = new Effect(16f, e -> {
-                color(e.color);
-                float w = 1.2f + 4 * e.fout();
+            shootEffect = FxPresets.triShoot;
 
-                Drawf.tri(e.x, e.y, w, 30f * e.fout(), e.rotation);
-                color(e.color);
-
-                for (int i : Mathf.signs) {
-                    Drawf.tri(e.x, e.y, w * 0.9f, 22f * e.fout(), e.rotation + i * 60f);
-                }
-
-                Drawf.tri(e.x, e.y, w, 4f * e.fout(), e.rotation + 180f);
-            });
-
-            lineEffect = new Effect(25f, 1200, e -> {
-                if (!(e.data instanceof Vec2)) return;
-
-                Vec2 v = (Vec2) e.data;
-
-                color(e.color);
-                stroke((e.fout() + 0.5f) * 2f);
-
-                Fx.rand.setSeed(e.id);
-                for (int i = 0; i < 40; i++) {
-                    Fx.v.trns(e.rotation, Fx.rand.random(8f, v.dst(e.x, e.y) - 8f));
-                    Lines.lineAngleCenter(e.x + Fx.v.x, e.y + Fx.v.y, e.rotation + e.finpow(), e.foutpowdown() * 20f * Fx.rand.random(0.5f, 1f) + 0.3f);
-                }
-
-                e.scaled(16f, b -> {
-                    stroke(b.fout() * 3f);
-                    color(e.color);
-                    Lines.line(e.x, e.y, v.x, v.y);
-                });
-            });
+            lineEffect = FxBuilder.triLine(40, 2f, 1200f);
         }
 
         @Override
@@ -156,8 +123,8 @@ public class Destruction extends NHUnitType {
 
         abilities.add(
                 new RepairFieldAbility(500f, 160f, 240f) {{
-                    healEffect = NHFx.healEffectSky;
-                    activeEffect = NHFx.activeEffectSky;
+                    healEffect = FxPresets.healEffectSky;
+                    activeEffect = FxPresets.activeEffectSky;
                 }},
                 //new RepulsionWaveAbility()
                 new AccumulateAccelerate()

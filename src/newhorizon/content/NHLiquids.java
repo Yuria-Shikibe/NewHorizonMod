@@ -6,17 +6,19 @@ import mindustry.content.Liquids;
 import mindustry.type.Liquid;
 
 public class NHLiquids {
-    public static Seq<Liquid> streams = Seq.with();
-    public static Seq<Liquid> floodLiquid = Seq.with();
+    public static Seq<Liquid>
+            streams = Seq.with(),
+            floodLiquid = Seq.with();
 
-    //NH Liquids
-    public static Liquid ammonia, hydrazine, quantumLiquid, xenFluid, zetaFluidPositive, zetaFluidNegative, irdryonFluid;
-    //streams, special kind of liquid
-    public static Liquid photon, neutron, proton, antiMatter;
-    //flood liquids
-    public static Liquid ploNaq, choVat, karIon;
-    //vanilla contents, used for better reference
-    public static Liquid water, slag, oil, cryofluid, arkycite, gallium, neoplasm, ozone, hydrogen, nitrogen, cyanogen;
+    public static Liquid
+            // NH Liquids
+            ammonia, hydrazine, quantumLiquid, xenFluid, zetaFluidPositive, zetaFluidNegative, irdryonFluid,
+            // streams, special kind of liquid
+            photon, neutron, proton, antiMatter,
+            // flood liquids
+            ploNaq, choVat, karIon,
+            // vanilla contents, used for better reference
+            water, slag, oil, cryofluid, arkycite, gallium, neoplasm, ozone, hydrogen, nitrogen, cyanogen;
 
     public static void load() {
         ammonia = new Liquid("ammonia", Color.valueOf("919ff0")) {{

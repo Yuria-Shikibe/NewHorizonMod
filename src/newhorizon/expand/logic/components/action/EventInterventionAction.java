@@ -18,7 +18,7 @@ import mindustry.type.UnitType;
 import mindustry.ui.Styles;
 import mindustry.world.Tile;
 import newhorizon.content.NHContent;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.expand.entities.Spawner;
 import newhorizon.expand.game.DefaultIntervention;
@@ -332,7 +332,7 @@ public class EventInterventionAction extends Action {
         Building core = state.rules.defaultTeam == null ? null : state.rules.defaultTeam.core();
         if (core != null) angle = Angles.angle(x, y, core.x, core.y);
 
-        NHFx.spawn.at(x, y, 12f, team.color);
+        FxPresets.spawn.at(x, y, 12f, team.color);
 
         if (units == null || units.isEmpty()) return;
 

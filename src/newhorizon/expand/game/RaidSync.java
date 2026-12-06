@@ -150,7 +150,7 @@ public final class RaidSync {
     }
 
     public static void clearClientRaid() {
-        if (!RaidLogic.isRemoteClient()) return;
+        if (!RaidLogic.isRemoteClient() || Vars.headless) return;
         cutsceneUI.clearMarkers(HudMarker.Kind.RAID);
         for (int i = cutscene.subBuses.size - 1; i >= 0; i--) {
             ActionBus bus = cutscene.subBuses.get(i);
@@ -176,7 +176,7 @@ public final class RaidSync {
     }
 
     private static void removeRaidMarkers(EventRaidAction action) {
-        if (cutsceneUI == null) return;
+        if (Vars.headless || cutsceneUI == null) return;
         for (int i = cutsceneUI.markers.size - 1; i >= 0; i--) {
             HudMarker marker = cutsceneUI.markers.get(i);
             if (marker.kind != HudMarker.Kind.RAID) continue;

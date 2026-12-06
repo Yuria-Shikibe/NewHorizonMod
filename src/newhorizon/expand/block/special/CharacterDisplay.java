@@ -10,7 +10,6 @@ import arc.scene.ui.ImageButton;
 import arc.scene.ui.TextField;
 import arc.scene.ui.layout.Table;
 import arc.util.Eachable;
-import arc.util.Log;
 import arc.util.Strings;
 import arc.util.Tmp;
 import arc.util.io.Reads;
@@ -19,7 +18,6 @@ import mindustry.ctype.UnlockableContent;
 import mindustry.entities.units.BuildPlan;
 import mindustry.gen.Building;
 import mindustry.gen.Icon;
-import mindustry.gen.Tex;
 import mindustry.gen.Unit;
 import mindustry.graphics.Layer;
 import mindustry.ui.Styles;
@@ -33,8 +31,9 @@ import static mindustry.Vars.ui;
 public class CharacterDisplay extends Block {
     public TextureRegion maskRegion;
     public TextureRegion[] letterRegions;
+    private TextureRegionDrawable[] letterDrawables;
 
-    public String queueText = "";
+    public static String queueText = "";
 
     public CharacterDisplay(String name) {
         super(name);
@@ -48,24 +47,17 @@ public class CharacterDisplay extends Block {
         logicConfigurable = true;
         selectionRows = selectionColumns = 8;
 
-        config(Integer.class, (SpriteDisplayBuild build, Integer color) -> build.displayColor = color);
+        config(Integer.class, (SpriteDisplayBuild build, Integer color) -> {
+            if (color != null) build.displayColor = color;
+        });
         config(Integer[].class, (SpriteDisplayBuild build, Integer[] character) -> {
-            try {
-                build.displayColor = character[0];
-                build.displayCharacter = character[1];
-            } catch (Exception e) {
-                Log.err(e);
-            }
+            if (character == null || character.length < 2 || character[0] == null || character[1] == null) return;
+            int index = character[1];
+            if (index < -1 || index >= CharacterOverlay.chars.length()) return;
+            build.displayColor = character[0];
+            build.displayCharacter = index;
         });
-        config(String.class, (SpriteDisplayBuild build, String packed) -> {
-            String[] split = packed.split("@");
-            try {
-                build.displayColor = Strings.parseInt(split[0]);
-                build.displayCharacter = Strings.parseInt(split[1]);
-            } catch (Exception e) {
-                Log.err(e);
-            }
-        });
+        config(String.class, (SpriteDisplayBuild build, String packed) -> applyPacked(build, packed));
         configClear((SpriteDisplayBuild build) -> {
             build.displayCharacter = -1;
             build.displayColor = Color.white.rgba();
@@ -74,29 +66,50 @@ public class CharacterDisplay extends Block {
 
     @Override
     public void placeEnded(Tile tile, Unit builder, int rotation, Object config) {
-        if (tile.build != null) {
-            if (queueText.isEmpty()) return;
-            if (config instanceof String conf) {
-                try {
-                    String[] split = conf.split("@");
-                    split[1] = CharacterOverlay.charToData(queueText.charAt(0)) + "";
-                    tile.build.configure(split[0] + "@" + split[1]);
-                } catch (Exception e) {
-                    Log.err(e);
-                }
+        if (tile.build == null) return;
+        if (queueText.isEmpty()) return;
+        if (config instanceof String conf) {
+            int at = conf.indexOf('@');
+            if (at > 0 && at < conf.length() - 1) {
+                tile.build.configure(conf.substring(0, at) + "@" + CharacterOverlay.charToData(queueText.charAt(0)));
             }
-            queueText = queueText.substring(1);
         }
+        queueText = queueText.substring(1);
     }
 
     @Override
     public void load() {
         super.load();
         maskRegion = Core.atlas.find(name + "-mask");
-        letterRegions = new TextureRegion[64];
-        for (int i = 0; i < 64; i++) {
+        letterRegions = new TextureRegion[CharacterOverlay.chars.length()];
+        letterDrawables = null;
+        for (int i = 0; i < letterRegions.length; i++) {
             letterRegions[i] = Core.atlas.find("character-overlay" + i);
         }
+    }
+
+    private TextureRegionDrawable letterDrawable(int index) {
+        if (letterDrawables == null) {
+            letterDrawables = new TextureRegionDrawable[letterRegions.length];
+            for (int i = 0; i < letterRegions.length; i++) {
+                letterDrawables[i] = new TextureRegionDrawable(letterRegions[i]);
+            }
+        }
+        return letterDrawables[index];
+    }
+
+    private void applyPacked(SpriteDisplayBuild build, String packed) {
+        if (packed == null || packed.length() > 32) return;
+        int at = packed.indexOf('@');
+        if (at <= 0 || at >= packed.length() - 1) return;
+        String colorText = packed.substring(0, at);
+        String characterText = packed.substring(at + 1);
+        if (!Strings.canParseInt(colorText) || !Strings.canParseInt(characterText)) return;
+        int color = Strings.parseInt(colorText);
+        int character = Strings.parseInt(characterText);
+        if (character < -1 || character >= CharacterOverlay.chars.length()) return;
+        build.displayColor = color;
+        build.displayCharacter = character;
     }
 
     @Override
@@ -107,8 +120,11 @@ public class CharacterDisplay extends Block {
     }
 
     public class SpriteDisplayBuild extends Building {
-        public int displayCharacter;
+        public int displayCharacter = -1;
         public int displayColor = Color.white.rgba();
+        private int cachedColor;
+        private int cachedCharacter;
+        private String cachedConfig;
 
         @Override
         public void buildConfiguration(Table table) {
@@ -133,9 +149,8 @@ public class CharacterDisplay extends Block {
             for (int region = 0; region < letterRegions.length; region++) {
                 int finalRegion = region;
                 TextureRegion character = letterRegions[region];
-                ImageButton button = cont.button(Tex.whiteui, Styles.clearNoneTogglei, (character.width + character.height) / 2f, () -> control.input.config.hideConfig()).group(group).get();
+                ImageButton button = cont.button(letterDrawable(region), Styles.clearNoneTogglei, (character.width + character.height) / 2f, () -> control.input.config.hideConfig()).group(group).get();
                 button.changed(() -> configure(displayColor + "@" + (button.isChecked() ? finalRegion : -1)));
-                button.getStyle().imageUp = new TextureRegionDrawable(character);
                 button.update(() -> button.setChecked(displayCharacter == finalRegion));
 
                 if (i++ % 8 == 7) cont.row();
@@ -149,15 +164,20 @@ public class CharacterDisplay extends Block {
 
         @Override
         public String config() {
-            return displayColor + "@" + displayCharacter;
+            if (cachedConfig == null || cachedColor != displayColor || cachedCharacter != displayCharacter) {
+                cachedColor = displayColor;
+                cachedCharacter = displayCharacter;
+                cachedConfig = displayColor + "@" + displayCharacter;
+            }
+            return cachedConfig;
         }
 
         @Override
         public void draw() {
             Draw.rect(region, x, y);
-            Tmp.c1.set(displayColor);
 
             if (displayCharacter >= 0 && displayCharacter < letterRegions.length) {
+                Tmp.c1.set(displayColor);
                 Draw.z(Layer.blockOver);
                 Draw.rect(maskRegion, x, y);
                 TextureRegion character = letterRegions[displayCharacter];

@@ -1,20 +1,25 @@
 package newhorizon.content.blocks;
 
+import arc.util.io.Reads;
+import arc.util.io.Writes;
 import mindustry.content.Items;
 import mindustry.type.Category;
 import mindustry.world.Block;
 import mindustry.world.blocks.liquid.LiquidRouter;
+import mindustry.world.blocks.sandbox.LiquidSource;
 import mindustry.world.meta.BuildVisibility;
 import newhorizon.content.NHItems;
 import newhorizon.expand.block.liquid.AdaptPump;
 import newhorizon.expand.block.stream.*;
 
+import static mindustry.Vars.content;
 import static mindustry.type.ItemStack.with;
 
 public class LiquidBlock {
     public static Block
             streamSource, streamExtractor, streamReceiver, streamRepeater, streamRedirector, streamSplitter,
-            turboPumpSmall, turboPump, standardLiquidStorage, heavyLiquidStorage;
+            turboPumpSmall, turboPump, standardLiquidStorage, heavyLiquidStorage,
+            reinForcedLiquidSource;
 
     public static void load() {
         streamSource = new StreamSource("stream-source") {{
@@ -110,5 +115,31 @@ public class LiquidBlock {
             armor = 20f;
             placeableLiquid = true;
         }};
+        reinForcedLiquidSource = new LiquidSource("reinforced-liquid-source") {{
+            size = 1;
+            health = 800;
+            armor = 10;
+            buildVisibility = BuildVisibility.sandboxOnly;
+
+            category = Category.liquid;
+
+            buildType = () -> new LiquidSourceBuild() {
+                @Override
+                public boolean canPickup() {
+                    return false;
+                }
+
+                @Override
+                public void write(Writes write) {
+                    write.str(source == null ? "null-liquid" : source.name);
+                }
+
+                @Override
+                public void read(Reads read, byte revision) {
+                    source = content.liquid(read.str());
+                }
+            };
+        }};
+
     }
 }

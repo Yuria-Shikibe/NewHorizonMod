@@ -1,5 +1,32 @@
 package newhorizon.expand.weather;
 
+import arc.graphics.Blending;
+import arc.graphics.g2d.*;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import arc.struct.Seq;
+import arc.util.pooling.Pools;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Layer;
+import mindustry.graphics.Pal;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import arc.Core;
 import arc.audio.Sound;
 import arc.graphics.Color;
@@ -33,10 +60,14 @@ import newhorizon.NHGroups;
 import newhorizon.NHSetting;
 import newhorizon.NewHorizon;
 import newhorizon.content.NHShaders;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.content.NHStatusEffects;
-import newhorizon.expand.bullets.TrailFadeBulletType;
+import newhorizon.expand.bullets.behavior.common.AccelBehavior;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.behavior.common.MultiTrailBehavior;
+import newhorizon.expand.bullets.trail.TracerTrailType;
 import newhorizon.expand.entities.UltFire;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.func.NHInterp;
@@ -61,8 +92,8 @@ public class MatterStorm extends Weather {
     public float sparkEffectChance = 0.125f;
     public Sound noise = NHSounds.shock;
     public float noiseChance = 0.0225f;
-    public Effect sparkEffect2 = NHFx.hitSparkLarge;
-    public Effect sparkEffect = new Effect(45f, e -> {
+    public Effect sparkEffect2 = FxPresets.hitSparkLarge;
+    public Effect sparkEffect = (new Effect(45f, e -> {
         if (!(e.data instanceof Number number)) return;
         float data = number.floatValue();
         Draw.color(e.color, Color.white, e.fout() * 0.53f);
@@ -71,14 +102,14 @@ public class MatterStorm extends Weather {
         Rand rand = NHFunc.rand;
         rand.setSeed(e.id);
         Tmp.v1.trns(e.rotation - 180f, data * 1.25f).add(e.x, e.y);
-        Angles.randLenVectors(e.id, (int)Mathf.clamp(data / 24f, 4f, 30f),
+        Angles.randLenVectors(e.id, (int) Mathf.clamp(data / 24f, 4f, 30f),
                 e.fin(Interp.pow3Out) * data * 3f, e.rotation, 85f, (x, y) -> {
                     float angle = Mathf.angle(x, y);
                     Lines.lineAngle(Tmp.v1.x + x, Tmp.v1.y + y, angle,
                             e.fin(NHInterp.parabola4Reversed) * len * 0.85f
                                     * rand.random(0.8f, 1.2f) + len * 0.35f * e.fout());
                 });
-    });
+    }));
 
     public float bulletDamage = 120f;
     public float bulletVelocityMin = 0.6f, bulletVelocityMax = 1.4f;
@@ -100,20 +131,26 @@ public class MatterStorm extends Weather {
         super.init();
         if (bulletType != null) return;
 
-        bulletType = new TrailFadeBulletType(18f, bulletDamage) {{
-            disableAccel();
+        bulletType = new NHBasicBulletType(18f, bulletDamage) {{
+            impact = true;
+            behavior(new AccelBehavior().disableAccel());
+
+            MultiTrailBehavior trail = new MultiTrailBehavior();
+            TracerTrailType tracer = trail.tracer();
+            tracer.width = 4f;
+            tracer.updateSpacing = 1f;
+            tracer.randRange = 12f;
+            tracer.count = 1;
+            tracer.length = 32f;
+            trail.replaceVanilla = false;
+            behavior(trail);
+
             width = height = 0f;
             trailRotation = true;
             pierce = true;
             pierceCap = 3;
-            hitBlinkTrail = false;
             collidesTiles = false;
-            tracerStroke = 4f;
             drawSize = 1600f;
-            tracerUpdateSpacing = 1f;
-            tracerRandX = 12f;
-            tracerSpacing = 12f;
-            tracers = 1;
             weaveMag = 2f;
             weaveScale = 12f;
             lifetime = 40f;
@@ -122,15 +159,15 @@ public class MatterStorm extends Weather {
             lightning = 4;
             lightningLength = 8;
             lightningLengthRand = 13;
-            shootEffect = NHFx.instShoot(hitColor, frontColor);
-            hitEffect = NHFx.hitSpark(hitColor, 45f, 20, 50f, 2.8f, 12);
+            shootEffect = FxBuilder.instShoot(hitColor, frontColor);
+            hitEffect = FxBuilder.hitSpark(hitColor, 45f, 20, 50f, 2.8f, 12);
             smokeEffect = Fx.smokeCloud;
             trailEffect = Fx.none;
-            despawnEffect = NHFx.square45_8_45;
+            despawnEffect = FxPresets.square45_8_45;
             lightningDamage = damage / 5f;
             hitShake = 8f;
             knockback = 6f;
-            addBeginPoint = despawnHit = true;
+            despawnHit = true;
             hitSound = Sounds.explosion;
             despawnSound = Sounds.explosion;
             hitSoundVolume = 0.2f;

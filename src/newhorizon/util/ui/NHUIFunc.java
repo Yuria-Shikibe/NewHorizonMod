@@ -37,9 +37,6 @@ import static newhorizon.util.ui.TableFunc.OFFSET;
 public class NHUIFunc {
     private static long lastToast, waiting;
 
-    public static void init() {
-    }
-
     public static void show(Table p, UnlockableContent content) {
         p.clear();
 

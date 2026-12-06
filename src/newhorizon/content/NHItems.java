@@ -6,18 +6,15 @@ import mindustry.type.Item;
 
 public class NHItems {
 
-    //Modded Item
     public static Item
+            // Modded Item
             hardLight, silicar, presstanium, juniorProcessor, metalOxhydrigen, zeta, multipleSteel, seniorProcessor,
             irayrondPanel, setonAlloy, nodexPlate, ancimembrane, hadronicomp, hyperProcessor,
-            fusionEnergy, thermoCorePositive, thermoCoreNegative, darkEnergy;
-
-    //Vanilla Item, for namespace use
-    public static Item
+            fusionEnergy, thermoCorePositive, thermoCoreNegative, darkEnergy,
+            // Vanilla Item, for namespace use
             scrap, copper, lead, graphite, coal, titanium, thorium, silicon, plastanium,
             phaseFabric, surgeAlloy, sporePod, sand, blastCompound, pyratite, metaglass,
             beryllium, tungsten, oxide, carbide, fissileMatter, dormantCyst;
-
 
     public static void load() {
         hardLight = new Item("hard-light", Color.valueOf("8966ff")) {{
@@ -128,13 +125,4 @@ public class NHItems {
         Items.erekirOnlyItems.clear();
     }
 }
-
-
-
-
-
-
-
-
-
 

@@ -66,6 +66,32 @@ public class MultTractorBeamTurret extends TractorBeamTurret {
          * <li>.z -> {@code strength}
          */
         public final ObjectMap<Unit, Vec3> targets = new ObjectMap<>(maxAttract);
+        private final Vec3[] targetData = new Vec3[maxAttract];
+        private final boolean[] targetUsed = new boolean[maxAttract];
+        private final int extraTargetTimer = timers++;
+
+        {
+            for (int i = 0; i < targetData.length; i++) targetData[i] = new Vec3();
+        }
+
+        private Vec3 obtainTargetData() {
+            for (int i = 0; i < targetData.length; i++) {
+                if (!targetUsed[i]) {
+                    targetUsed[i] = true;
+                    return targetData[i];
+                }
+            }
+            return null;
+        }
+
+        private void freeTargetData(Vec3 v) {
+            for (int i = 0; i < targetData.length; i++) {
+                if (targetData[i] == v) {
+                    targetUsed[i] = false;
+                    return;
+                }
+            }
+        }
 
         @Override
         public void updateTile() {
@@ -77,6 +103,7 @@ public class MultTractorBeamTurret extends TractorBeamTurret {
                 Vec3 v = entry.value;
                 if (unit == null || v == null) {
                     entries.remove();
+                    if (v != null) freeTargetData(v);
                     continue;
                 }
                 if (unit.isValid() && Angles.within(rotation, angleTo(unit), shootCone) && within(unit, range + unit.hitSize / 2f) && unit.team() != team && unit.checkTarget(targetAir, targetGround)) {
@@ -90,14 +117,20 @@ public class MultTractorBeamTurret extends TractorBeamTurret {
                     }
                 } else {
                     v.z = Mathf.lerpDelta(v.z, 0, 0.1f);
-                    if (Mathf.equal(v.z, 0, 0.001f)) entries.remove();
+                    if (Mathf.equal(v.z, 0, 0.001f)) {
+                        entries.remove();
+                        freeTargetData(v);
+                    }
                 }
             }
 
-            if (target != null && target.within(this, range + target.hitSize / 2f) && target.team() != team && target.checkTarget(targetAir, targetGround) && efficiency > 0.02f) {
+            if (target != null && target.within(this, range + target.hitSize / 2f) && target.team() != team && target.checkTarget(targetAir, targetGround) && efficiency > 0.02f && timer(extraTargetTimer, 10f)) {
                 Units.nearbyEnemies(team, Tmp.r1.setSize((range + target.hitSize / 2f) * 2).setCenter(x, y), unit -> {
                     if (unit == null || targets.size >= maxAttract || targets.containsKey(unit) || !Angles.within(rotation, angleTo(unit), shootCone)) return;
-                    targets.put(unit, new Vec3(unit.x, unit.y, 0f));
+                    Vec3 v = obtainTargetData();
+                    if (v == null) return;
+                    v.set(unit.x, unit.y, 0f);
+                    targets.put(unit, v);
                 });
             }
         }

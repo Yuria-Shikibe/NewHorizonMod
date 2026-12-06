@@ -1,14 +1,15 @@
 package newhorizon.expand.ability.active;
 
-import mindustry.entities.Effect;
+import mindustry.content.Fx;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Unit;
 import mindustry.graphics.Pal;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.content.NHStatusEffects;
-import newhorizon.expand.bullets.EmpDotBulletType;
-import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.expand.bullets.behavior.common.DamageFieldBehavior;
+import newhorizon.expand.bullets.drawer.DamageFieldDrawer;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 
 public class RepulsionWaveAbility extends ActiveAbility {
     public float radius = 300;
@@ -17,24 +18,29 @@ public class RepulsionWaveAbility extends ActiveAbility {
     public float time = 30;
     public float cooldown = 300;
 
-    public BulletType b = new EmpDotBulletType() {{
-        DOTDamage = damage = 40f;
-        DOTRadius = 30f;
-        radIncrease = 0.25f;
+    public BulletType b = new NHBasicBulletType() {{
+        speed = 0f;
+        lifetime = 120f;
+        collides = false;
+        hittable = absorbable = false;
+        damage = 40f;
+        buildingDamageMultiplier = 0f;
+        hitEffect = despawnEffect = Fx.none;
         lightningColor = Pal.techBlue;
-        sparkFx = NHFx.triSpark1;
-    }};
 
-    public Effect createEffect = new OptionalMultiEffect(
-            NHFx.smoothColorCircle(Pal.techBlue, 165f, 150f, 0.6f),
-            NHFx.circleOut(145f, 160f, 2)
-    );
+        behavior(new DamageFieldBehavior() {{
+            radius = 30f;
+            radiusGrowth = 0.25f;
+            status = NHStatusEffects.emp2;
+            sparkFx = FxPresets.triSpark1;
+        }});
+        drawer = new DamageFieldDrawer();
+    }};
 
     @Override
     public void trigger(Unit unit) {
         NHSounds.shock.at(unit);
         unit.apply(NHStatusEffects.intercepted, 120f);
-        createEffect.at(unit);
         b.create(unit, unit.x, unit.y, unit.rotation);
     }
 }

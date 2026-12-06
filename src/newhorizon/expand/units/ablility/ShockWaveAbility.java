@@ -17,7 +17,7 @@ import mindustry.gen.Unit;
 import mindustry.type.StatusEffect;
 import mindustry.type.UnitType;
 import newhorizon.content.NHColor;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.util.game.PosLightning;
 
@@ -40,8 +40,8 @@ public class ShockWaveAbility extends Ability {
 
     public Sound shootSound = NHSounds.shock;
 
-    public Effect shootEffect = NHFx.circleOut;
-    public Effect hitEffect = NHFx.hitSparkLarge;
+    public Effect shootEffect = FxPresets.circleOut;
+    public Effect hitEffect = FxPresets.hitSparkLarge;
 
     public float maxSpeed = -1;
 

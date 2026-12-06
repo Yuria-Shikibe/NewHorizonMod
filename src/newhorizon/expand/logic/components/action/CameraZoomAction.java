@@ -30,6 +30,8 @@ public class CameraZoomAction extends Action {
 
     @Override
     public void act() {
+        if (headless) return;
+
         control.input.logicCutscene = true;
     }
 }

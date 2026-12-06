@@ -49,8 +49,9 @@ public class WeatherForecastBar extends Element {
 
         WeatherEventState.Forecast active = WeatherEventState.activeForecast();
         if (active != null) drawSegment(active, now, horizon, trackY, trackHeight);
-        for (WeatherEventState.Forecast event : WeatherEventState.forecast()) {
-            drawSegment(event, now, horizon, trackY, trackHeight);
+        var forecasts = WeatherEventState.forecast();
+        for (int i = 0; i < forecasts.size; i++) {
+            drawSegment(forecasts.get(i), now, horizon, trackY, trackHeight);
         }
 
         Draw.color(currentColor, parentAlpha * color.a);

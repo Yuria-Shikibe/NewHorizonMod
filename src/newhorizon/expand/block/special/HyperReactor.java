@@ -1,5 +1,28 @@
 package newhorizon.expand.block.special;
 
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Rand;
+import arc.math.geom.Rect;
+import arc.scene.ui.layout.Scl;
+import arc.util.pooling.Pools;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
 import arc.Core;
 import arc.audio.Sound;
 import arc.func.Cons;
@@ -11,6 +34,7 @@ import arc.graphics.g2d.Lines;
 import arc.graphics.g2d.TextureRegion;
 import arc.math.Interp;
 import arc.math.Mathf;
+import arc.math.geom.Vec2;
 import arc.math.geom.Position;
 import arc.struct.EnumSet;
 import arc.struct.Seq;
@@ -38,22 +62,37 @@ import mindustry.world.meta.BlockFlag;
 import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
 import mindustry.world.meta.StatValues;
-import newhorizon.content.NHBullets;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
-import newhorizon.expand.bullets.EffectBulletType;
+import newhorizon.expand.bullets.type.EffectBulletType;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.game.PosLightning;
 import newhorizon.util.graphic.DrawFunc;
+import newhorizon.content.bullets.TurretBullets;
 
 import static mindustry.Vars.tilesize;
 
 
 public class HyperReactor extends PowerGenerator {
+    private static final Effect install_hyperReactor = new Effect(30f, e -> {
+        color(e.color, Color.white, e.fout() * 0.55f);
+        stroke(2.5f * e.fout());
+        circle(e.x, e.y, 75f * e.fin());
+
+        stroke(1.3f * e.fslope());
+        circle(e.x, e.y, 45f * e.fin());
+
+        for (int i = 0; i < 4; i++) {
+            DrawFunc.tri(e.x, e.y, e.rotation * (e.fout() + 1) / 3, e.rotation * 27f * Mathf.curve(e.fin(), 0, 0.12f) * e.fout(), i * 90);
+        }
+        Drawf.light(e.x, e.y, e.fout() * 80f, e.color, 0.7f);
+    });
     private static final float minWarmup = 0.075f;
 
     public TextureRegion bottomRegion, armorRegion, gateRegion;
     public TextureRegion[] plasmaRegions;
+    public TextureRegion[] gateRegions = new TextureRegion[8];
     public float warmupSpeed = 0.0015f;
     public float disabledSpeed = 0.015f;
     public float itemDuration = 360f;
@@ -90,8 +129,12 @@ public class HyperReactor extends PowerGenerator {
     public float effectCircleSize = -1;
     public float triWidth = 6f;
     public float triLength = 100f;
-    public Effect updateEffect = NHFx.circle;
-    public Effect workEffect = NHFx.line;
+    public Effect updateEffect = FxPresets.circle;
+    public Effect workEffect = (new Effect(30f, e -> {
+        color(e.color, Color.white, e.fout() * 0.75f);
+        stroke(2 * e.fout());
+        randLenVectors(e.id, 6, 3 + e.rotation * e.fin(), (x, y) -> lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), e.fslope() * 14 + 4));
+    }));
     public float updateEffectDiv = 20f;
     public float updateEffectSize = 20f;
     public float effectSinScl = 0.75f;
@@ -162,10 +205,10 @@ public class HyperReactor extends PowerGenerator {
 
                 hitColor = lightColor = lightningColor = effectColor;
 
-                despawnEffect = NHFx.circleOut(hitColor, lightningRange * 1.5f);
-                hitEffect = NHFx.collapserBulletExplode;
-                updateEffect2 = NHFx.blast(hitColor, lightningRange / 2f);
-                updateEffect1 = NHFx.circleOut(effectColor, lightningRange * 0.75f);
+                despawnEffect = FxBuilder.circleOut(hitColor, lightningRange * 1.5f);
+                hitEffect = FxPresets.collapserBulletExplode;
+                updateEffect2 = FxBuilder.blast(hitColor, lightningRange / 2f);
+                updateEffect1 = FxBuilder.circleOut(effectColor, lightningRange * 0.75f);
 
                 hitShake = despawnShake = 80f;
                 despawnSound = NHSounds.blastArc9000;
@@ -223,21 +266,21 @@ public class HyperReactor extends PowerGenerator {
 
                 if (b.timer(3, 8))
                     PosLightning.createRange(b, b, Team.derelict, lightningRange * 2f, 255, effectColor, true, lightningDamage, subNum + Mathf.random(subNumRand), PosLightning.WIDTH, updateLightning + Mathf.random(updateLightningRand), point -> {
-                        NHFx.lightningHitSmall.at(point);
+                        FxPresets.lightningHitSmall.at(point);
                         Damage.damage(point.getX(), point.getY(), splashDamageRadius, splashDamage);
                     });
 
                 if (b.timer(4, 5)) {
                     float range = size * Vars.tilesize / 1.5f;
-                    NHFx.hyperExplode.at(b.x + Mathf.range(range), b.y + Mathf.range(range), effectColor);
+                    FxPresets.hyperExplode.at(b.x + Mathf.range(range), b.y + Mathf.range(range), effectColor);
                     Sounds.explosion.at(b);
-                    NHBullets.hyperBlast.create(b, Team.derelict, b.x, b.y, Mathf.random(360), NHBullets.hyperBlast.damage * baseExplosiveness, Mathf.random(minVelScl, maxVelScl), Mathf.random(minTimeScl, maxTimeScl), new Object());
+                    TurretBullets.hyperBlast.create(b, Team.derelict, b.x, b.y, Mathf.random(360), TurretBullets.hyperBlast.damage * baseExplosiveness, Mathf.random(minVelScl, maxVelScl), Mathf.random(minTimeScl, maxTimeScl), new Object());
                 }
 
                 if (b.timer(5, 8)) {
                     float range = size * Vars.tilesize / 1.5f;
-                    NHFx.hitSparkLarge.at(b.x + Mathf.range(range), b.y + Mathf.range(range), effectColor);
-                    NHBullets.hyperBlastLinker.create(b, Team.derelict, b.x, b.y, Mathf.random(360), NHBullets.hyperBlast.damage * baseExplosiveness, Mathf.random(minVelScl, maxVelScl), Mathf.random(minTimeScl, maxTimeScl), new Object());
+                    FxPresets.hitSparkLarge.at(b.x + Mathf.range(range), b.y + Mathf.range(range), effectColor);
+                    TurretBullets.hyperBlast_linker.create(b, Team.derelict, b.x, b.y, Mathf.random(360), TurretBullets.hyperBlast.damage * baseExplosiveness, Mathf.random(minVelScl, maxVelScl), Mathf.random(minTimeScl, maxTimeScl), new Object());
                 }
             }
 
@@ -251,9 +294,9 @@ public class HyperReactor extends PowerGenerator {
 
                 for (int i = 0; i < 7; ++i) {
                     Time.run((float) Mathf.random(80), () -> {
-                        NHFx.hyperExplode.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), effectColor);
-                        NHFx.hyperCloud.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), effectColor);
-                        NHFx.circle.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), explosionRadius, effectColor);
+                        FxPresets.hyperExplode.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), effectColor);
+                        FxPresets.hyperCloud.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), effectColor);
+                        FxPresets.circle.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), explosionRadius, effectColor);
                     });
                 }
             }
@@ -272,11 +315,25 @@ public class HyperReactor extends PowerGenerator {
         for (int index = 0; index < 4; ++index) {
             plasmaRegions[index] = Core.atlas.find(name + "-plasma-" + index);
         }
+
+        for (int index = 0; index < 4; index++) {
+            for (int sign = 0; sign < 2; sign++) {
+                TextureRegion region = new TextureRegion(gateRegion);
+                region.flip(sign == 1, sign == 1);
+                gateRegions[index * 2 + sign] = region;
+            }
+        }
     }
 
     public class HyperGeneratorBuild extends GeneratorBuild {
         public float progress;
         public float warmup;
+        private final Vec2[] lightningData = new Vec2[16];
+        private int lightningIndex;
+
+        {
+            for (int i = 0; i < lightningData.length; i++) lightningData[i] = new Vec2();
+        }
 
 
         @Override
@@ -286,11 +343,11 @@ public class HyperReactor extends PowerGenerator {
                 if (this.timer(0, itemDuration / edelta())) {
                     if (warmup > destroyedExplodeLimit) {
                         workSound.at(this, Mathf.random(0.9f, 1.1f));
-                        NHFx.hyperInstall.at(x, y, effectCircleSize / 1.5f * (warmup + 0.3f), effectColor);
+                        install_hyperReactor.at(x, y, effectCircleSize / 1.5f * (warmup + 0.3f), effectColor);
                         Effect.shake(workShake, workShake, this);
                         if (Mathf.chanceDelta(warmup / 2))
                             PosLightning.createRandomRange(Team.derelict, this, lightningRange, effectColor, true, lightningDamage * Math.max(Mathf.curve(1 - health / maxHealth(), structureLim, 1f) + beginDamageScl, 0.001f), lightningLen + Mathf.random(lightningLenRand), PosLightning.WIDTH, subNum + Mathf.random(subNumRand), updateLightning + Mathf.random(updateLightningRand), point -> {
-                                NHFx.lightningHitLarge.at(point.getX(), point.getY(), effectColor);
+                                FxPresets.lightningHitLarge.at(point.getX(), point.getY(), effectColor);
                             });
 
                         if (optionalEfficiency > 0) {
@@ -307,7 +364,7 @@ public class HyperReactor extends PowerGenerator {
 
                     this.consume();
                 }
-                progress += efficiency * Time.delta;
+                progress += edelta();
                 if (Mathf.equal(warmup, 1.0F, 0.0015F)) {
                     warmup = 1.0F;
                 } else warmup = Mathf.lerpDelta(warmup, 1, warmupSpeed + (Mathf.num(Vars.net.active()) * 0.025f));
@@ -325,18 +382,22 @@ public class HyperReactor extends PowerGenerator {
                 }
                 if (Mathf.chanceDelta(Mathf.curve(1 - health / maxHealth(), structureLim, 1f) / 25f)) {
                     PosLightning.createRandomRange(Team.derelict, this, lightningRange, effectColor, true, lightningDamage * (Mathf.curve(1 - health / maxHealth(), structureLim, 1f) + beginDamageScl), lightningLen + Mathf.random(lightningLenRand), PosLightning.WIDTH, subNum + Mathf.random(subNumRand), updateLightning + Mathf.random(updateLightningRand), point -> {
-                        NHFx.lightningHitLarge.at(point.getX(), point.getY(), effectColor);
+                        FxPresets.lightningHitLarge.at(point.getX(), point.getY(), effectColor);
                     });
                 }
                 if (Mathf.chanceDelta(warmup / updateEffectDiv * 1.5f))
                     workEffect.at(x, y, updateEffectSize * 3f * warmup, effectColor);
                 if (Mathf.chanceDelta(warmup / updateEffectDiv * 3f)) {
                     Tmp.v1.rnd(size * tilesize * warmup * 0.9f).add(tile);
-                    NHFx.chainLightningFade.at(x, y, 12f, effectColor, Tmp.v1.cpy());
+                    Vec2 data = lightningData[lightningIndex++ % lightningData.length];
+                    data.set(Tmp.v1);
+                    FxPresets.chainLightningFade.at(x, y, 12f, effectColor, data);
                 }
                 if (Mathf.chanceDelta(warmup / updateEffectDiv * 2f)) {
                     Tmp.v1.rnd(size * tilesize * warmup * 1.5f).add(tile);
-                    NHFx.chainLightningFadeReversed.at(x, y, 12f, effectColor, Tmp.v1.cpy());
+                    Vec2 data = lightningData[lightningIndex++ % lightningData.length];
+                    data.set(Tmp.v1);
+                    FxPresets.chainLightningFadeReversed.at(x, y, 12f, effectColor, data);
                 }
             }
         }
@@ -362,9 +423,7 @@ public class HyperReactor extends PowerGenerator {
                 for (int j : Mathf.signs) {
                     Tmp.v1.trns(90 * i + 45, -(1 - j) * size * Vars.tilesize * Draw.scl * Mathf.sqrt2);
                     Tmp.v2.trns(90 * i - 45, -gateSize * j * warmup).add(Tmp.v1);
-                    TextureRegion gate = new TextureRegion(gateRegion);
-                    gate.flip(j < 0, j < 0);
-                    Draw.rect(gate, x + Tmp.v2.x, y + Tmp.v2.y, i * 90);
+                    Draw.rect(gateRegions[i * 2 + (j < 0 ? 1 : 0)], x + Tmp.v2.x, y + Tmp.v2.y, i * 90);
                 }
             }
 
@@ -418,7 +477,7 @@ public class HyperReactor extends PowerGenerator {
                     explodeSub.get(this);
                     Sounds.explosion.at(this);
                     PosLightning.createRandomRange(Team.derelict, this, lightningRange * 3f, effectColor, true, lightningDamage, lightningLen + Mathf.random(lightningLenRand), PosLightning.WIDTH, subNum + Mathf.random(subNumRand), updateLightning + Mathf.random(updateLightningRand), point -> {
-                        NHFx.lightningHitLarge.at(point.getX(), point.getY(), effectColor);
+                        FxPresets.lightningHitLarge.at(point.getX(), point.getY(), effectColor);
                     });
                 });
             }
@@ -428,9 +487,9 @@ public class HyperReactor extends PowerGenerator {
 
             for (i = 0; i < 7; ++i) {
                 Time.run((float) Mathf.random(80), () -> {
-                    NHFx.hyperExplode.at(x + Mathf.range(size * Vars.tilesize), y + Mathf.range(size * Vars.tilesize), effectColor);
-                    NHFx.hyperCloud.at(x + Mathf.range(size * Vars.tilesize), y + Mathf.range(size * Vars.tilesize), effectColor);
-                    NHFx.circle.at(x + Mathf.range(size * Vars.tilesize), y + Mathf.range(size * Vars.tilesize), explosionRadius, effectColor);
+                    FxPresets.hyperExplode.at(x + Mathf.range(size * Vars.tilesize), y + Mathf.range(size * Vars.tilesize), effectColor);
+                    FxPresets.hyperCloud.at(x + Mathf.range(size * Vars.tilesize), y + Mathf.range(size * Vars.tilesize), effectColor);
+                    FxPresets.circle.at(x + Mathf.range(size * Vars.tilesize), y + Mathf.range(size * Vars.tilesize), explosionRadius, effectColor);
                 });
             }
 

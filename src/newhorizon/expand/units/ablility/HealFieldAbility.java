@@ -1,5 +1,31 @@
 package newhorizon.expand.units.ablility;
 
+import arc.graphics.Blending;
+import arc.graphics.g2d.*;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import arc.util.pooling.Pools;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import arc.Core;
 import arc.func.Floatf;
 import arc.graphics.Color;
@@ -22,53 +48,20 @@ import mindustry.gen.Unit;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.graphic.DrawFunc;
 
 public class HealFieldAbility extends Ability {
     public static final float scanTime = 120f;
     public static final Interp scanInterp = Interp.pow5;
-    protected static Effect scan = new Effect(scanTime, 2000, e -> {
-        Rand rand = NHFunc.rand;
-        rand.setSeed(e.id);
-        Draw.color(e.color);
-
-        float f = Interp.pow4Out.apply(Mathf.curve(e.fin(), 0, 0.3f));
-        float stroke = Mathf.clamp(e.rotation / 80, 3, 8);
-
-        Lines.stroke(2 * e.fout());
-        Lines.circle(e.x, e.y, e.rotation * f / 8);
-
-        Lines.stroke(stroke * e.fout() + 1 * e.fout(Interp.pow5In));
-        Lines.circle(e.x, e.y, e.rotation * f);
-
-
-        Lines.stroke(stroke * Mathf.curve(e.fin(), 0, 0.1f) * Mathf.curve(e.fout(), 0.05f, 0.15f));
-        float angle = 360 * e.fin(scanInterp);
-        Lines.lineAngle(e.x, e.y, angle, e.rotation * f - Lines.getStroke() / 2);
-        Lines.stroke(stroke * Mathf.curve(e.fin(), 0, 0.1f) * e.fout(0.05f));
-
-        Draw.z(Layer.bullet - 1);
-        DrawFunc.fillCirclePercentFade(e.x, e.y, e.x, e.y, e.rotation * f, e.fin(scanInterp), 0, Mathf.curve(e.fout(), 0.2f, 0.25f) / 1.5f, 0.6f + 0.35f * Interp.pow2InInverse.apply(Mathf.curve(e.fin(), 0, 0.8f)), 1f);
-        Draw.z(Layer.effect);
-
-        Angles.randLenVectors(e.id, (int) (e.rotation / 40), e.rotation * 0.85f * f, angle, 0, (x, y) -> {
-            Lines.lineAngle(e.x + x, e.y + y, angle, e.rotation * rand.random(0.05f, 0.15f) * e.fout(0.15f));
-        });
-
-        Draw.color(e.color);
-        Lines.stroke(stroke * 1.25f * e.fout(0.2f));
-        Fill.circle(e.x, e.y, Lines.getStroke());
-        Draw.color(Color.white, e.color, e.fin());
-        Fill.circle(e.x, e.y, Lines.getStroke() / 2);
-
-        Drawf.light(e.x, e.y, e.rotation * f * 1.35f * e.fout(0.15f), e.color, 0.6f);
-    });
-    protected static Effect targeted = new Effect(45f, e -> {
+    protected static Effect scan = FxBuilder.healScan_healFieldAbility(scanTime, scanInterp);
+    protected static Effect targeted = (new Effect(45f, e -> {
         Draw.color(e.color);
         Lines.stroke(4 * Mathf.curve(e.fin(), 0, 0.1f) * e.fout());
         Lines.square(e.x, e.y, e.rotation * e.fout(), 315 * e.fout(Interp.pow3In));
-    }).followParent(true);
+    }).followParent(true));
     public Color scanColor = Pal.heal;
     public float reloadTime = 60f, spawnX, spawnY;
     public float range = 800f;

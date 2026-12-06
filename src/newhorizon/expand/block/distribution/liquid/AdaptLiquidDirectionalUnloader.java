@@ -104,13 +104,13 @@ public class AdaptLiquidDirectionalUnloader extends Block {
         public void updateTile() {
             if (liquids.current() != unloadLiquid) liquids.clear();
 
-            if ((unloadTimer += edelta()) >= Time.delta) {
+            if ((unloadTimer += edelta()) >= 1f) {
                 Building back = back();
 
                 if (back != null && back.block != null && back.liquids != null && back.team == team && unloadLiquid != null) {
                     float fl = liquids.get(unloadLiquid), bl = back.liquids.get(unloadLiquid), fc = this.block.liquidCapacity, bc = back.block.liquidCapacity;
                     if (bl > 0 && bl / bc > fl / fc) {
-                        float amount = Math.min(speed * Time.delta, back.liquids.get(unloadLiquid));
+                        float amount = Math.min(speed * edelta(), back.liquids.get(unloadLiquid));
                         float a = Math.min(amount, this.block.liquidCapacity - this.liquids.get(unloadLiquid));
                         float balance = Math.min(a, (bl / bc - fl / fc) * bc);
                         this.handleLiquid(this, unloadLiquid, balance);
@@ -118,7 +118,7 @@ public class AdaptLiquidDirectionalUnloader extends Block {
                     }
                 }
 
-                unloadTimer %= speed;
+                unloadTimer %= 1f;
             }
 
             if (liquids.currentAmount() > 0.01f) {

@@ -22,6 +22,7 @@ import mindustry.ui.WarningBar;
 import mindustry.ui.dialogs.BaseDialog;
 import mindustry.ui.dialogs.PlanetDialog;
 import newhorizon.content.*;
+import newhorizon.content.blocks.*;
 import newhorizon.content.register.RecipeRegister;
 import newhorizon.content.register.UnitRecipeRegister;
 import newhorizon.expand.entities.EntityRegister;
@@ -192,7 +193,7 @@ public class NewHorizon extends Mod {
                 table.table(t -> {
                     t.button("@back", Icon.left, Styles.cleart, dialog::hide).growX().height(LEN).padLeft(OFFSET).padRight(OFFSET).row();
                     t.button("@links", Icon.link, Styles.cleart, NewHorizon::showAbout).growX().height(LEN).padLeft(OFFSET).padRight(OFFSET).row();
-                    t.button("@hide-setting", Icon.settings, Styles.cleart, () -> Core.settings.put("nh_hide_starting_log", true)).disabled(b -> Core.settings.getBool("nh_hide_starting_log", false)).growX().height(LEN).padLeft(OFFSET).padRight(OFFSET).row();
+                    t.button("@hide-setting", Icon.settings, Styles.cleart, () -> Core.settings.put(NHSetting.START_LOG, true)).disabled(b -> Core.settings.getBool(NHSetting.START_LOG, false)).growX().height(LEN).padLeft(OFFSET).padRight(OFFSET).row();
                     t.button("@log", Icon.book, Styles.cleart, NewHorizon::showNew).growX().height(LEN).padLeft(OFFSET).padRight(OFFSET).row();
                     t.button(Core.bundle.get("servers.remote") + "\n(" + Core.bundle.get("waves.copy") + ")", Icon.host, Styles.cleart, () -> Core.app.setClipboardText(SERVER)).growX().height(LEN).padLeft(OFFSET).padRight(OFFSET).row();
                 }).grow();
@@ -287,39 +288,65 @@ public class NewHorizon extends Mod {
         MOD.meta.description = Core.bundle.get("mod.new-horizon.description");
         MOD.meta.subtitle = Core.bundle.get("mod.new-horizon.subtitle");
 
+        // Core registries and settings.
         EntityRegister.load();
         NHRegister.load();
-        NHContent.loadPriority();
+        NHSetting.load();
         NHDatabaseEntries.load();
         NHSounds.load();
 
-        if (!Vars.headless) NHShaders.init();
-
+        // Client-only visual base.
+        if (!Vars.headless) {
+            NHShaders.init();
+            NHContent.loadPriority();
+        }
         NHContent.loadBeforeContentLoad();
 
+        // Shared content.
         NHStatusEffects.load();
         NHItems.load();
         NHLiquids.load();
         NHParticleStreams.load();
+
+        // Combat content.
         NHBullets.load();
         NHUnitTypes.load();
-        NHBlocks.load();
+
+        // World content.
+        loadBlocks();
         NHWeathers.load();
         NHPlanets.load();
         NHSectorPresents.load();
-        NHTechTree.load();
-        //NHDevices.load();
 
-        NHSetting.load();
+        // Progression and runtime overrides.
+        NHTechTree.load();
         NHPostProcess.load();
         NHPostProcess.loadOptional();
         NHContent.loadLast();
         NHLogic.load();
 
+        // Recipes.
         RecipeRegister.load();
         UnitRecipeRegister.load();
 
         Log.info("New Horizon Loaded Complete: " + MOD.meta.version + " | Cost Time: " + (Time.elapsed() / Time.toSeconds) + " sec.");
+    }
+
+    private static void loadBlocks() {
+        // Block content IDs depend on this order; keep it stable.
+        TurretBlock.load();
+        InnerBlock.load();
+        ProductionBlock.load();
+        DefenseBlock.load();
+        EnvironmentBlock.load();
+        FloodBlock.load();
+        SpecialBlock.load();
+        CraftingBlock.load();
+        PowerBlock.load();
+        LogicBlock.load();
+        LiquidBlock.load();
+        UnitBlock.load();
+        DistributionBlock.load();
     }
 
     private void updateServer() {

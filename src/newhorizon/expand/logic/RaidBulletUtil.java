@@ -1,5 +1,16 @@
 package newhorizon.expand.logic;
 
+import newhorizon.expand.bullets.behavior.basic.*;
+import newhorizon.expand.bullets.behavior.laser.*;
+import newhorizon.expand.bullets.behavior.point.*;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.drawer.*;
+import newhorizon.expand.bullets.trail.*;
+import newhorizon.expand.bullets.type.*;
+import newhorizon.expand.bullets.behavior.basic.*;
+import newhorizon.expand.bullets.behavior.laser.*;
+import newhorizon.expand.bullets.behavior.point.*;
+import newhorizon.expand.bullets.behavior.common.*;
 import arc.graphics.Color;
 import arc.math.Mathf;
 import mindustry.entities.bullet.BasicBulletType;
@@ -7,13 +18,16 @@ import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
 import newhorizon.NewHorizon;
 import newhorizon.expand.net.NHCall;
-import newhorizon.content.NHBullets;
-import newhorizon.content.NHFx;
-import newhorizon.content.bullets.RaidBullets;
-import newhorizon.expand.bullets.AccelBulletType;
-import newhorizon.expand.bullets.LightningLinkerBulletType;
-import newhorizon.expand.bullets.raid.RandomRaidBulletType;
+import newhorizon.content.FxBuilder;
+import newhorizon.expand.bullets.behavior.common.AccelBehavior;
+import newhorizon.expand.bullets.behavior.common.LightningLinkerPreset;
+import newhorizon.expand.bullets.type.raid.RandomRaidBulletType;
 import newhorizon.expand.game.RaidLogic;
+import newhorizon.content.bullets.AirRaidBullets;
+import newhorizon.content.bullets.RaidBullets;
+import newhorizon.content.bullets.SpecialBullets;
+import newhorizon.content.bullets.TurretBullets;
+import newhorizon.content.bullets.UnitBullets;
 
 import static mindustry.Vars.content;
 import static mindustry.Vars.net;
@@ -30,20 +44,20 @@ public class RaidBulletUtil {
     }
 
     public static BulletType resolve(int type) {
-        if (isRandomId(type)) return RaidBullets.raidBullet_11;
+        if (isRandomId(type)) return (new RandomRaidBulletType());
         if (type < 10000) {
             return switch (type) {
-                case 1 -> RaidBullets.defaultRaidBullet1;
-                case 2 -> RaidBullets.defaultRaidBullet2;
-                case 3 -> RaidBullets.defaultRaidBullet3;
-                case 4 -> RaidBullets.raidBullet_4;
-                case 5 -> RaidBullets.raidBullet_5;
-                case 6 -> RaidBullets.raidBullet_6;
-                case 7 -> RaidBullets.raidBullet_7;
-                case 8 -> RaidBullets.raidBullet_8;
-                case 9 -> RaidBullets.raidBullet_9;
-                case 10 -> RaidBullets.raidBullet_10;
-                default -> NHBullets.railGun1;
+                case 1 -> RaidBullets.raid_defaultLight;
+                case 2 -> RaidBullets.raid_defaultMedium;
+                case 3 -> RaidBullets.raid_defaultHeavy;
+                case 4 -> TurretBullets.railGun_setonAlloy;
+                case 5 -> TurretBullets.railGun_nodexPlate;
+                case 6 -> RaidBullets.raid_empShell;
+                case 7 -> RaidBullets.raid_shieldDestroyer;
+                case 8 -> TurretBullets.ancientArtillery_fusionEnergy;
+                case 9 -> RaidBullets.raid_zetaRound;
+                case 10 -> RaidBullets.raid_empMissile;
+                default -> TurretBullets.railGun_irayrondPanel;
             };
         }
         BulletType bt = content.bullet(type - 10000);
@@ -53,35 +67,38 @@ public class RaidBulletUtil {
 
     public static float raidRange(BulletType type) {
         if (type.range > 0f) return type.range;
-        if (type instanceof LightningLinkerBulletType linker && linker.range > 0f) return linker.range;
+        LightningLinkerPreset linker = LightningLinkerPreset.find(type);
+        if (linker != null && linker.range > 0f) return linker.range;
         return type.speed * type.lifetime;
     }
 
     public static float estimateTravel(BulletType type) {
         if (type == null) return 1f;
-        if (type instanceof AccelBulletType accel) {
-            return estimateAccelTravel(accel);
+        AccelBehavior accelModule = AccelBehavior.find(type);
+        if (accelModule != null) {
+            return estimateAccelTravel(type, accelModule);
         }
         if (type.speed > 0.001f && type.lifetime > 0.001f) {
             return type.speed * type.lifetime;
         }
-        if (type instanceof LightningLinkerBulletType linker && linker.range > 0f) {
+        LightningLinkerPreset linker = LightningLinkerPreset.find(type);
+        if (linker != null && linker.range > 0f) {
             return linker.range;
         }
         return Math.max(type.range, 1f);
     }
 
-    private static float estimateAccelTravel(AccelBulletType accel) {
-        if (accel.lifetime <= 0.001f) return 1f;
+    private static float estimateAccelTravel(BulletType type, AccelBehavior accel) {
+        if (type.lifetime <= 0.001f) return 1f;
         if (accel.accelerateBegin >= 1f || Math.abs(accel.velocityIncrease) < 0.001f) {
-            float v = accel.velocityBegin > 0.001f ? accel.velocityBegin : Math.max(accel.speed, 0.1f);
-            return v * accel.lifetime;
+            float v = accel.velocityBegin > 0.001f ? accel.velocityBegin : Math.max(type.speed, 0.1f);
+            return v * type.lifetime;
         }
         float cal = 0f;
         for (float i = 0f; i <= 1f; i += 0.05f) {
             float s = accel.velocityBegin
                     + accel.accelInterp.apply(Mathf.curve(i, accel.accelerateBegin, accel.accelerateEnd)) * accel.velocityIncrease;
-            cal += Math.max(s, 0f) * accel.lifetime * 0.05f;
+            cal += Math.max(s, 0f) * type.lifetime * 0.05f;
         }
         return Math.max(cal, 0.1f);
     }
@@ -95,7 +112,7 @@ public class RaidBulletUtil {
 
     public static BulletType prepareForRaid(BulletType type) {
         if (type == null) return null;
-        if (type instanceof LightningLinkerBulletType) {
+        if (LightningLinkerPreset.find(type) != null) {
             BulletType copy = type.copy();
             copy.collidesTiles = false;
             copy.collideFloor = false;
@@ -106,17 +123,17 @@ public class RaidBulletUtil {
 
         BulletType copy = type.copy();
         copy.collideFloor = false;
-        if (!(copy instanceof LightningLinkerBulletType)) {
+        if (LightningLinkerPreset.find(copy) == null) {
             copy.scaleLife = true;
         }
-        if (copy instanceof AccelBulletType) {
-            AccelBulletType accel = (AccelBulletType) copy;
-            if (accel.velocityIncrease > 0.001f) {
-                float begin = accel.velocityBegin > 0.001f ? accel.velocityBegin : Math.max(copy.speed, 0.1f);
-                accel.velocityBegin = begin + accel.velocityIncrease * 0.5f;
-                accel.velocityIncrease = 0f;
-                accel.disableAccel();
-                copy.speed = accel.velocityBegin;
+        AccelBehavior accelModule = AccelBehavior.find(copy);
+        if (accelModule != null) {
+            if (accelModule.velocityIncrease > 0.001f) {
+                float begin = accelModule.velocityBegin > 0.001f ? accelModule.velocityBegin : Math.max(copy.speed, 0.1f);
+                accelModule.velocityBegin = begin + accelModule.velocityIncrease * 0.5f;
+                accelModule.velocityIncrease = 0f;
+                accelModule.disableAccel();
+                copy.speed = accelModule.velocityBegin;
             }
         }
         return copy;
@@ -203,12 +220,13 @@ public class RaidBulletUtil {
         if (bulletLifetime > 0.001f) {
             type.lifetime = bulletLifetime;
         }
-        if (type instanceof AccelBulletType accel) {
-            accel.velocityBegin = type.speed;
-            accel.velocityIncrease = 0f;
-            accel.disableAccel();
+        AccelBehavior accelModule = AccelBehavior.find(type);
+        if (accelModule != null) {
+            accelModule.velocityBegin = type.speed;
+            accelModule.velocityIncrease = 0f;
+            accelModule.disableAccel();
         }
-        if (!(type instanceof LightningLinkerBulletType)) {
+        if (LightningLinkerPreset.find(type) == null) {
             type.scaleLife = true;
             type.range = type.speed * type.lifetime;
         }
@@ -260,17 +278,17 @@ public class RaidBulletUtil {
         copy.hitColor = back.cpy();
         copy.lightColor = back.cpy();
         copy.lightningColor = back.cpy();
-        if (copy instanceof AccelBulletType) {
+        if (AccelBehavior.find(copy) != null) {
             Color fx = tint.cpy();
             float blastSize = Math.max(72f, copy.splashDamageRadius * 0.65f);
-            if (NHBullets.blastEnergyPst != null && type.id == NHBullets.blastEnergyPst.id) {
-                copy.hitEffect = NHFx.crossBlast(fx, blastSize);
-                copy.despawnEffect = NHFx.hyperBlast(fx);
+            if (TurretBullets.executor_thermoCorePositive != null && type.id == TurretBullets.executor_thermoCorePositive.id) {
+                copy.hitEffect = FxBuilder.crossBlast(fx, blastSize);
+                copy.despawnEffect = FxBuilder.hyperBlast(fx);
             } else {
-                copy.hitEffect = NHFx.lightningHitLarge(fx);
-                copy.despawnEffect = NHFx.crossBlast(fx, blastSize);
+                copy.hitEffect = FxBuilder.lightningHitLarge(fx);
+                copy.despawnEffect = FxBuilder.crossBlast(fx, blastSize);
             }
-            copy.shootEffect = NHFx.shootCircleSmall(fx);
+            copy.shootEffect = FxBuilder.shootCircleSmall(fx);
         }
         if (copy.fragBullet != null) {
             BulletType frag = copy.fragBullet.copy();
@@ -318,94 +336,92 @@ public class RaidBulletUtil {
         if (isRandomType(type)) return "bullet-random";
 
         if (is(type,
-                NHBullets.collapserBullet,
-                NHBullets.arc_9000,
-                NHBullets.arc_9000_frag,
-                NHBullets.hyperBlastLinker,
-                NHBullets.hyperBlast,
-                NHBullets.guardianBulletLightningBall
+                UnitBullets.collapser_shot,
+                TurretBullets.endOfEra_darkEnergy,
+                TurretBullets.endOfEra_darkEnergy_frag,
+                TurretBullets.hyperBlast_linker,
+                TurretBullets.hyperBlast,
+                UnitBullets.guardian_lightningBall
         )) return "bullet-area-ionization";
 
         if (is(type,
-                NHBullets.pesterBlackHole,
-                NHBullets.nuBlackHole,
-                NHBullets.declineProjectile,
-                NHBullets.guardianBullet
+                UnitBullets.pester_blackHole,
+                UnitBullets.nucleoid_blackHole,
+                UnitBullets.declining_projectile,
+                UnitBullets.guardian_shot
         )) return "bullet-black-hole";
 
         if (is(type,
-                NHBullets.missileTitanium,
-                NHBullets.missileThorium,
-                NHBullets.missileZeta,
-                NHBullets.missileNormal,
-                NHBullets.missileStrike,
-                NHBullets.annMissile
+                TurretBullets.multipleLauncher_titanium,
+                TurretBullets.multipleLauncher_thorium,
+                TurretBullets.multipleLauncher_zeta,
+                TurretBullets.multipleLauncher_graphite,
+                TurretBullets.multipleLauncher_presstanium,
+                UnitBullets.sin_annMissile
         )) return "bullet-missile";
 
         if (is(type,
-                NHBullets.synchroZeta,
-                NHBullets.synchroThermoPst,
-                NHBullets.synchroFusionEnergy,
-                NHBullets.synchroTitanium,
-                NHBullets.synchroTungsten,
-                NHBullets.eternity,
-                NHBullets.warperBullet
+                TurretBullets.synchro_zeta,
+                RaidBullets.raid_synchroThermo,
+                TurretBullets.synchro_fusionEnergy,
+                TurretBullets.synchro_titanium,
+                TurretBullets.synchro_tungsten,
+                TurretBullets.eternity_darkEnergy,
+                UnitBullets.warper_bolt
         )) return "bullet-synchro";
 
-        if (type == NHBullets.atomSeparator) return "bullet-atom";
+        if (type == TurretBullets.atomSeparator_beam) return "bullet-atom";
 
-        if (is(type, NHBullets.shieldDestroyer, RaidBullets.raidBullet_7)) return "bullet-shield-breaker";
+        if (is(type, RaidBullets.raid_shieldDestroyer, RaidBullets.raid_shieldDestroyer)) return "bullet-shield-breaker";
 
         if (is(type,
-                NHBullets.ancientArtilleryProjectile,
-                NHBullets.ancientBall,
-                NHBullets.ancientStd,
-                RaidBullets.raidBullet_8
+                TurretBullets.ancientArtillery_fusionEnergy,
+                UnitBullets.nucleoid_ancientBall,
+                UnitBullets.pester_ancientShot,
+                TurretBullets.ancientArtillery_fusionEnergy
         )) return "bullet-ancient";
 
-        if (is(type, NHBullets.railGun3, RaidBullets.raidBullet_5, RaidBullets.railRaidBullet2, RaidBullets.railRaidBullet3)) {
+        if (is(type, TurretBullets.railGun_nodexPlate, TurretBullets.railGun_nodexPlate)) {
             return "bullet-railgun-heavy";
         }
 
         if (is(type,
-                NHBullets.railGun1,
-                NHBullets.railGun2,
-                RaidBullets.raidBullet_3,
-                RaidBullets.raidBullet_4,
-                RaidBullets.railRaidBullet1
+                TurretBullets.railGun_irayrondPanel,
+                TurretBullets.railGun_setonAlloy,
+                TurretBullets.railGun_irayrondPanel,
+                TurretBullets.railGun_setonAlloy,
+                RaidBullets.raid_rail
         )) return "bullet-railgun";
 
         if (is(type,
-                RaidBullets.raidBullet_6,
-                NHBullets.blastEnergyPst,
-                NHBullets.blastEnergyNgt,
-                NHBullets.saviourBullet
+                RaidBullets.raid_empShell,
+                TurretBullets.executor_thermoCorePositive,
+                TurretBullets.executor_thermoCoreNegative,
+                UnitBullets.saviour_emp
         )) return "bullet-emp";
 
         if (is(type,
-                RaidBullets.raidBullet_9,
-                RaidBullets.raidBullet_10,
-                RaidBullets.explosiveRaidBullet1,
-                RaidBullets.explosiveRaidBullet2,
-                RaidBullets.explosiveRaidBullet3,
-                NHBullets.airRaidBomb,
-                NHBullets.ultFireball,
-                NHBullets.basicSkyFrag
+                RaidBullets.raid_zetaRound,
+                RaidBullets.raid_empMissile,
+                RaidBullets.raid_explosive,
+                AirRaidBullets.airRaider_bomb,
+                SpecialBullets.ultFireball,
+                UnitBullets.basicSkyFrag
         )) return "bullet-cluster";
 
         if (is(type,
-                RaidBullets.defaultRaidBullet3,
-                NHBullets.laugraBullet,
-                NHBullets.artilleryHydro,
-                NHBullets.artilleryMulti,
-                NHBullets.artilleryNgt,
-                NHBullets.artilleryFusion,
-                NHBullets.artilleryPhase
+                RaidBullets.raid_defaultHeavy,
+                UnitBullets.veil_laugra,
+                RaidBullets.raid_hydroShell,
+                RaidBullets.raid_multiShell,
+                RaidBullets.raid_ngtShell,
+                RaidBullets.raid_fusionShell,
+                RaidBullets.raid_phaseShell
         )) return "bullet-artillery-super";
 
-        if (type == RaidBullets.defaultRaidBullet2) return "bullet-artillery-heavy";
+        if (type == RaidBullets.raid_defaultMedium) return "bullet-artillery-heavy";
 
-        if (is(type, RaidBullets.defaultRaidBullet1, NHBullets.basicRaid, NHBullets.raidBulletType)) {
+        if (is(type, RaidBullets.raid_defaultLight, RaidBullets.raid_basic, RaidBullets.raid_standard)) {
             return "bullet-artillery-light";
         }
 

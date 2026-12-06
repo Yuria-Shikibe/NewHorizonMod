@@ -19,7 +19,6 @@ import mindustry.content.Fx;
 import mindustry.content.StatusEffects;
 import mindustry.entities.Damage;
 import mindustry.entities.Effect;
-import mindustry.entities.Lightning;
 import mindustry.entities.bullet.BulletType;
 import mindustry.game.EventType;
 import arc.Events;
@@ -211,6 +210,7 @@ public class LaserWallBlock extends Block {
 
         @Override
         public void read(Reads read, byte revision) {
+            super.read(read, revision);
             linkPos = read.i();
             warmup = read.f();
         }
@@ -224,6 +224,7 @@ public class LaserWallBlock extends Block {
 
         @Override
         public void write(Writes write) {
+            super.write(write);
             write.i(linkPos);
             write.f(warmup);
         }

@@ -65,6 +65,9 @@ public class AdaptStackConveyor extends StackConveyor {
     }
 
     public class AdaptStackConveyorBuild extends StackConveyorBuild {
+        private int lastCount = -1;
+        private String countText = "0";
+
         @Override
         public void draw() {
             Draw.z(Layer.block - 0.2f);
@@ -115,7 +118,7 @@ public class AdaptStackConveyor extends StackConveyor {
             Draw.rect(lastItem.fullIcon, Tmp.v1.x, Tmp.v1.y, size, size, 0);
 
             //count
-            DrawFunc.drawText(items.total() + "", Tmp.v1.x, Tmp.v1.y - 2f);
+            DrawFunc.drawText(countText, Tmp.v1.x, Tmp.v1.y - 2f);
         }
 
         @Override
@@ -131,6 +134,11 @@ public class AdaptStackConveyor extends StackConveyor {
         @Override
         public void updateTile() {
             super.updateTile();
+            int total = items.total();
+            if (total != lastCount) {
+                lastCount = total;
+                countText = String.valueOf(total);
+            }
         }
     }
 }

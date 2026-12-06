@@ -1,5 +1,40 @@
 package newhorizon.expand.block.commandable;
 
+import arc.graphics.Blending;
+import arc.graphics.Color;
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Interp;
+import arc.math.Mathf;
+import arc.math.Rand;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.scene.ui.layout.Scl;
+import arc.util.Time;
+import arc.util.Tmp;
+import arc.util.pooling.Pools;
+import mindustry.content.Fx;
+import mindustry.entities.Effect;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Layer;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
 import arc.Core;
 import arc.math.geom.Point2;
 import arc.math.geom.Vec2;
@@ -28,7 +63,8 @@ import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
 import mindustry.world.meta.StatValues;
 import newhorizon.NHGroups;
-import newhorizon.content.NHFx;
+import newhorizon.content.NHContent;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.ui.NHUIFunc;
@@ -38,6 +74,49 @@ import static mindustry.Vars.tilesize;
 import static newhorizon.util.ui.TableFunc.LEN;
 
 public abstract class CommandableAttackerBlock extends CommandableBlock {
+    private static final Effect attackWarning_position_commandableAttacker = new Effect(120f, 2000f, e -> {
+        if (!(e.data instanceof Position)) return;
+
+        e.lifetime = e.rotation;
+        Position pos = e.data();
+
+        Draw.color(e.color);
+        TextureRegion arrowRegion = NHContent.arrowRegion;
+        float scl = Mathf.curve(e.fout(), 0f, 0.1f);
+        Lines.stroke(2 * scl);
+        Lines.line(pos.getX(), pos.getY(), e.x, e.y);
+        Fill.circle(pos.getX(), pos.getY(), Lines.getStroke());
+        Fill.circle(e.x, e.y, Lines.getStroke());
+        Tmp.v1.set(e.x, e.y).sub(pos).scl(e.fin(Interp.pow2In)).add(pos);
+        Draw.rect(arrowRegion, Tmp.v1.x, Tmp.v1.y, arrowRegion.width * scl * Draw.scl, arrowRegion.height * scl * Draw.scl, pos.angleTo(e.x, e.y) - 90f);
+    });
+    private static final Effect attackWarning_range_commandableAttacker = new Effect(120f, 2000f, e -> {
+        Draw.color(e.color);
+        Lines.stroke(2 * e.fout());
+        Lines.circle(e.x, e.y, e.rotation);
+
+        for (float i = 0.75f; i < 1.5f; i += 0.25f) {
+            Lines.spikes(e.x, e.y, e.rotation / i, e.rotation / 10f, 4, e.time);
+            Lines.spikes(e.x, e.y, e.rotation / i / 1.5f, e.rotation / 12f, 4, -e.time * 1.25f);
+        }
+
+        TextureRegion arrowRegion = NHContent.arrowRegion;
+        float scl = Mathf.curve(e.fout(), 0f, 0.1f);
+
+        for (int l = 0; l < 4; l++) {
+            float angle = 90 * l;
+            float regSize = e.rotation / 150f;
+            for (int i = 0; i < 4; i++) {
+                Tmp.v1.trns(angle, (i - 4) * tilesize * e.rotation / tilesize / 4);
+                float f = (100 - (Time.time - 25 * i) % 100) / 100;
+
+                Draw.rect(arrowRegion, e.x + Tmp.v1.x, e.y + Tmp.v1.y, arrowRegion.width * regSize * f * scl, arrowRegion.height * regSize * f * scl, angle - 90);
+            }
+        }
+
+    });
+
+
     public float spread = 120f;
     public float prepareDelay = 60f;
     public int storage = 1;
@@ -168,7 +247,7 @@ public abstract class CommandableAttackerBlock extends CommandableBlock {
             target = Point2.pack(World.toTile(pos.x), World.toTile(pos.y));
             initiateConfigure = true;
 
-            NHFx.attackWarningPos.at(lastConfirmedTarget.x, lastConfirmedTarget.y, configureChargeTime, team.color, tile);
+            attackWarning_position_commandableAttacker.at(lastConfirmedTarget.x, lastConfirmedTarget.y, configureChargeTime, team.color, tile);
         }
 
         /**
@@ -224,7 +303,7 @@ public abstract class CommandableAttackerBlock extends CommandableBlock {
             if (!Vars.headless && participantsTmp.any()) {
                 if (team != Vars.player.team())
                     NHUIFunc.showToast(Icon.warning.getRegion(), "[#ff7b69]Caution: []Attack " + (int) (pos.x / 8) + ", " + (int) (pos.y / 8), NHSounds.uiAlert1, team.color);
-                NHFx.attackWarningRange.at(pos.x, pos.y, 80, team.color);
+                attackWarning_range_commandableAttacker.at(pos.x, pos.y, 80, team.color);
             }
         }
 

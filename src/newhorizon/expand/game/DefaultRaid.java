@@ -19,7 +19,6 @@ import mindustry.gen.Player;
 import mindustry.world.Tile;
 import mindustry.world.meta.BlockFlag;
 import newhorizon.content.*;
-import newhorizon.content.bullets.RaidBullets;
 import newhorizon.expand.logic.components.Action;
 import newhorizon.expand.logic.components.ActionBus;
 import newhorizon.expand.logic.components.action.EventRaidAction;
@@ -29,6 +28,10 @@ import newhorizon.util.func.WeightedRandom;
 import newhorizon.util.struct.WeightedOption;
 
 import java.util.concurrent.atomic.AtomicReference;
+import newhorizon.content.bullets.AirRaidBullets;
+import newhorizon.content.bullets.RaidBullets;
+import newhorizon.content.bullets.TurretBullets;
+import newhorizon.content.bullets.UnitBullets;
 
 import static mindustry.Vars.*;
 import static newhorizon.NHVars.cutscene;
@@ -177,26 +180,26 @@ public class DefaultRaid {
     }
 
     private static void registerRaidEvents() {
-        event(1, RaidBullets.defaultRaidBullet1, 60, 8, 3.0f, 60);
-        event(2, NHBullets.synchroZeta, 120, 10, 16f, 90);
-        event(3, RaidBullets.raidBullet_9, 180, 20, 5f, 75);
-        event(4, NHBullets.blastEnergyPst, 180, 10, 3f, 120);
-        event(5, NHBullets.synchroFusionEnergy, 180, 10, 10f, 120);
-        event(6, NHBullets.laugraBullet, 180, 3, 3f, 60);
-        event(7, NHBullets.saviourBullet, 240, 20, 4f, 90);
-        event(8, NHBullets.artilleryFusion, 180, 20, 6f, 72);
-        event(9, NHBullets.artilleryNgt, 30, 10, 4f, 80);
-        event(10, NHBullets.guardianBulletLightningBall, 180, 6, 2f, 60);
-        event(11, NHBullets.railGun1, 120, 8, 3.0f, 30);
-        event(12, RaidBullets.raidBullet_6, 120, 12, 2f, 180);
-        event(13, NHBullets.saviourBullet, 240, 30, 12f, 180);
-        event(14, NHBullets.artilleryNgt, 180, 10, 8f, 120);
-        event(15, NHBullets.blastEnergyNgt, 240, 12, 10f, 30);
-        event(16, NHBullets.collapserBullet, 240, 8, 6, 240);
-        event(17, NHBullets.shieldDestroyer, 60, 9, 2f, 120);
-        event(18, RaidBullets.raidBullet_8, 300, 6, 1f, 90);
-        event(19, NHBullets.airRaidBomb, 360, 20, 1f, 90);
-        event(20, NHBullets.arc_9000, 300, 3, 1f, 60);
+        event(1, RaidBullets.raid_defaultLight, 60, 8, 3.0f, 60);
+        event(2, TurretBullets.synchro_zeta, 120, 10, 16f, 90);
+        event(3, RaidBullets.raid_zetaRound, 180, 20, 5f, 75);
+        event(4, TurretBullets.executor_thermoCorePositive, 180, 10, 3f, 120);
+        event(5, TurretBullets.synchro_fusionEnergy, 180, 10, 10f, 120);
+        event(6, UnitBullets.veil_laugra, 180, 3, 3f, 60);
+        event(7, UnitBullets.saviour_emp, 240, 20, 4f, 90);
+        event(8, RaidBullets.raid_fusionShell, 180, 20, 6f, 72);
+        event(9, RaidBullets.raid_ngtShell, 30, 10, 4f, 80);
+        event(10, UnitBullets.guardian_lightningBall, 180, 6, 2f, 60);
+        event(11, TurretBullets.railGun_irayrondPanel, 120, 8, 3.0f, 30);
+        event(12, RaidBullets.raid_empShell, 120, 12, 2f, 180);
+        event(13, UnitBullets.saviour_emp, 240, 30, 12f, 180);
+        event(14, RaidBullets.raid_ngtShell, 180, 10, 8f, 120);
+        event(15, TurretBullets.executor_thermoCoreNegative, 240, 12, 10f, 30);
+        event(16, UnitBullets.collapser_shot, 240, 8, 6, 240);
+        event(17, RaidBullets.raid_shieldDestroyer, 60, 9, 2f, 120);
+        event(18, TurretBullets.ancientArtillery_fusionEnergy, 300, 6, 1f, 90);
+        event(19, AirRaidBullets.airRaider_bomb, 360, 20, 1f, 90);
+        event(20, TurretBullets.endOfEra_darkEnergy, 300, 3, 1f, 60);
     }
 
     private static void registerTierPools() {

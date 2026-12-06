@@ -4,11 +4,16 @@ import arc.util.io.Reads;
 import arc.util.io.Writes;
 import mindustry.io.TypeIO;
 import mindustry.net.Packet;
-import mindustry.ui.dialogs.BaseDialog;
 
 public class LongInfoMessageCallPacket extends Packet {
+    public static ClientHandler clientHandler;
+
     public String message;
     private byte[] DATA;
+
+    public interface ClientHandler {
+        void show(String message);
+    }
 
     public LongInfoMessageCallPacket() {
         this.DATA = NODATA;
@@ -28,12 +33,6 @@ public class LongInfoMessageCallPacket extends Packet {
     }
 
     public void handleClient() {
-        new BaseDialog("@message") {{
-            addCloseButton();
-            cont.margin(6f);
-            cont.pane(t -> {
-                t.add(message).expandX().fillY();
-            }).grow();
-        }}.show();
+        if (clientHandler != null) clientHandler.show(message);
     }
 }

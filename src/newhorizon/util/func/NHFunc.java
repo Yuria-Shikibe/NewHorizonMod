@@ -1,5 +1,38 @@
 package newhorizon.util.func;
 
+import arc.Core;
+import arc.graphics.Blending;
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Interp;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import arc.struct.Seq;
+import mindustry.Vars;
+import mindustry.content.Fx;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Drawf;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import arc.func.Boolf;
 import arc.func.Cons;
 import arc.func.Intc2;
@@ -29,7 +62,7 @@ import mindustry.type.UnitType;
 import mindustry.world.Tile;
 import mindustry.world.blocks.defense.turrets.ItemTurret;
 import mindustry.world.blocks.environment.Floor;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.expand.entities.Spawner;
 
 import static mindustry.Vars.*;
@@ -39,7 +72,7 @@ public class NHFunc {
     //just for effect. never modify this.
     public static final Rand globalEffectRand = new Rand(0);
     public static final Rand rand = new Rand(0);
-    public static final Effect debugEffect = new Effect(120f, 300f, e -> {
+    public static final Effect debugEffect = (new Effect(120f, 300f, e -> {
         if (!(e.data instanceof Seq)) return;
         Seq<Rect> data = e.data();
         Draw.color(Pal.lancerLaser);
@@ -48,7 +81,7 @@ public class NHFunc {
             r.getCenter(Tmp.v1);
             Fill.square(Tmp.v1.x, Tmp.v1.y, tilesize / 2f);
         }
-    });
+    }));
     private static final float MAX_TELEPORT_DST_NET = tilesize / 2f;
     private static final Seq<Tile> tiles = new Seq<>();
     private static final IntSeq buildingIDSeq = new IntSeq();
@@ -202,7 +235,7 @@ public class NHFunc {
 
     public static void randFadeLightningEffectScl(float x, float y, float range, float sclMin, float sclMax, float lightningPieceLength, Color color, boolean in) {
         vec21.rnd(range).scl(Mathf.random(sclMin, sclMax)).add(x, y);
-        (in ? NHFx.chainLightningFadeReversed : NHFx.chainLightningFade).at(x, y, lightningPieceLength, color, vec21.cpy());
+        (in ? FxPresets.chainLightningFadeReversed : FxPresets.chainLightningFade).at(x, y, lightningPieceLength, color, vec21.cpy());
     }
 
     public static Unit teleportUnitNet(Unit before, float x, float y, float angle, Player player) {

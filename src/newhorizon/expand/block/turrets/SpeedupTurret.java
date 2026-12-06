@@ -92,7 +92,7 @@ public class SpeedupTurret extends PowerTurret {
 
         public void updateCooldown() {
             if (slowDownReload > 0f) {
-                slowDownReload -= Time.delta;
+                slowDownReload -= delta();
             } else {
                 speedupScl = Mathf.lerpDelta(speedupScl, 0f, 0.05f);
                 if (!requireCompleteCooling) coolDown();
@@ -121,7 +121,7 @@ public class SpeedupTurret extends PowerTurret {
             recoilOffset.trns(rotation, -Mathf.pow(curRecoil, recoilPow) * recoil);
 
             if (logicControlTime > 0) {
-                logicControlTime -= Time.delta;
+                logicControlTime -= delta();
             }
 
             if (overheat <= 0) {
@@ -132,7 +132,7 @@ public class SpeedupTurret extends PowerTurret {
 
         public void coolDown() {
             if (overheat > 0) {
-                overheat -= overheatCoolAmount * (1 + coolantEfficiency()) * Time.delta;
+                overheat -= overheatCoolAmount * (1 + coolantEfficiency()) * delta();
             }
         }
 

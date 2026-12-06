@@ -14,6 +14,7 @@ import mindustry.gen.Icon;
 import mindustry.maps.filters.FilterOption;
 import mindustry.ui.Styles;
 import mindustry.world.Block;
+import newhorizon.util.ui.dialog.RuinStepsDialog;
 
 import static mindustry.Vars.*;
 

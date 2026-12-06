@@ -1,5 +1,9 @@
 package newhorizon.expand.game;
 
+import newhorizon.content.units.AirUnitTypes;
+import newhorizon.content.units.AncientUnitTypes;
+
+
 import arc.Core;
 import arc.Events;
 import arc.func.Prov;
@@ -24,7 +28,6 @@ import newhorizon.NHGroups;
 import newhorizon.content.NHBullets;
 import newhorizon.content.NHLogic;
 import newhorizon.content.NHStatusEffects;
-import newhorizon.content.NHUnitTypes;
 import newhorizon.expand.logic.components.Action;
 import newhorizon.expand.logic.components.ActionBus;
 import newhorizon.expand.logic.components.action.EventInterventionAction;
@@ -186,20 +189,20 @@ public class DefaultIntervention {
     }
 
     private static void registerFleetEvents() {
-        event(1, 60f, NHUnitTypes.branch, 4, NHUnitTypes.sharp, 4);
-        event(2, 60f, UnitTypes.horizon, 16, NHUnitTypes.sharp, 4);
-        event(3, 180f, NHUnitTypes.warper, 1, NHUnitTypes.assaulter, 6, NHUnitTypes.branch, 4);
-        event(4, 90f, NHUnitTypes.warper, 4, NHUnitTypes.histone, 6);
-        event(5, 180f, NHUnitTypes.naxos, 2, NHUnitTypes.branch, 4, NHUnitTypes.warper, 8, NHUnitTypes.assaulter, 9);
-        event(6, 240f, NHUnitTypes.macrophage, 3);
-        eventWithStatus(7, 180f,NHStatusEffects.emp1,600, NHUnitTypes.saviour, 1, NHUnitTypes.naxos, 2);
-        eventWithStatus(8, 180f,NHStatusEffects.emp1,600, NHUnitTypes.destruction, 2, NHUnitTypes.naxos, 4);
-        event(9, 120f, NHUnitTypes.warper, 10, NHUnitTypes.assaulter, 4, NHUnitTypes.branch, 6);
-        event(10, 240f, NHUnitTypes.guardian, 1,NHUnitTypes.naxos,4);
-        event(11, 180f, NHUnitTypes.longinus, 2, NHUnitTypes.naxos, 4, NHUnitTypes.saviour, 1);
-        eventWithStatus(12, 180f,NHStatusEffects.phased,600,NHUnitTypes.anvil, 1);
-        event(13, 120f, NHUnitTypes.lymph, 3,NHUnitTypes.restrictionEnzyme, 6);
-        eventWithStatus(14, 120f, NHStatusEffects.overphased,600,NHUnitTypes.destruction, 3, NHUnitTypes.naxos, 4, NHUnitTypes.saviour, 1);
+        event(1, 60f, AirUnitTypes.branch, 4, AirUnitTypes.sharp, 4);
+        event(2, 60f, UnitTypes.horizon, 16, AirUnitTypes.sharp, 4);
+        event(3, 180f, AirUnitTypes.warper, 1, AirUnitTypes.assaulter, 6, AirUnitTypes.branch, 4);
+        event(4, 90f, AirUnitTypes.warper, 4, AncientUnitTypes.histone, 6);
+        event(5, 180f, AirUnitTypes.naxos, 2, AirUnitTypes.branch, 4, AirUnitTypes.warper, 8, AirUnitTypes.assaulter, 9);
+        event(6, 240f, AncientUnitTypes.macrophage, 3);
+        eventWithStatus(7, 180f,NHStatusEffects.emp1,600, AirUnitTypes.saviour, 1, AirUnitTypes.naxos, 2);
+        eventWithStatus(8, 180f,NHStatusEffects.emp1,600, AirUnitTypes.destruction, 2, AirUnitTypes.naxos, 4);
+        event(9, 120f, AirUnitTypes.warper, 10, AirUnitTypes.assaulter, 4, AirUnitTypes.branch, 6);
+        event(10, 240f, AirUnitTypes.guardian, 1,AirUnitTypes.naxos,4);
+        event(11, 180f, AirUnitTypes.longinus, 2, AirUnitTypes.naxos, 4, AirUnitTypes.saviour, 1);
+        eventWithStatus(12, 180f,NHStatusEffects.phased,600,AirUnitTypes.anvil, 1);
+        event(13, 120f, AncientUnitTypes.lymph, 3,AncientUnitTypes.restrictionEnzyme, 6);
+        eventWithStatus(14, 120f, NHStatusEffects.overphased,600,AirUnitTypes.destruction, 3, AirUnitTypes.naxos, 4, AirUnitTypes.saviour, 1);
     }
 
     private static void registerTierPools() {

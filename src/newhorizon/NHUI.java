@@ -23,7 +23,6 @@ import arc.util.Reflect;
 import arc.util.Scaling;
 import arc.util.Strings;
 import arc.util.Time;
-import mindustry.editor.MapEditorDialog;
 import mindustry.game.Gamemode;
 import mindustry.game.MapObjectives;
 import mindustry.game.Team;
@@ -31,18 +30,18 @@ import mindustry.gen.Icon;
 import mindustry.gen.Tex;
 import mindustry.graphics.Pal;
 import mindustry.ui.Styles;
-import mindustry.ui.dialogs.BaseDialog;
 import newhorizon.content.NHContent;
 import newhorizon.content.NHDatabaseEntries;
 import newhorizon.content.NHLogic;
 import newhorizon.expand.game.DefaultRaidStrength;
 import newhorizon.expand.game.RaidState;
 import newhorizon.expand.game.WeatherEventState;
+import newhorizon.expand.net.packet.LongInfoMessageCallPacket;
 import newhorizon.util.ui.DelayCollapser;
 import newhorizon.util.ui.DelaySlideBar;
 import newhorizon.util.ui.CustomProgressBarEntry;
 import newhorizon.util.ui.ObjectiveSign;
-import newhorizon.util.ui.dialog.NHWorldSettingDialog;
+import newhorizon.util.ui.dialog.NHLongMessageDialog;
 import newhorizon.util.ui.dialog.NHResearchDialog;
 
 import static mindustry.Vars.*;
@@ -52,20 +51,27 @@ import static newhorizon.NHVars.cutsceneUI;
 public class NHUI {
     private static final float vanillaWidthFallback = 65f * 5f + 4f;
     private static float contentWidth = vanillaWidthFallback;
-    public static Table HUD_overlay, HUD_waves, HUD_statustable, HUD_status;
-    public static Table itemInv;
+    public static Table HUD_overlay, HUD_waves, HUD_statustable;
     public static WidgetGroup HUD_waves_editor;
     public static Element infoTable;
 
-    public static Table objectiveList, eventList;
+    public static Table eventList;
     public static final Seq<CustomProgressBarEntry> customProgressBars = new Seq<>();
 
-    public static NHWorldSettingDialog nhWorldSettingDialog;
+    private static final float raidStrengthCacheInterval = 0.5f;
+    private static int lastObjectiveCount = -1;
+    private static String objectiveCountText = "";
+    private static int lastEventCount = -1;
+    private static String eventCountText = "";
+    private static float raidStrengthCacheTime = -999f;
+    private static String raidStrengthText = "";
+    private static String raidStrengthLabel = "";
+    private static float raidStrengthProgress;
 
     public static void init() {
 
-        nhWorldSettingDialog = new NHWorldSettingDialog();
         NHResearchDialog.install();
+        LongInfoMessageCallPacket.clientHandler = message -> new NHLongMessageDialog(message).show();
 
         try {
             getReferences();
@@ -76,14 +82,6 @@ public class NHUI {
         } catch (Exception e) {
             Log.err(e);
         }
-
-        try {
-            BaseDialog menu = Reflect.get(MapEditorDialog.class, ui.editor, "menu");
-            menu.cont.row().button("@mod.ui.nh-extra-menu", new TextureRegionDrawable(NHContent.icon), 30,
-                    () -> nhWorldSettingDialog.show()).padTop(1f).size(180f * 2 + 10f, 60f);
-        } catch (Exception e) {
-            Log.err(e);
-        }
     }
 
     public static void getReferences() {
@@ -91,9 +89,6 @@ public class NHUI {
         HUD_waves_editor = HUD_overlay.find("waves/editor");
         HUD_waves = HUD_waves_editor.find("waves");
         HUD_statustable = HUD_waves.find("statustable");
-        HUD_status = HUD_statustable.find("status");
-
-        itemInv = ui.hudGroup.find("inventory");
     }
 
     public static void rebuildSkipButton() {
@@ -111,8 +106,10 @@ public class NHUI {
 
         skip.addChild(new Table(underline) {{
             touchable = Touchable.disabled;
-            setSize(skip.getWidth(), skip.getHeight());
-        }}.visible(() -> !(state.rules.waves && state.rules.waveSending && ((net.server() || player.admin) || !net.active()) && state.enemies == 0 && !spawner.isSpawning())));
+            update(() -> setSize(skip.getWidth(), skip.getHeight()));
+        }}.visible(() -> !(state.rules.waves && state.rules.waveSending
+                && (net.server() || (player != null && player.admin) || !net.active())
+                && state.enemies == 0 && !spawner.isSpawning())));
     }
 
     public static void preProcess() {
@@ -134,7 +131,6 @@ public class NHUI {
             Table infoT = new Table();
             infoT.touchable = Touchable.childrenOnly;
 
-            objectiveList = new Table();
             eventList = new Table();
 
             rebuildEventList();
@@ -151,8 +147,10 @@ public class NHUI {
                         i.table(p -> {
                             p.align(Align.topLeft).defaults().growX().fillY().row();
                             state.rules.objectives.each(mapObjective -> {
-                                Boolp shown = () -> mapObjective.qualified() && !mapObjective.hidden && hasObjectiveUi(mapObjective);
-                                DelayCollapser col = new DelayCollapser(getObjectiveTable(mapObjective), !shown.get());
+                                Table objectiveTable = getObjectiveTable(mapObjective);
+                                boolean hasUi = objectiveTable.getChildren().size > 0;
+                                Boolp shown = () -> hasUi && mapObjective.qualified() && !mapObjective.hidden;
+                                DelayCollapser col = new DelayCollapser(objectiveTable, !shown.get());
                                 col.setCollapsed(true, () -> !shown.get());
                                 p.add(col).row();
                             });
@@ -227,21 +225,30 @@ public class NHUI {
 
     public static String getDisplayObjectiveCount() {
         int activeCount = 0;
-        for (var mapObjective : state.rules.objectives) {
+        for (int i = 0; i < state.rules.objectives.all.size; i++) {
+            MapObjectives.MapObjective mapObjective = state.rules.objectives.all.get(i);
             if (mapObjective.qualified() && !mapObjective.hidden) {
                 activeCount++;
             }
         }
-        return activeCount == 0 ? Core.bundle.get("mod.ui.no-objective") : Core.bundle.format("mod.ui.objective-count", activeCount);
+        if (activeCount != lastObjectiveCount) {
+            lastObjectiveCount = activeCount;
+            objectiveCountText = activeCount == 0 ? Core.bundle.get("mod.ui.no-objective") : Core.bundle.format("mod.ui.objective-count", activeCount);
+        }
+        return objectiveCountText;
     }
 
     public static String getDisplayEventCount() {
         int visibleMarkerCount = 0;
-        for (var marker : cutsceneUI.markers) {
-            if (marker.visibleInEventUI) visibleMarkerCount++;
+        for (int i = 0; i < cutsceneUI.markers.size; i++) {
+            if (cutsceneUI.markers.get(i).visibleInEventUI) visibleMarkerCount++;
         }
         int eventCount = visibleMarkerCount + customProgressBars.size + (WeatherEventState.active() ? 1 : 0);
-        return eventCount == 0 ? Core.bundle.get("mod.ui.no-event") : Core.bundle.format("mod.ui.event-count", eventCount);
+        if (eventCount != lastEventCount) {
+            lastEventCount = eventCount;
+            eventCountText = eventCount == 0 ? Core.bundle.get("mod.ui.no-event") : Core.bundle.format("mod.ui.event-count", eventCount);
+        }
+        return eventCountText;
     }
 
     public static boolean showRaidStrengthHud() {
@@ -254,12 +261,13 @@ public class NHUI {
     }
 
     public static Table getRaidStrengthTable() {
+        refreshRaidStrengthCache();
         return new Table(t -> {
             t.defaults().growX().fillY().padBottom(6f).pad(6f);
             t.add(new Stack(
                     new Table(table -> table.add(new DelaySlideBar(
                             () -> Pal.accent,
-                            () -> "     " + getRaidStrengthBarText(),
+                            () -> raidStrengthLabel,
                             NHUI::getRaidStrengthProgress
                     )).padLeft(20f).height(40).expandX().fillX()),
                     new Table(table -> table.button(new TextureRegionDrawable(NHContent.danger), Styles.clearNonei, () -> {
@@ -269,19 +277,42 @@ public class NHUI {
         });
     }
 
-    public static CharSequence getRaidStrengthBarText() {
+    private static void refreshRaidStrengthCache() {
+        if (Time.time - raidStrengthCacheTime < raidStrengthCacheInterval) return;
+        raidStrengthCacheTime = Time.time;
+
         Team player = state.rules.defaultTeam;
-        if (player == null) return Core.bundle.get("mod.ui.raid-strength-bar-empty");
+        if (player == null) {
+            setRaidStrengthText(Core.bundle.get("mod.ui.raid-strength-bar-empty"));
+            raidStrengthProgress = 0f;
+            return;
+        }
 
         float strength = DefaultRaidStrength.evaluate(player);
-        int tier = displayThreatTier(DefaultRaidStrength.toTier(player));
+        int tier = displayThreatTier(DefaultRaidStrength.scoreToTier(strength));
         float next = DefaultRaidStrength.nextTierMin(tier);
         String strengthText = Strings.fixed(strength, 0);
 
         if (next < 0f) {
-            return Core.bundle.format("mod.ui.raid-strength-bar-max", strengthText, tier);
+            setRaidStrengthText(Core.bundle.format("mod.ui.raid-strength-bar-max", strengthText, tier));
+            raidStrengthProgress = 1f;
+            return;
         }
-        return Core.bundle.format("mod.ui.raid-strength-bar", strengthText, Strings.fixed(next, 0), tier);
+
+        setRaidStrengthText(Core.bundle.format("mod.ui.raid-strength-bar", strengthText, Strings.fixed(next, 0), tier));
+        float base = DefaultRaidStrength.tierMin(tier);
+        float range = next - base;
+        raidStrengthProgress = range <= 0f ? 1f : Mathf.clamp((strength - base) / range);
+    }
+
+    private static void setRaidStrengthText(String text) {
+        raidStrengthText = text;
+        raidStrengthLabel = "     " + text;
+    }
+
+    public static CharSequence getRaidStrengthBarText() {
+        refreshRaidStrengthCache();
+        return raidStrengthText;
     }
 
     public static int displayThreatTier(int tier) {
@@ -289,18 +320,8 @@ public class NHUI {
     }
 
     public static float getRaidStrengthProgress() {
-        Team player = state.rules.defaultTeam;
-        if (player == null) return 0f;
-
-        float strength = DefaultRaidStrength.evaluate(player);
-        int tier = DefaultRaidStrength.toTier(player);
-        float next = DefaultRaidStrength.nextTierMin(tier);
-        if (next < 0f) return 1f;
-
-        float base = DefaultRaidStrength.tierMin(tier);
-        float range = next - base;
-        if (range <= 0f) return 1f;
-        return Mathf.clamp((strength - base) / range);
+        refreshRaidStrengthCache();
+        return raidStrengthProgress;
     }
 
     public static CharSequence objectiveDisplayText(MapObjectives.MapObjective obj) {
@@ -309,85 +330,67 @@ public class NHUI {
         return text.replace('\n', ' ');
     }
 
-    public static boolean hasObjectiveUi(MapObjectives.MapObjective obj) {
-        return buildObjectiveStack(obj) != null;
-    }
-
     public static Stack buildObjectiveStack(MapObjectives.MapObjective e) {
-        Prov<CharSequence> labelProv = () -> objectiveDisplayText(e);
+        CharSequence text = objectiveDisplayText(e);
+        if (text == null) return null;
+        CharSequence indented = "            " + text;
+        Prov<CharSequence> labelProv = () -> indented;
 
         if (e instanceof MapObjectives.ResearchObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(obj.content.fullIcon, () -> Mathf.num(obj.isCompleted()), () -> 1, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.ProduceObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(obj.content.fullIcon, () -> Mathf.num(obj.isCompleted()), () -> 1, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.ItemObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(obj.item.fullIcon, () -> state.rules.defaultTeam.items().get(obj.item), () -> obj.amount, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.CoreItemObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(obj.item.fullIcon, () -> state.stats.coreItemCount.get(obj.item), () -> obj.amount, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.BuildCountObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(obj.block.fullIcon, () -> state.stats.placedBlockCount.get(obj.block, 0), () -> obj.count, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.UnitCountObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(obj.unit.fullIcon, () -> state.rules.defaultTeam.data().countType(obj.unit), () -> obj.count, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.DestroyUnitsObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(Icon.units.getRegion(), () -> state.stats.enemyUnitsDestroyed, () -> obj.count, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.TimerObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             Floatp countup = () -> Reflect.get(obj, "countup");
             Floatp realTime = () -> obj.duration * state.rules.objectiveTimerMultiplier;
             return objectiveTable(Icon.refresh.getRegion(), () -> (int) countup.get(), () -> (int) realTime.get(), labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.DestroyBlockObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(obj.block.fullIcon, () -> Mathf.num(obj.isCompleted()), () -> 1, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.DestroyBlocksObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(obj.block.fullIcon, obj::progress, () -> obj.positions.length, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.CommandModeObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(Icon.units.getRegion(), () -> Mathf.num(obj.isCompleted()), () -> 1, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.FlagObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(Icon.info.getRegion(), () -> Mathf.num(obj.isCompleted()), () -> 1, labelProv, obj::isCompleted, false);
         }
 
         if (e instanceof MapObjectives.DestroyCoreObjective obj) {
-            if (objectiveDisplayText(obj) == null) return null;
             return objectiveTable(Icon.effect.getRegion(), () -> Mathf.num(obj.isCompleted()), () -> 1, labelProv, obj::isCompleted, false);
         }
 
-        if (objectiveDisplayText(e) != null) {
-            return objectiveTable(Icon.info.getRegion(), () -> 0, () -> 1, () -> objectiveDisplayText(e), () -> false, false);
-        }
-
-        return null;
+        return objectiveTable(Icon.info.getRegion(), () -> 0, () -> 1, labelProv, () -> false, false);
     }
 
     public static Table getObjectiveTable(MapObjectives.MapObjective e) {
@@ -402,8 +405,11 @@ public class NHUI {
         return new Stack(
                 new Table(table -> table.add(new DelaySlideBar(
                         () -> Pal.accent,
-                        () -> "            " + info.get() + (text ? (value.get() + "/" + target.get()) : ""),
-                        () -> Mathf.clamp((float) value.get() / target.get())
+                        () -> text ? info.get() + " " + value.get() + "/" + target.get() : info.get(),
+                        () -> {
+                            int max = target.get();
+                            return max <= 0 ? 0f : Mathf.clamp((float) value.get() / max);
+                        }
                 )).padLeft(20f).height(40).expandX().fillX()),
                 new Table(image -> image.image(region).scaling(Scaling.fit).size(32).padTop(4f).padBottom(4f).padLeft(56f).padRight(8)).left(),
                 new Table(table -> table.add(new ObjectiveSign(Pal.gray, Pal.accent, 2, 4, 5, checked)).size(40).expandX().left())

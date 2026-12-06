@@ -4,6 +4,7 @@ import mindustry.ai.UnitCommand;
 import mindustry.ai.types.CommandAI;
 import mindustry.entities.units.AIController;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
+import newhorizon.util.ui.dialog.ProbeProductionDialog;
 
 public final class ProbeProductionCommandAI extends AIController {
     private boolean opened;

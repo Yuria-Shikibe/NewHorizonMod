@@ -117,7 +117,7 @@ public enum MarkStyle {
 
         rand.setSeed((long) Mathf.round(time, 9f) + id);
 
-        Vec2 v = pos.cpy().add(rand.range(12), rand.range(12));
+        Vec2 v = Tmp.v1.set(pos).add(rand.range(12), rand.range(12));
         float size = radius * Vars.renderer.getDisplayScale();
 
         float rotationS = 45;

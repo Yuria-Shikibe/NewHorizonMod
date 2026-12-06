@@ -34,6 +34,7 @@ public class AdaptItemBridge extends ItemBridge {
         super(name);
 
         range = 6;
+        transportTime = 2f;
         placeableLiquid = true;
         drawTeamOverlay = false;
         allowDiagonal = true;
@@ -110,7 +111,8 @@ public class AdaptItemBridge extends ItemBridge {
     public class AdaptItemBridgeBuild extends ItemBridgeBuild {
         @Override
         public void updateTransport(Building other) {
-            if (timer(0, 1)) {
+            transportCounter += edelta();
+            while (transportCounter >= transportTime) {
                 Item item = items.take();
                 if (item != null && other.acceptItem(this, item)) {
                     other.handleItem(this, item);

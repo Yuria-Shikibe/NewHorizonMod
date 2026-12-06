@@ -1,5 +1,9 @@
 package newhorizon.expand.entities;
 
+import newhorizon.content.FxBuilder;
+import newhorizon.content.units.AirUnitTypes;
+
+
 import arc.Events;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -28,8 +32,7 @@ import mindustry.graphics.Layer;
 import mindustry.io.TypeIO;
 import mindustry.type.UnitType;
 import mindustry.world.blocks.storage.CoreBlock;
-import newhorizon.content.NHFx;
-import newhorizon.content.NHUnitTypes;
+import newhorizon.content.FxPresets;
 import newhorizon.util.func.GridUtil;
 import newhorizon.util.struct.GridData;
 
@@ -45,7 +48,7 @@ import static newhorizon.util.func.GridUtil.PX_LEN;
 public class WarpRift extends NHBaseEntity implements Rotc, Teamc, Syncc {
     public static final Rand rand = new Rand();
     public Team team = Team.derelict;
-    public UnitType unitType = NHUnitTypes.guardian;
+    public UnitType unitType = AirUnitTypes.guardian;
     public float warpChargeTime = 120f, warpBeginTime = 120f, warpTime = 160f, warpEndTime = 120f;
     public float warpTimer = 0f;
     public boolean created;
@@ -225,7 +228,7 @@ public class WarpRift extends NHBaseEntity implements Rotc, Teamc, Syncc {
         super.add();
         Groups.sync.add(this);
 
-        NHFx.spawnWave.at(x, y, drawSize * 1.1f, team.color);
+        FxPresets.spawnWave.at(x, y, drawSize * 1.1f, team.color);
         //effect();
     }
 

@@ -12,24 +12,37 @@ import arc.math.geom.Vec2;
 import arc.util.Tmp;
 import mindustry.content.Fx;
 import mindustry.entities.Effect;
-import mindustry.entities.bullet.ArtilleryBulletType;
 import mindustry.entities.bullet.BulletType;
+import mindustry.content.StatusEffects;
+import mindustry.entities.bullet.BasicBulletType;
+import mindustry.entities.bullet.ShrapnelBulletType;
+import newhorizon.expand.bullets.type.NHPointBulletType;
+import newhorizon.expand.bullets.behavior.point.LightningBehavior;
+import mindustry.entities.bullet.ArtilleryBulletType;
+import newhorizon.expand.bullets.behavior.common.AccelBehavior;
+import newhorizon.expand.bullets.behavior.common.DamageFieldBehavior;
+import newhorizon.expand.bullets.drawer.DamageFieldDrawer;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.behavior.common.MultiTrailBehavior;
+import mindustry.entities.effect.MultiEffect;
 import mindustry.gen.Sounds;
+import mindustry.content.Items;
+import mindustry.gen.Bullet;
+import mindustry.gen.Building;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Pal;
 import newhorizon.content.NHBullets;
 import newhorizon.content.NHColor;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHItems;
 import newhorizon.content.NHStatusEffects;
-import newhorizon.expand.bullets.AccelBulletType;
-import newhorizon.expand.bullets.EmpDotBulletType;
-import newhorizon.expand.bullets.adapt.TypedDamageBulletType;
+import newhorizon.content.NHSounds;
 import newhorizon.util.graphic.EffectWrapper;
-import newhorizon.expand.bullets.raid.BasicRaidBulletType;
-import newhorizon.expand.bullets.raid.RailRaidBulletType;
-import newhorizon.expand.bullets.raid.RandomRaidBulletType;
-import newhorizon.expand.bullets.raid.TracerRaidBulletType;
+import newhorizon.expand.bullets.type.raid.BasicRaidBulletType;
+import newhorizon.expand.bullets.type.raid.RandomRaidBulletType;
+import newhorizon.expand.bullets.trail.RailTrailType;
+import newhorizon.expand.bullets.trail.TracerTrailType;
 import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.OptionalMultiEffect;
 
@@ -43,14 +56,94 @@ public class RaidBullets {
     public static final Rand rand = new Rand();
     public static final Vec2 v = new Vec2();
     public static BulletType
-            defaultRaidBullet1, defaultRaidBullet2, defaultRaidBullet3,
-            explosiveRaidBullet1, explosiveRaidBullet2, explosiveRaidBullet3,
-            railRaidBullet1, railRaidBullet2, railRaidBullet3,
-            raidBullet_3, raidBullet_4, raidBullet_5, raidBullet_6, raidBullet_7, raidBullet_8,
-            raidBullet_9, raidBullet_10, raidBullet_11;
+            raid_defaultLight, raid_defaultMedium, raid_defaultHeavy, raid_explosive, raid_rail, raid_empShell, raid_zetaRound,
+            raid_empMissile, raid_basic, raid_standard, raid_shieldDestroyer, raid_multiShell_frag, raid_ngtShell, raid_ngtShell_frag,
+            raid_phaseShell, raid_synchroThermo, raid_hydroShell, raid_multiShell, raid_fusionShell;
 
     public static void load() {
-        defaultRaidBullet1 = new BasicRaidBulletType() {{
+        raid_shieldDestroyer = new NHBasicBulletType(22f, 1f, NHBullets.STRIKE) {{
+            shieldDamageMultiplier = 3000f;
+            hitColor = trailColor = lightningColor = backColor = lightColor = NHColor.ancientLightMid;
+            frontColor = NHColor.ancientLight;
+
+            absorbable = hittable = false;
+            collides = false;
+            shrinkX = shrinkY = 0;
+            trailLength = 60;
+            trailWidth = 2.2f;
+
+            width = 18f;
+            height = 55f;
+
+            hitSoundVolume = 3;
+            hitSound = NHSounds.shock;
+            suppressionRange = splashDamageRadius;
+            suppressionDuration = 600;
+
+            scaledSplashDamage = true;
+            splashDamageRadius = 240;
+            status = NHStatusEffects.entangled;
+            statusDuration = 300f;
+            despawnHit = true;
+
+            trailEffect = FxBuilder.polyCloud(backColor, 30f, 8f, 18f, 4);
+            trailChance = 0.4f;
+            trailInterval = 2;
+
+            hitEffect = FxPresets.square45_8_45;
+            despawnEffect = new OptionalMultiEffect(
+                    FxPresets.hitSparkHuge,
+                    FxBuilder.smoothColorCircle(hitColor, splashDamageRadius + 50f, 95f),
+                    FxBuilder.spreadOutSpark(160f, splashDamageRadius + 40f, 72, 4, 72f, 13f, 4f, Interp.pow3Out)
+            );
+        }};
+
+        raid_standard = new BasicRaidBulletType() {{
+            speed = 7f;
+            damage = 1000f;
+            lifetime = 200f;
+
+            trailEffect = FxPresets.hugeTrail;
+            trailParam = 6f;
+            trailChance = 0.2f;
+            trailInterval = 3;
+            trailWidth = 5f;
+            trailLength = 55;
+            trailInterp = Interp.slope;
+
+            splashDamage = damage;
+            splashDamageRadius = 120;
+            splashDamagePierce = false;
+            scaledSplashDamage = true;
+
+            despawnHit = true;
+            collides = false;
+
+            shrinkY = shrinkX = 0.33f;
+            width = 17f;
+            height = 55f;
+
+            despawnShake = hitShake = 12f;
+            hitEffect = new MultiEffect(
+                    FxBuilder.square(hitColor, 200, 20, splashDamageRadius + 80, 10),
+                    FxPresets.lightningHitLarge,
+                    FxBuilder.hitSpark(hitColor, 130, 85, splashDamageRadius * 1.5f, 2.2f, 10f),
+                    FxBuilder.subEffect(140, splashDamageRadius + 12, 33, 34f, Interp.pow2Out, (i, x, y, rot, fin) -> {
+                        float fout = Interp.pow2Out.apply(1 - fin);
+                        for (int s : Mathf.signs) {
+                            Drawf.tri(x, y, 12 * fout, 45 * Mathf.curve(fin, 0, 0.1f) * FxBuilder.fout(fin, 0.25f), rot + s * 90);
+                        }
+                    }));
+            despawnEffect = FxBuilder.circleOut(145f, splashDamageRadius + 15f, 3f);
+            shootEffect = EffectWrapper.wrap(FxPresets.missileShoot, hitColor);
+            smokeEffect = FxBuilder.instShoot(hitColor, frontColor);
+
+            despawnSound = hitSound = Sounds.explosion;
+        }};
+
+        raid_basic = new BasicRaidBulletType();
+
+        raid_defaultLight = new BasicRaidBulletType() {{
             speed = 12f;
             lifetime = 120f;
 
@@ -84,24 +177,14 @@ public class RaidBullets {
             hitSound = Sounds.explosion;
 
             trailRotation = true;
-            trailEffect = new Effect(25, e -> {
-                color(e.color, Color.white, e.fin());
-                stroke(0.6f + e.fout() * 1.7f);
-                rand.setSeed(e.id);
-
-                for (int i = 0; i < 2; i++) {
-                    float rot = e.rotation + rand.range(15f) + 180f;
-                    v.trns(rot, rand.random(e.fin() * 27f));
-                    lineAngle(e.x + v.x, e.y + v.y, rot, e.fout() * rand.random(15f, 27f) + 1.5f);
-                }
-            });
+            trailEffect = FxBuilder.trailLine_raidDefaultLight(25, 15f);
 
             despawnEffect = new OptionalMultiEffect(
-                    spark(90, 40), spark(40, 60), spark(60, 75),
-                    circle(35, 35), circle(25, 40), circle(25, 50), circle(30, 60)
+                    FxBuilder.impactSpark(90, 40), FxBuilder.impactSpark(40, 60), FxBuilder.impactSpark(60, 75),
+                    FxBuilder.impactCircle(35, 35), FxBuilder.impactCircle(25, 40), FxBuilder.impactCircle(25, 50), FxBuilder.impactCircle(30, 60)
             );
         }};
-        defaultRaidBullet2 = new BasicRaidBulletType() {{
+        raid_defaultMedium = new BasicRaidBulletType() {{
             speed = 13.5f;
             lifetime = 120f;
 
@@ -135,29 +218,14 @@ public class RaidBullets {
             hitSound = Sounds.explosion;
 
             trailRotation = true;
-            trailEffect = new Effect(25, e -> {
-                color(e.color, Color.white, e.fin());
-                stroke(0.6f + e.fout() * 1.7f);
-                rand.setSeed(e.id);
-
-                for (int i = 0; i < 2; i++) {
-                    float rot = e.rotation + rand.range(18f) + 180f;
-                    v.trns(rot, rand.random(e.fin() * 27f));
-                    lineAngle(e.x + v.x, e.y + v.y, rot, e.fout() * rand.random(15f, 27f) + 1.5f);
-                }
-
-                randLenVectors(e.id, 2, 3f + rand.range(26f) * e.fin(), 5f, (x, y) -> {
-                    float randN = rand.random(120f);
-                    Fill.poly(e.x + x, e.y + y, 3, e.fout() * 6 * rand.random(1.2f, 1.8f), e.rotation + randN * e.fin());
-                });
-            });
+            trailEffect = FxBuilder.trailSpark_raidDefaultMedium(25, 18f);
 
             despawnEffect = new OptionalMultiEffect(
-                    spark(90, 60), spark(40, 80), spark(60, 85), spark(60, 95),
-                    circle(35, 55), circle(25, 60), circle(25, 70), circle(30, 80)
+                    FxBuilder.impactSpark(90, 60), FxBuilder.impactSpark(40, 80), FxBuilder.impactSpark(60, 85), FxBuilder.impactSpark(60, 95),
+                    FxBuilder.impactCircle(35, 55), FxBuilder.impactCircle(25, 60), FxBuilder.impactCircle(25, 70), FxBuilder.impactCircle(30, 80)
             );
         }};
-        defaultRaidBullet3 = new BasicRaidBulletType() {{
+        raid_defaultHeavy = new BasicRaidBulletType() {{
             speed = 15f;
             lifetime = 120f;
 
@@ -191,32 +259,33 @@ public class RaidBullets {
             hitSound = Sounds.explosion;
 
             trailRotation = true;
-            trailEffect = new Effect(40f, e -> {
-                color(e.color, Color.white, e.fin());
-                rand.setSeed(e.id);
-
-                for (int i = 0; i < 2; i++) {
-                    float rot = e.rotation + rand.range(18f) + 180f;
-                    v.trns(rot, rand.random(e.fin() * 27f));
-                    lineAngle(e.x + v.x, e.y + v.y, rot, e.fout() * rand.random(15f, 27f) + 1.5f);
-                }
-
-                randLenVectors(e.id, 2, 3f + rand.range(26f) * e.fin(), 5f, (x, y) -> {
-                    float randN = rand.random(120f);
-                    Fill.poly(e.x + x, e.y + y, 3, e.fout() * 6 * rand.random(1.2f, 1.8f), e.rotation + randN * e.fin());
-                });
-
-                Angles.randLenVectors(e.id, 6, 2f + 32f * e.finpow(), (x, y) -> Fill.circle(e.x + x / 2f, e.y + y / 2f, e.fout() * 2f));
-                e.scaled(25f, i -> Angles.randLenVectors(e.id, 6, 2f + 32f * i.finpow(), (x, y) -> Fill.circle(e.x + x, e.y + y, i.fout() * 7f)));
-            });
+            trailEffect = FxBuilder.trailSmoke_raidDefaultHeavy(40f, 18f);
 
             despawnEffect = new OptionalMultiEffect(
-                    spark(90, 85), spark(40, 90), spark(60, 105), spark(60, 125), spark(50, 155),
-                    circle(35, 80), circle(25, 90), circle(25, 100), circle(30, 120)
+                    FxBuilder.impactSpark(90, 85),
+                    FxBuilder.impactSpark(40, 90),
+                    FxBuilder.impactSpark(60, 105),
+                    FxBuilder.impactSpark(60, 125),
+                    FxBuilder.impactSpark(50, 155),
+                    FxBuilder.impactCircle(35, 80),
+                    FxBuilder.impactCircle(25, 90),
+                    FxBuilder.impactCircle(25, 100),
+                    FxBuilder.impactCircle(30, 120)
             );
         }};
 
-        explosiveRaidBullet1 = new TracerRaidBulletType() {{
+        raid_explosive = new BasicRaidBulletType() {{
+            MultiTrailBehavior trail = new MultiTrailBehavior();
+            TracerTrailType tracer = trail.tracer();
+            tracer.count = 1;
+            tracer.length = 12;
+            tracer.width = 4f;
+            tracer.randRange = 10f;
+            tracer.updateSpacing = 0.75f;
+            tracer.teamColor = true;
+            trail.replaceVanilla = false;
+            behavior(trail);
+
             speed = 4f;
             lifetime = 120f;
 
@@ -236,12 +305,6 @@ public class RaidBullets {
             reflectable = false;
             absorbable = false;
 
-            tracerCount = 1;
-            tracerLength = 12;
-            tracerWidth = 4f;
-            tracerRandRange = 10f;
-            tracerUpdateInterval = 0.75f;
-
             trailLength = 35;
             trailChance = 1f;
             trailParam = 8;
@@ -256,25 +319,25 @@ public class RaidBullets {
             hitSound = Sounds.explosion;
 
             trailRotation = true;
-            trailEffect = new Effect(50, e -> {
-                color(e.color);
-                rand.setSeed(e.id);
-                float fin = e.fin() / rand.random(0.5f, 1f), fout = 1f - fin, angle = rand.random(360f), len = rand.random(0.5f, 1f);
-                if (fin <= 1f) {
-                    Tmp.v1.trns(angle, fin * 24f * len);
-
-                    alpha((0.5f - Math.abs(fin - 0.5f)) * 2f);
-                    Fill.circle(e.x + Tmp.v1.x, e.y + Tmp.v1.y, 0.5f + fout * 4f);
-                }
-            });
+            trailEffect = FxBuilder.trailBrownian_raidExplosive(50);
 
             despawnEffect = new OptionalMultiEffect(
-                    spark(90, 40), spark(40, 60), spark(60, 75),
-                    circle(35, 100), circle(25, 110), circle(25, 120), circle(30, 135)
+                    FxBuilder.impactSpark(90, 40), FxBuilder.impactSpark(40, 60), FxBuilder.impactSpark(60, 75),
+                    FxBuilder.impactCircle(35, 100), FxBuilder.impactCircle(25, 110), FxBuilder.impactCircle(25, 120), FxBuilder.impactCircle(30, 135)
             );
         }};
 
-        railRaidBullet1 = new RailRaidBulletType() {{
+        raid_rail = new BasicRaidBulletType() {{
+            MultiTrailBehavior trail = new MultiTrailBehavior();
+            RailTrailType rail = trail.rail();
+            rail.count = 2;
+            rail.length = 15;
+            rail.width = 4f;
+            rail.railSpacing = 12f;
+            rail.teamColor = true;
+            trail.replaceVanilla = false;
+            behavior(trail);
+
             speed = 15f;
             lifetime = 120f;
 
@@ -308,29 +371,15 @@ public class RaidBullets {
             hitSound = Sounds.explosion;
 
             trailRotation = true;
-            trailEffect = new Effect(15f, e -> {
-                for (int j : Mathf.signs) {
-                    for (int i = 0; i < 2; ++i) {
-                        Draw.color(e.color);
-                        float m = i == 0 ? 1f : 0.5f;
-                        float rot = e.rotation + 180f;
-                        float w = 8f * e.fout() * m;
-                        DrawFunc.tri(e.x, e.y, w, 22f + Mathf.randomSeedRange(e.id, 8.0F) * m, rot + j * 60f);
-                        Fill.circle(e.x, e.y, w / 2f);
-                    }
-                }
-            });
+            trailEffect = FxBuilder.trailTri_raidRail(15f);
 
             despawnEffect = new OptionalMultiEffect(
-                    NHFx.hitSpark,
-                    circle(35, 100), circle(25, 110), circle(25, 120), circle(30, 135)
+                    FxPresets.hitSpark,
+                    FxBuilder.impactCircle(35, 100), FxBuilder.impactCircle(25, 110), FxBuilder.impactCircle(25, 120), FxBuilder.impactCircle(30, 135)
             );
         }};
 
-        raidBullet_3 = NHBullets.railGun1;
-        raidBullet_4 = NHBullets.railGun2;
-        raidBullet_5 = NHBullets.railGun3;
-        raidBullet_6 = new ArtilleryBulletType() {{
+        raid_empShell = new ArtilleryBulletType() {{
             damage = 75;
             speed = 6.5f;
             lifetime = 150f;
@@ -338,13 +387,23 @@ public class RaidBullets {
             status = NHStatusEffects.emp3;
             hitSound = Sounds.none;
 
-            fragBullet = new EmpDotBulletType() {{
-                DOTDamage = damage = 75f;
-                DOTRadius = 16f;
-                radIncrease = 0.28f;
-                effect = NHStatusEffects.emp3;
-                sparkFx = NHFx.triSpark2;
+            fragBullet = new NHBasicBulletType() {{
+                speed = 0f;
+                lifetime = 120f;
+                collides = false;
+                hittable = absorbable = false;
+                damage = 75f;
+                buildingDamageMultiplier = 0f;
+                hitEffect = despawnEffect = Fx.none;
                 lightningColor = NHColor.ancient;
+
+                behavior(new DamageFieldBehavior() {{
+                    radius = 16f;
+                    radiusGrowth = 0.28f;
+                    status = NHStatusEffects.emp3;
+                    sparkFx = FxPresets.triSpark2;
+                }});
+                drawer = new DamageFieldDrawer();
             }};
             fragBullets = 1;
 
@@ -352,31 +411,26 @@ public class RaidBullets {
             homingPower = 0.13f;
 
             trailChance = 0.8f;
-            trailEffect = NHFx.triSpark2;
+            trailEffect = FxPresets.triSpark2;
 
             backColor = lightColor = lightningColor = trailColor = hitColor = NHColor.ancient;
             rangeChange = 45;
 
             despawnEffect = Fx.none;
             hitEffect = new OptionalMultiEffect(
-                    NHFx.smoothColorCircle(NHColor.ancient, 100f, 125f, 0.3f),
-                    NHFx.circleOut(150f, 100f, 4),
-                    NHFx.circleOut(78f, 75f, 2),
-                    NHFx.subEffect(130f, 85f, 12, 30f, Interp.pow2Out, ((i, x, y, rot, fin) -> {
+                    FxBuilder.subEffect(130f, 85f, 12, 30f, Interp.pow2Out, (i, x, y, rot, fin) -> {
                         float fout = Interp.pow2Out.apply(1 - fin);
                         float finpow = Interp.pow3Out.apply(fin);
                         Tmp.v1.trns(rot, 25 * finpow);
                         Draw.color(NHColor.ancient);
                         for (int s : Mathf.signs) {
-                            Drawf.tri(x, y, 14 * fout, 30 * Mathf.curve(finpow, 0, 0.3f) * NHFx.fout(fin, 0.15f), rot + s * 90);
+                            Drawf.tri(x, y, 14 * fout, 30 * Mathf.curve(finpow, 0, 0.3f) * FxBuilder.fout(fin, 0.15f), rot + s * 90);
                         }
-                    }))
+                    })
             );
         }};
-        raidBullet_7 = NHBullets.shieldDestroyer;
-        raidBullet_8 = NHBullets.ancientArtilleryProjectile;
 
-        raidBullet_9 = new TypedDamageBulletType() {{
+        raid_zetaRound = new NHBasicBulletType(5.2f, 30f) {{
             damage = 30;
             splashDamage = 160f;
             splashDamageRadius = 16f;
@@ -394,12 +448,12 @@ public class RaidBullets {
             trailChance = 0.44f;
             trailLength = 12;
             trailWidth = 2f;
-            trailEffect = NHFx.triSpark;
+            trailEffect = FxPresets.triSpark;
             trailRotation = true;
 
             shootEffect = Fx.shootBig2;
             smokeEffect = Fx.shootSmokeDisperse;
-            hitEffect = despawnEffect = NHFx.hitSpark;
+            hitEffect = despawnEffect = FxPresets.hitSpark;
 
             despawnShake = 7f;
 
@@ -414,7 +468,9 @@ public class RaidBullets {
             lifetime = 80f;
         }};
 
-        raidBullet_10 = new AccelBulletType(5.2f, 75, NHBullets.STRIKE) {{
+        raid_empMissile = new NHBasicBulletType(5.2f, 75f, NHBullets.STRIKE) {{
+            behavior(new AccelBehavior(1.4f, 8f, 0.005f, 0.75f));
+
             width = 7f;
             height = 13f;
             shrinkY = 0f;
@@ -426,7 +482,7 @@ public class RaidBullets {
             splashDamageRadius = 12f;
             splashDamage = damage / 3;
             despawnEffect = Fx.smoke;
-            hitEffect = NHFx.hitSpark;
+            hitEffect = FxPresets.hitSpark;
             lifetime = 100f;
             lightningDamage = damage / 2;
             lightning = 2;
@@ -442,8 +498,8 @@ public class RaidBullets {
             hitShake = 1.1f;
 
             shootEffect = EffectWrapper.wrap(Fx.shootBigSmoke2, 180, true);
-            smokeEffect = NHFx.hugeSmokeGray;
-            lightningType = NHBullets.lightningAir;
+            smokeEffect = FxPresets.hugeSmokeGray;
+            lightningType = SpecialBullets.lightningAir;
 
             inaccuracy = 0.3f;
 
@@ -453,73 +509,259 @@ public class RaidBullets {
             homingPower = 0.25f;
             homingRange = 160f;
 
-            velocityBegin = 1.4f;
-            velocityIncrease = 8f;
-            accelerateBegin = 0.005f;
-            accelerateEnd = 0.75f;
-
             trailColor = NHColor.trail;
             trailWidth = 1f;
             trailLength = 15;
         }};
 
-        raidBullet_11 = new RandomRaidBulletType();
-        RandomRaidBulletType.initPool();
-    }
+        raid_hydroShell = new ArtilleryBulletType(3f, 120f) {{
+            scaledSplashDamage = true;
+            splashDamage = 120f;
+            splashDamageRadius = 16f;
+            inaccuracy = 4f;
 
-    public static Effect circle(float lifetime, float radius) {
-        return new Effect(lifetime, e -> {
-            color(e.color, Color.white, e.fout() * 0.75f);
-            Lines.stroke((radius / 30f) * e.fslope());
-            Lines.circle(e.x, e.y, radius * e.fin());
-            Drawf.light(e.x, e.y, e.fout() * radius * 1.25f, e.color, 0.7f);
-        });
-    }
+            backColor = hitColor = lightColor = lightningColor = trailColor = Pal.techBlue;
+            frontColor = NHColor.lightSkyFront;
 
-    public static Effect spark(float lifetime, float radius) {
-        return new Effect(lifetime, e -> {
-            color(e.color, Color.white, e.fout() * 0.3f);
-            stroke(e.fout() * Mathf.sqrt(radius / 6f) * 1.5f);
+            sprite = NHBullets.MINE_BULLET;
+            width = height = 10f;
+            shrinkX = shrinkY = 0.2f;
 
-            rand.setSeed(e.id);
-            randLenVectors(e.id, (int) (radius / 6f), e.finpow() * radius, (x, y) -> lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), e.fout() * rand.random(2f, 4f) * radius / 10f + 1f));
-        });
-    }
+            trailWidth = 2.1f;
+            trailLength = 16;
+            trailInterp = Interp.slope;
 
-    public static Effect hexSpark(float lifetime, float radius) {
-        return new Effect(lifetime, e -> {
-            rand.setSeed(e.id);
-            Draw.color(e.color, Color.white, e.fin());
-            randLenVectors(e.id, (int) (radius / 8), 3f + radius * e.fin(), 5f, (x, y) -> {
-                float randN = rand.random(120f);
-                Fill.poly(e.x + x, e.y + y, 6, e.fout() * (radius / 3f) * rand.random(0.8f, 1.2f), e.rotation + randN * e.fin());
-            });
-        });
-    }
+            shootEffect = FxBuilder.shootCircleSmall(backColor);
+            smokeEffect = Fx.shootSmokeDisperse;
 
-    public static Effect triSpark(float lifetime, float radius) {
-        return new Effect(lifetime, e -> {
-            rand.setSeed(e.id);
-            Draw.color(e.color, Color.white, e.fin());
-            randLenVectors(e.id, (int) (radius / 8), 3f + radius * e.fin(), 5f, (x, y) -> {
-                float randN = rand.random(120f);
-                Fill.poly(e.x + x, e.y + y, 3, e.fout() * (radius / 3f) * rand.random(0.8f, 1.2f), e.rotation + randN * e.fin());
-            });
-        });
-    }
+            reloadMultiplier = 1.3f;
+            despawnEffect = EffectWrapper.wrap(FxBuilder.circleOut(backColor, splashDamageRadius + 5), backColor);
+            hitEffect = FxPresets.circleSplash;
+            trailParam = 1.2f;
+        }};
 
-    public static Effect crossBlast(float lifetime, float size, float rotate) {
-        return new Effect(lifetime, size * 2, e -> {
-            color(e.color, Color.white, e.fout() * 0.55f);
-            Drawf.light(e.x, e.y, e.fout() * size, e.color, 0.7f);
+        raid_multiShell_frag = new ShrapnelBulletType() {{
+            lifetime = 18f;
+            length = 25f;
+            damage = 180f;
+            serrations = 2;
+            status = StatusEffects.shocked;
+            statusDuration = 60f;
+            fromColor = NHColor.lightSkyFront;
+            toColor = NHColor.lightSkyBack;
+            serrationSpaceOffset = 40f;
+            width = 4f;
+            despawnEffect = hitEffect = Fx.none;
+        }};
 
-            rand.setSeed(e.id);
-            float sizeDiv = size / 1.5f;
-            float randL = rand.random(sizeDiv);
+        raid_multiShell = new ArtilleryBulletType(6f, 160f) {{
+            scaledSplashDamage = true;
+            splashDamage = 160f;
+            splashDamageRadius = 8f;
+            inaccuracy = -1f;
 
-            for (int i = 0; i < 4; i++) {
-                DrawFunc.tri(e.x, e.y, size / 20 * (e.fout() * 3f + 1) / 4 * (e.fout(Interp.pow3In) + 0.5f) / 1.5f, (sizeDiv + randL) * Mathf.curve(e.fin(), 0, 0.05f) * e.fout(Interp.pow3), i * 90 + rotate);
+            backColor = hitColor = lightColor = lightningColor = trailColor = NHItems.multipleSteel.color;
+            frontColor = NHColor.lightSkyFront;
+
+            sprite = NHBullets.MINE_BULLET;
+            width = height = 8f;
+            shrinkX = shrinkY = 0.2f;
+
+            trailWidth = 1.8f;
+            trailLength = 10;
+            trailInterp = Interp.slope;
+
+            shootEffect = FxBuilder.shootCircleSmall(backColor);
+            smokeEffect = Fx.shootSmokeDisperse;
+
+            despawnEffect = FxPresets.square45_4_45;
+            hitEffect = EffectWrapper.wrap(FxBuilder.lightningHitSmall(backColor), backColor, 10);
+            trailParam = 1f;
+
+            NHBullets.frag(this, raid_multiShell_frag, 2, 72f, 36f);
+            fragRandomSpread = 0;
+        }};
+
+        raid_ngtShell_frag = new ShrapnelBulletType() {{
+            lifetime = 18f;
+            length = 22f;
+            damage = 50f;
+            serrations = 2;
+            status = StatusEffects.shocked;
+            statusDuration = 60f;
+            fromColor = NHColor.lightSkyFront;
+            toColor = NHColor.lightSkyBack;
+            serrationSpaceOffset = 40f;
+            width = 5f;
+            despawnEffect = hitEffect = Fx.none;
+        }};
+
+        raid_ngtShell = new NHBasicBulletType(2f, 250) {{
+            impact = true;
+            behavior(new AccelBehavior(2f, 0f));
+
+            MultiTrailBehavior trail = new MultiTrailBehavior();
+            TracerTrailType tracer = trail.tracer();
+            tracer.count = 1;
+            tracer.width = 1.2f;
+            tracer.randRange = 4f;
+            tracer.updateSpacing = 2.3f;
+            tracer.length = 32f;
+            trail.replaceVanilla = false;
+            behavior(trail);
+
+            reloadMultiplier = 0.8f;
+
+            collidesTiles = false;
+            collides = false;
+            collidesAir = false;
+            scaleLife = true;
+            hitShake = 1f;
+            hitSound = Sounds.explosion;
+
+            scaledSplashDamage = true;
+            splashDamage = damage;
+            splashDamageRadius = 55;
+            inaccuracy = 2;
+
+            lightning = 2;
+            lightningLength = 3;
+            lightningLengthRand = 6;
+
+            bulletInterval = 3;
+            intervalBullets = 1;
+            intervalBullet = new NHPointBulletType() {{
+                behavior(new LightningBehavior());
+                lightColor = lightningColor = NHItems.thermoCoreNegative.color;
+                lightningLength = 3;
+                lightningLengthRand = 5;
+            }};
+
+            backColor = hitColor = lightColor = lightningColor = trailColor = NHItems.thermoCoreNegative.color;
+            frontColor = Color.white;
+
+            sprite = NHBullets.MINE_BULLET;
+            width = height = 14;
+            shrinkX = shrinkY = 0.2f;
+            shrinkInterp = Interp.slope;
+
+            trailWidth = 2.6f;
+            trailLength = 22;
+            trailInterp = Interp.slope;
+
+            shootEffect = FxBuilder.shootCircleSmall(backColor);
+            smokeEffect = Fx.shootSmokeDisperse;
+            despawnEffect = FxBuilder.blast(backColor, 40);
+            hitEffect = FxPresets.hitSparkHuge;
+
+            NHBullets.frag(this, raid_ngtShell_frag, 4, 90f, 45f);
+            fragRandomSpread = 0;
+        }};
+
+        raid_fusionShell = new ArtilleryBulletType(6f, 180f) {{
+            scaledSplashDamage = true;
+            splashDamage = 180f;
+            splashDamageRadius = 63f;
+            inaccuracy = 3f;
+
+            backColor = hitColor = lightColor = lightningColor = trailColor = NHItems.fusionEnergy.color;
+            frontColor = Color.white;
+
+            sprite = NHBullets.MINE_BULLET;
+            width = height = 10f;
+            shrinkX = shrinkY = 0.2f;
+
+            trailWidth = 2f;
+            trailLength = 10;
+            trailInterp = Interp.slope;
+
+            shootEffect = FxBuilder.shootCircleSmall(backColor);
+            smokeEffect = Fx.shootSmokeDisperse;
+
+            despawnEffect = FxBuilder.blast(backColor, splashDamageRadius * 0.66f);
+            hitEffect = Fx.none;
+            trailParam = 1.15f;
+            incendAmount = 2;
+            incendChance = 0.7f;
+            incendSpread = splashDamageRadius;
+        }};
+
+        raid_phaseShell = new NHBasicBulletType(6, 90) {
+            {
+                behavior(new AccelBehavior(3f, 9f, 0.075f, 0.77f));
+
+                lifetime = 80;
+
+                pierceCap = 2;
+                inaccuracy = -1;
+
+                backColor = hitColor = lightColor = lightningColor = trailColor = Items.phaseFabric.color;
+                frontColor = Color.white;
+
+                status = NHStatusEffects.emp3;
+                statusDuration = 90f;
+
+                shootEffect = EffectWrapper.wrap(FxBuilder.shootLine(30, 30), backColor);
+                smokeEffect = Fx.shootSmokeDisperse;
+                hitEffect = FxPresets.hitSparkLarge;
+                despawnEffect = FxPresets.square45_4_45;
+
+                ammoMultiplier = 6;
+                reloadMultiplier = 0.2f;
+                buildingDamageMultiplier = 0.75f;
+
+                collidesAir = false;
+
+                width = 12;
+                height = 33;
+                trailWidth = 2.6f;
+                trailLength = 10;
+                trailEffect = FxBuilder.instTrail(backColor, 32, false);
+                trailParam = 4;
+                trailInterval = 4;
             }
-        });
+
+            @Override
+            public void hitTile(Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
+                super.hitTile(b, build, x, y, initialHealth, direct);
+
+                build.applySlowdown(0.2f, statusDuration);
+                build.applyHealSuppression(statusDuration);
+            }
+        };
+
+        raid_synchroThermo = new BasicBulletType(8f, 80f) {{
+            lifetime = 48f;
+
+            width = 8f;
+            height = 42f;
+
+            shrinkX = 0;
+
+            trailWidth = 1.7f;
+            trailLength = 9;
+
+            trailColor = backColor = hitColor = lightColor = lightningColor = NHColor.thermoPst;
+            frontColor = backColor.cpy().lerp(Color.white, 0.35f);
+
+            shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
+            smokeEffect = Fx.shootBigSmoke;
+
+            despawnEffect = hitEffect = FxPresets.lightningHitLarge;
+
+            lightningDamage = damage;
+            lightningLength = 6;
+            lightningLengthRand = 12;
+            lightning = 3;
+
+            ammoMultiplier = 8;
+
+            reloadMultiplier = 0.8f;
+
+            status = StatusEffects.melting;
+            statusDuration = 120f;
+        }};
+
+        RandomRaidBulletType.initPool();
     }
 }

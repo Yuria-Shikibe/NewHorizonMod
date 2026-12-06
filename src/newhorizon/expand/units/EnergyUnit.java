@@ -1,5 +1,29 @@
 package newhorizon.expand.units;
 
+import arc.Core;
+import arc.graphics.Blending;
+import arc.graphics.g2d.*;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.scene.ui.layout.Scl;
+import arc.util.pooling.Pools;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Drawf;
+import mindustry.graphics.Pal;
+import mindustry.gen.Fire;
+import mindustry.ui.Fonts;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
@@ -26,7 +50,7 @@ import mindustry.graphics.Trail;
 import mindustry.type.UnitType;
 import newhorizon.NHGroups;
 import newhorizon.NHSetting;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHStatusEffects;
 import newhorizon.expand.entities.EntityRegister;
 import newhorizon.expand.entities.GravityTrapField;
@@ -37,31 +61,18 @@ import static arc.graphics.g2d.Lines.*;
 import static arc.math.Angles.randLenVectors;
 
 public class EnergyUnit extends PayloadUnit {
-    public static final float effectTriggerLen = 40f;
-    public static Effect teleport = new Effect(90, 150, e -> {
-        color(e.color, Color.white, e.fin() * 0.7f);
-        Fill.circle(e.x, e.y, e.fout() * e.rotation * 1.25f);
-        stroke(e.fout() * 3.2f);
-        circle(e.x, e.y, e.fin() * e.rotation * 1.75f);
-        stroke(e.fout() * 2.5f);
-        circle(e.x, e.y, e.fin() * e.rotation * 1.5f);
-        stroke(e.fout() * 3.2f);
-        randLenVectors(e.id, (int) e.rotation * 2, e.rotation / 1.5f + e.rotation * e.fin() * 2.75f, (x, y) -> {
-            lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), e.fslope() * 14 + 5);
-        });
+    private static final Effect trailPoly_energyUnit = new Effect(60f, 600f, e -> {
+        if (!(e.data instanceof Position)) return;
+        Position data = e.data();
 
-        Fx.rand.setSeed(e.id + 100);
+        e.lifetime = data.dst(e.x, e.y) / 7f;
 
-        randLenVectors(e.id + 100, (int) e.rotation, e.rotation / 2f + e.rotation * e.fin() * 3f, (x, y) -> {
-            Fill.circle(e.x + x, e.y + y, Fx.rand.random(e.rotation, e.rotation * 2f) * e.foutpow());
-        });
-
-        color(Color.black);
-        Fill.circle(e.x, e.y, e.fout() * e.rotation * 0.7f);
+        Draw.color(e.color, Color.white, e.fout() * 0.6f);
+        Lines.stroke(4f * e.fout());
+        Lines.poly(Mathf.lerp(e.x, data.getX(), e.fin(Interp.pow2Out)), Mathf.lerp(e.y, data.getY(), e.fin(Interp.pow2Out)), 6, Math.max(10, e.rotation - 18) * e.fin() + 18);
     });
-    public static Effect teleportTrans = new Effect(45, 600, e -> {
-        if (!(e.data instanceof Vec2)) return;
-        Vec2 data = e.data();
+    private static final Effect teleportTrail_energyUnit = new Effect(45, 600, e -> {
+        if (!(e.data instanceof Vec2 data)) return;
         float angle = Angles.angle(e.x, e.y, data.x, data.y);
         float dst = Mathf.dst(e.x, e.y, data.x, data.y);
         Rand rand = new Rand(e.id);
@@ -76,6 +87,10 @@ public class EnergyUnit extends PayloadUnit {
             }
         }
     });
+
+
+    public static final float effectTriggerLen = 40f;
+
     public float reload = 240;
     public float teleportMinRange = 180f;
     public float teleportRange = 400f;
@@ -100,11 +115,11 @@ public class EnergyUnit extends PayloadUnit {
             Fx.trailFade.at(x, y, type.trailScl, team.color, trails[i].copy());
         }
 
-        NHFx.energyUnitBlast.at(x, y, hitSize * 4, team.color);
+        FxPresets.energyUnitBlast.at(x, y, hitSize * 4, team.color);
 
         Vec2 v = new Vec2().set(this);
 
-        for (int i = 0; i < NHFx.energyUnitBlast.lifetime / 6; i++) {
+        for (int i = 0; i < FxPresets.energyUnitBlast.lifetime / 6; i++) {
             Time.run(i * 6, () -> {
                 for (int j = 0; j < 3; j++) {
                     Lightning.create(team, team.color, 120f, v.x, v.y, Mathf.random(360), Mathf.random(12, 28));
@@ -194,8 +209,8 @@ public class EnergyUnit extends PayloadUnit {
 
         if (timer.get(1, 8)) fields.each(f -> f.owner != team, f -> {
             Vec2 target = new Vec2(x, y);
-            NHFx.slidePoly.at(f.getX(), f.getY(), hitSize, f.owner.color, target);
-            NHFx.chainLightningFade.at(f.getX(), f.getY(), 12, f.owner.color, target);
+            trailPoly_energyUnit.at(f.getX(), f.getY(), hitSize, f.owner.color, target);
+            FxPresets.chainLightningFade.at(f.getX(), f.getY(), 12, f.owner.color, target);
             impulseNet(Tmp.v1.set(this).sub(f).nor().scl(50 * (f.rect.getWidth() * 0.75f - f.dst(this))));
             damage(35f, true);
             apply(NHStatusEffects.intercepted, 60f);
@@ -205,9 +220,9 @@ public class EnergyUnit extends PayloadUnit {
             Sounds.shootBeamPlasma.at(this);
             Sounds.shootBeamPlasma.at(lastPos);
 
-            teleport.at(x, y, hitSize / 2, team.color);
-            teleport.at(lastPos.x, lastPos.y, hitSize / 2, team.color);
-            teleportTrans.at(lastPos.x, lastPos.y, hitSize / 2, team.color, new Vec2().set(this));
+        FxPresets.energyTeleport.at(x, y, hitSize / 2, team.color);
+        FxPresets.energyTeleport.at(lastPos.x, lastPos.y, hitSize / 2, team.color);
+        teleportTrail_energyUnit.at(lastPos.x, lastPos.y, hitSize / 2, team.color, new Vec2().set(this));
 
             for (Trail t : trails) {
                 Fx.trailFade.at(lastPos.x, lastPos.y, type.trailScl, team.color, t.copy());

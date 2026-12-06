@@ -7,13 +7,13 @@ import newhorizon.content.NHSounds;
 import newhorizon.content.bullets.RaidBullets;
 
 public enum RaidPreset {
-    PRESET_RAID_1(RaidBullets.defaultRaidBullet1, NHSounds.uiAlert1, "event-default-raid-t1", 15, 5, 1, 40),
-    PRESET_RAID_2(RaidBullets.defaultRaidBullet2, NHSounds.uiAlert1, "event-default-raid-t2", 15, 5, 1, 40),
-    PRESET_RAID_3(RaidBullets.defaultRaidBullet3, NHSounds.uiAlert1, "event-default-raid-t1", 15, 5, 1, 40),
+    PRESET_RAID_1(RaidBullets.raid_defaultLight, NHSounds.uiAlert1, "event-default-raid-t1", 15, 5, 1, 40),
+    PRESET_RAID_2(RaidBullets.raid_defaultMedium, NHSounds.uiAlert1, "event-default-raid-t2", 15, 5, 1, 40),
+    PRESET_RAID_3(RaidBullets.raid_defaultHeavy, NHSounds.uiAlert1, "event-default-raid-t1", 15, 5, 1, 40),
 
-    EXPLOSIVE_RAID_1(RaidBullets.explosiveRaidBullet1, NHSounds.uiAlert1, "event-explosive-raid-t1", 15, 5, 1, 40),
+    EXPLOSIVE_RAID_1(RaidBullets.raid_explosive, NHSounds.uiAlert1, "event-explosive-raid-t1", 15, 5, 1, 40),
 
-    RAIL_RAID_1(RaidBullets.railRaidBullet1, NHSounds.uiAlert1, "event-rail-raid-t1", 15, 5, 1, 40),
+    RAIL_RAID_1(RaidBullets.raid_rail, NHSounds.uiAlert1, "event-rail-raid-t1", 15, 5, 1, 40),
 
     CUSTOM_RAID(null, NHSounds.uiAlert1, "event-default-raid-t1", 15, 5, 1, 40),
     ;

@@ -1,7 +1,6 @@
 package newhorizon.expand.block.special;
 
 import arc.math.Mathf;
-import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.graphics.Drawf;
 import mindustry.world.blocks.defense.OverdriveProjector;
@@ -26,7 +25,7 @@ public class AdaptOverdriveProjector extends OverdriveProjector {
         public void updateTile() {
             smoothEfficiency = Mathf.lerpDelta(smoothEfficiency, efficiency, 0.08f);
             heat = Mathf.lerpDelta(heat, efficiency > 0 ? 1f : 0f, 0.08f);
-            charge += heat * Time.delta;
+            charge += heat * delta();
 
             if (hasBoost) phaseHeat = Mathf.lerpDelta(phaseHeat, optionalEfficiency, 0.1f);
             if (charge >= reload) {

@@ -19,6 +19,7 @@ public class CustomProgressBarEntry {
     private float current;
     private float maximum = 1f;
     private boolean completed;
+    private String displayText = "";
 
     public void update(Object iconValue, float current, float maximum) {
         if (this.iconValue != iconValue) {
@@ -26,8 +27,13 @@ public class CustomProgressBarEntry {
             icon = resolveIcon(iconValue);
         }
 
-        this.current = Float.isFinite(current) ? current : 0f;
-        this.maximum = Float.isFinite(maximum) ? maximum : 0f;
+        float nextCurrent = Float.isFinite(current) ? current : 0f;
+        float nextMaximum = Float.isFinite(maximum) ? maximum : 0f;
+        if (nextCurrent != this.current || nextMaximum != this.maximum || displayText.isEmpty()) {
+            this.current = nextCurrent;
+            this.maximum = nextMaximum;
+            displayText = "     " + format(nextCurrent) + " / " + format(nextMaximum);
+        }
     }
 
     public void complete() {
@@ -42,7 +48,7 @@ public class CustomProgressBarEntry {
         return new Table(table -> table.add(new Stack(
                 new Table(bar -> bar.add(new DelaySlideBar(
                         () -> Pal.accent,
-                        () -> "     " + format(current) + " / " + format(maximum),
+                        () -> displayText,
                         () -> current,
                         () -> Math.max(maximum, Mathf.FLOAT_ROUNDING_ERROR)
                 )).padLeft(20f).height(40f).expandX().fillX()),

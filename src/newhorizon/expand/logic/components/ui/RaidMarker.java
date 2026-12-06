@@ -50,6 +50,8 @@ public class RaidMarker extends HudMarker {
     private static final float ARROW_SPACING = 40f;
 
     protected Prov<Float> alertTimeProv;
+    private int cachedEtaSecond = Integer.MIN_VALUE;
+    private String cachedEtaText = "";
 
     public RaidMarker bindAlertTime(Prov<Float> prov) {
         alertTimeProv = prov;
@@ -144,7 +146,14 @@ public class RaidMarker extends HudMarker {
     }
 
     public Prov<String> displayText() {
-        return () -> "ETA: " + formatEta(remainAlertTicks());
+        return () -> {
+            int second = (int) (remainAlertTicks() / Time.toSeconds);
+            if (second != cachedEtaSecond) {
+                cachedEtaSecond = second;
+                cachedEtaText = Core.bundle.format("mod.ui.eta", formatEta(remainAlertTicks()));
+            }
+            return cachedEtaText;
+        };
     }
 
     public float progress() {

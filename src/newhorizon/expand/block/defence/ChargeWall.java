@@ -1,5 +1,7 @@
 package newhorizon.expand.block.defence;
 
+import newhorizon.expand.bullets.*;
+
 import arc.Core;
 import arc.func.Cons;
 import arc.graphics.Blending;
@@ -25,8 +27,10 @@ import mindustry.ui.Bar;
 import mindustry.world.Block;
 import mindustry.world.meta.BlockGroup;
 import newhorizon.content.NHColor;
-import newhorizon.content.NHFx;
-import newhorizon.expand.bullets.AdaptedSapBulletType;
+import newhorizon.content.FxPresets;
+import newhorizon.expand.bullets.BulletDrawer;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.behavior.laser.SapLaserBehavior;
 import newhorizon.util.game.PosLightning;
 
 import static mindustry.Vars.tilesize;
@@ -55,24 +59,34 @@ public class ChargeWall extends Block {
 
     public Color effectColor = NHColor.lightSkyBack;
     public Effect
-            chargeActEffect = NHFx.circleSplash,
-            hitEffect = NHFx.circleSplash,
-            shootEffect = NHFx.circleSplash,
+            chargeActEffect = FxPresets.circleSplash,
+            hitEffect = FxPresets.circleSplash,
+            shootEffect = FxPresets.circleSplash,
             onDestroyedEffect = Fx.none;
 
-    public BulletType releaseType = new AdaptedSapBulletType() {
-        {
-            damage = shootDamage;
-            status = StatusEffects.none;
-            sapStrength = 0.45f;
-            length = range;
-            drawSize = range * 2;
-            hitColor = color = effectColor;
-            despawnEffect = shootEffect = Fx.none;
-            width = 0.62f;
-            lifetime = 35f;
-        }
-    };
+    public BulletType releaseType = new NHBasicBulletType(0f, shootDamage) {{
+        drawer = BulletDrawer.NONE;
+        SapLaserBehavior sap = new SapLaserBehavior();
+        sap.length = range;
+        sap.sapStrength = 0.45f;
+        sap.color = effectColor;
+        sap.width = 0.62f;
+        behavior(sap);
+
+        status = StatusEffects.none;
+        drawSize = range * 2;
+        hitColor = effectColor;
+        despawnEffect = shootEffect = Fx.none;
+        lifetime = 35f;
+        speed = 0f;
+        collides = false;
+        pierce = true;
+        hitSize = 0f;
+        hittable = absorbable = false;
+        keepVelocity = false;
+        hitEffect = Fx.hitLiquid;
+        smokeEffect = Fx.none;
+    }};
     Cons<ChargeWallBuild> closestTargetAct = tile -> PosLightning.create(tile, tile.team, tile, tile.target, effectColor, true, shootDamage, 4, PosLightning.WIDTH, 2, target -> {
         hitEffect.at(target.getX(), target.getY(), tile.angleTo(target), effectColor);
         shootEffect.at(tile.x, tile.y, effectColor);
@@ -82,14 +96,14 @@ public class ChargeWall extends Block {
         chargeActEffect.at(tile.x, tile.y, effectColor);
 
         PosLightning.createRandom(tile.team, tile, tile.range(), effectColor, true, shootDamage, 8, PosLightning.WIDTH, 3, p -> {
-            NHFx.lightningHitSmall.at(tile.x, tile.y, effectColor);
+            FxPresets.lightningHitSmall.at(tile.x, tile.y, effectColor);
         });
     };
     Cons<ChargeWallBuild> destroyAct = tile -> {
         onDestroyedEffect.at(tile.x, tile.y, effectColor);
 
         PosLightning.createRandomRange(tile.team, tile, tile.range(), effectColor, true, shootDamage * 3, 10, PosLightning.WIDTH, 3, 8, p -> {
-            NHFx.lightningHitLarge.at(tile.x, tile.y, effectColor);
+            FxPresets.lightningHitLarge.at(tile.x, tile.y, effectColor);
         });
     };
 
@@ -170,7 +184,7 @@ public class ChargeWall extends Block {
 
         @Override
         public void updateTile() {
-            coolingReload += Time.delta;
+            coolingReload += delta();
             if (coolingReload > coolingReloadTime) updateCooling();
             shootHeat = Mathf.lerpDelta(shootHeat, 0f, 0.015f);
             if (timer(0, 20)) {
@@ -186,7 +200,7 @@ public class ChargeWall extends Block {
             }
 
             if (heat > (maxHeat * healLightStMin)) {
-                if (Mathf.chance(0.15f * Time.delta)) {
+                if (Mathf.chance(0.15f * delta())) {
                     Fx.reactorsmoke.at(tile.x + Mathf.range(size * tilesize / 2), tile.y + Mathf.range(size * tilesize / 2));
                 }
             }
@@ -202,7 +216,7 @@ public class ChargeWall extends Block {
         protected void updateShooting() {
             coolingReload = 0f;
             if (shootReload < shootReloadTime) {
-                shootReload += Time.delta;
+                shootReload += delta();
             } else {
                 energy -= shootPerEnr;
                 shootReload = 0f;
@@ -231,7 +245,7 @@ public class ChargeWall extends Block {
         protected void updateHealTile() {
             if (energy < healPerEnr) return;
             if (healReload < healReloadTime) {
-                healReload += Time.delta;
+                healReload += delta();
             } else {
                 energy -= healPerEnr;
                 healReload = 0f;

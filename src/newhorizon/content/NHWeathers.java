@@ -60,18 +60,16 @@ public class NHWeathers {
             bulletSpawnChance *= 1.5f;
         }};
 
-        solarStorm = new MatterStorm("solar-storm") {
-            {
-                status = NHStatusEffects.emp2;
-                statusDuration = 60f;
-                buildingEmp = 0.125f;
-                force = 4f;
-                noise = Sounds.explosion;
-                primaryColor = Pal.accent;
-                textureColor = secondaryColor = Pal.ammo;
-                attrs.set(Attribute.heat, 2f);
-            }
-        };
+        solarStorm = new MatterStorm("solar-storm") {{
+            status = NHStatusEffects.emp2;
+            statusDuration = 60f;
+            buildingEmp = 0.125f;
+            force = 4f;
+            noise = Sounds.explosion;
+            primaryColor = Pal.accent;
+            textureColor = secondaryColor = Pal.ammo;
+            attrs.set(Attribute.heat, 2f);
+        }};
     }
 
     static void drawQuantumHexParticles(float intensity, float opacity) {

@@ -1,41 +1,78 @@
 package newhorizon.content;
 
+
+import newhorizon.expand.bullets.behavior.basic.*;
+import newhorizon.expand.bullets.behavior.laser.*;
+import newhorizon.expand.bullets.behavior.point.*;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.drawer.*;
+import newhorizon.expand.bullets.trail.*;
+import newhorizon.expand.bullets.type.*;
+import newhorizon.expand.bullets.behavior.basic.*;
+import newhorizon.expand.bullets.behavior.laser.*;
+import newhorizon.expand.bullets.behavior.point.*;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.content.bullets.VanillaTurretBullets;
+import newhorizon.content.units.AirUnitTypes;
+import newhorizon.content.units.AncientUnitTypes;
+import newhorizon.content.units.NavyUnitTypes;
+
+import arc.Events;
 import arc.func.Cons;
 import arc.func.Intc;
 import arc.graphics.Color;
 import arc.math.Mathf;
 import arc.math.Rand;
 import arc.struct.ObjectMap;
+import arc.struct.Queue;
 import arc.struct.Seq;
 import arc.util.Log;
 import arc.util.Structs;
+import arc.util.Time;
+import arc.util.io.Reads;
 import mindustry.Vars;
 import mindustry.content.*;
 import mindustry.ctype.Content;
 import mindustry.ctype.UnlockableContent;
+import mindustry.entities.Units;
 import mindustry.entities.abilities.ShieldArcAbility;
 import mindustry.entities.bullet.*;
 import mindustry.entities.effect.MultiEffect;
 import mindustry.entities.effect.ParticleEffect;
+import mindustry.entities.units.BuildPlan;
+import mindustry.game.EventType.BlockDestroyEvent;
 import mindustry.game.SpawnGroup;
+import mindustry.game.Teams;
 import mindustry.game.Waves;
+import mindustry.gen.BlockUnitUnit;
+import mindustry.gen.BlockUnitc;
+import mindustry.gen.Building;
+import mindustry.gen.Player;
 import mindustry.gen.Sounds;
+import mindustry.gen.Teamc;
+import mindustry.gen.Unit;
+import mindustry.logic.LAccess;
 import mindustry.type.Item;
 import mindustry.type.ItemStack;
 import mindustry.type.Liquid;
 import mindustry.type.UnitType;
 import mindustry.world.Block;
+import mindustry.world.Build;
+import mindustry.world.Tile;
+import mindustry.world.blocks.ConstructBlock;
 import mindustry.world.blocks.defense.turrets.*;
 import mindustry.world.blocks.logic.*;
 import mindustry.world.blocks.power.ThermalGenerator;
 import mindustry.world.blocks.production.*;
 import mindustry.world.blocks.storage.CoreBlock;
+import mindustry.world.consumers.ConsumeCoolant;
+import mindustry.world.consumers.ConsumeItemFilter;
 import mindustry.world.consumers.ConsumeLiquid;
+import mindustry.world.consumers.ConsumePower;
 import mindustry.world.meta.*;
 import newhorizon.NHSetting;
 import newhorizon.content.units.GroundUnitTypes;
 import newhorizon.expand.ability.passive.PassiveShield;
-import newhorizon.expand.bullets.AdaptedLightningBulletType;
 import newhorizon.expand.logic.cutscene.ExtendedCutsceneZoom;
 
 import java.lang.reflect.Field;
@@ -43,7 +80,6 @@ import java.util.Objects;
 
 import static mindustry.Vars.content;
 import static mindustry.content.UnitTypes.*;
-
 
 public class NHPostProcess {
     public static final Seq<SpawnGroup> modSpawnGroup = new Seq<>();
@@ -61,14 +97,14 @@ public class NHPostProcess {
                         max = 30;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.assaulter) {{
+                    new SpawnGroup(AirUnitTypes.assaulter) {{
                         begin = 4;
                         end = 13;
                         unitAmount = 1;
                         unitScaling = 1.25f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.sharp) {{
+                    new SpawnGroup(AirUnitTypes.sharp) {{
                         begin = 6;
                         end = 16;
                         unitScaling = 1f;
@@ -106,7 +142,7 @@ public class NHPostProcess {
                         shieldScaling = 20f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.aliotiat) {{
+                    new SpawnGroup(GroundUnitTypes.aliotiat) {{
                         begin = 35;
                         spacing = 3;
                         unitScaling = 1;
@@ -115,7 +151,7 @@ public class NHPostProcess {
                         shields = 100;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.aliotiat) {{
+                    new SpawnGroup(GroundUnitTypes.aliotiat) {{
                         begin = 40;
                         spacing = 3;
                         unitScaling = 1;
@@ -125,7 +161,7 @@ public class NHPostProcess {
                         effect = StatusEffects.overdrive;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.sharp) {{
+                    new SpawnGroup(AirUnitTypes.sharp) {{
                         begin = 16;
                         unitScaling = 1;
                         spacing = 2;
@@ -133,7 +169,7 @@ public class NHPostProcess {
                         max = 20;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.warper) {{
+                    new SpawnGroup(AirUnitTypes.warper) {{
                         begin = 40;
                         end = 80;
                         spacing = 5;
@@ -144,7 +180,7 @@ public class NHPostProcess {
                         effect = StatusEffects.overdrive;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.branch) {{
+                    new SpawnGroup(AirUnitTypes.branch) {{
                         begin = 35;
                         spacing = 3;
                         unitAmount = 4;
@@ -153,7 +189,7 @@ public class NHPostProcess {
                         end = 60;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.branch) {{
+                    new SpawnGroup(AirUnitTypes.branch) {{
                         begin = 8;
                         spacing = 3;
                         unitAmount = 4;
@@ -163,7 +199,7 @@ public class NHPostProcess {
                         max = 30;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.warper) {{
+                    new SpawnGroup(AirUnitTypes.warper) {{
                         begin = 30;
                         unitAmount = 2;
                         spacing = 2;
@@ -171,7 +207,7 @@ public class NHPostProcess {
                         shieldScaling = 20;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.tarlidor) {{
+                    new SpawnGroup(GroundUnitTypes.tarlidor) {{
                         begin = 35;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -188,7 +224,7 @@ public class NHPostProcess {
                         shieldScaling = 800f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.laugra) {{
+                    new SpawnGroup(AncientUnitTypes.laugra) {{
                         begin = 75;
                         unitAmount = 2;
                         unitScaling = 1;
@@ -197,7 +233,7 @@ public class NHPostProcess {
                         effect = StatusEffects.boss;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.macrophage) {{
+                    new SpawnGroup(AncientUnitTypes.macrophage) {{
                         begin = 75;
                         unitAmount = 2;
                         unitScaling = 0.5f;
@@ -207,7 +243,7 @@ public class NHPostProcess {
                         effect = NHStatusEffects.quantization;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.laugra) {{
+                    new SpawnGroup(AncientUnitTypes.laugra) {{
                         begin = 105;
                         unitAmount = 1;
                         unitScaling = 0.7f;
@@ -216,7 +252,7 @@ public class NHPostProcess {
                         effect = NHStatusEffects.overphased;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.sin) {{
+                    new SpawnGroup(GroundUnitTypes.sin) {{
                         begin = 110;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -224,7 +260,7 @@ public class NHPostProcess {
                         shieldScaling = 30f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.hurricane) {{
+                    new SpawnGroup(AirUnitTypes.hurricane) {{
                         begin = 105;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -232,7 +268,7 @@ public class NHPostProcess {
                         shieldScaling = 300f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.anvil) {{
+                    new SpawnGroup(AirUnitTypes.anvil) {{
                         begin = 70;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -241,7 +277,7 @@ public class NHPostProcess {
                         shields = 300;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.guardian) {{
+                    new SpawnGroup(AirUnitTypes.guardian) {{
                         begin = 75;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -250,7 +286,7 @@ public class NHPostProcess {
                         shields = 500;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.saviour) {{
+                    new SpawnGroup(AirUnitTypes.saviour) {{
                         begin = 70;
                         unitAmount = 1;
                         unitScaling = 3;
@@ -259,7 +295,7 @@ public class NHPostProcess {
                         shields = 3000;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.naxos) {{
+                    new SpawnGroup(AirUnitTypes.naxos) {{
                         begin = 75;
                         unitAmount = 2;
                         unitScaling = 3;
@@ -268,7 +304,7 @@ public class NHPostProcess {
                         shieldScaling = 30f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.sin) {{
+                    new SpawnGroup(GroundUnitTypes.sin) {{
                         begin = 100;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -278,7 +314,7 @@ public class NHPostProcess {
                         shieldScaling = 100f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.longinus) {{
+                    new SpawnGroup(AirUnitTypes.longinus) {{
                         begin = 90;
                         unitAmount = 2;
                         unitScaling = 3;
@@ -287,7 +323,7 @@ public class NHPostProcess {
                         shieldScaling = 20f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.collapser) {{
+                    new SpawnGroup(AirUnitTypes.collapser) {{
                         begin = 120;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -296,7 +332,7 @@ public class NHPostProcess {
                         shieldScaling = 3500f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.nucleoid) {{
+                    new SpawnGroup(AncientUnitTypes.nucleoid) {{
                         begin = 180;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -305,7 +341,7 @@ public class NHPostProcess {
                         shieldScaling = 2000f;
                     }},
 
-                    new SpawnGroup(NHUnitTypes.pester) {{
+                    new SpawnGroup(AncientUnitTypes.pester) {{
                         begin = 130;
                         unitAmount = 1;
                         unitScaling = 1;
@@ -339,9 +375,25 @@ public class NHPostProcess {
     public static void contentOverride() {
     }
 
+    private static boolean duoPowerTurretApplied;
+    private static boolean arcBuildTowerApplied;
+    private static UnitType arcBuildUnitType;
+
     public static void postProcessOverride() {
+        if (duoPowerTurretApplied) {
+            Blocks.duo.removeConsumers(c -> c instanceof ConsumeItemFilter);
+            Blocks.duo.reinitializeConsumers();
+            Blocks.duo.removeBar("ammo");
+            applyDuoEnergyAmmoStat();
+        }
         ExtendedCutsceneZoom.load();
         overrideStats();
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void applyDuoEnergyAmmoStat() {
+        ItemTurret duo = (ItemTurret) Blocks.duo;
+        duo.ammoTypes = (ObjectMap) ObjectMap.of(duo, VanillaTurretBullets.duo_energy);
     }
 
     public static void setModContentEnv() {
@@ -381,13 +433,13 @@ public class NHPostProcess {
 
     public static Seq<SpawnGroup> generate(float difficulty, Rand rand, boolean attack, boolean airOnly, boolean naval) {
         UnitType[][] species = {
-                {GroundUnitTypes.origin, GroundUnitTypes.thynomo, NHUnitTypes.aliotiat, NHUnitTypes.tarlidor, GroundUnitTypes.annihilation, NHUnitTypes.sin},
-                {NHUnitTypes.sharp, NHUnitTypes.branch, NHUnitTypes.warper, NHUnitTypes.naxos, NHUnitTypes.hurricane},
-                {flare, NHUnitTypes.assaulter, NHUnitTypes.restrictionEnzyme,NHUnitTypes.histone ,NHUnitTypes.destruction, NHUnitTypes.longinus},
-                {NHUnitTypes.sharp, NHUnitTypes.assaulter, NHUnitTypes.branch, NHUnitTypes.longinus, NHUnitTypes.guardian},
-                {risso, minke, NHUnitTypes.ghost, NHUnitTypes.zarkov, NHUnitTypes.declining},
+                {GroundUnitTypes.origin, GroundUnitTypes.thynomo, GroundUnitTypes.aliotiat, GroundUnitTypes.tarlidor, GroundUnitTypes.annihilation, GroundUnitTypes.sin},
+                {AirUnitTypes.sharp, AirUnitTypes.branch, AirUnitTypes.warper, AirUnitTypes.naxos, AirUnitTypes.hurricane},
+                {flare, AirUnitTypes.assaulter, AncientUnitTypes.restrictionEnzyme,AncientUnitTypes.histone ,AirUnitTypes.destruction, AirUnitTypes.longinus},
+                {AirUnitTypes.sharp, AirUnitTypes.assaulter, AirUnitTypes.branch, AirUnitTypes.longinus, AirUnitTypes.guardian},
+                {risso, minke, NavyUnitTypes.ghost, NavyUnitTypes.zarkov, NavyUnitTypes.declining},
                 {risso, oxynoe, cyerce, aegires, navanax}, //retusa intentionally left out as it cannot damage the core properly
-                {NHUnitTypes.branch, zenith, rand.chance(0.5) ? NHUnitTypes.naxos : NHUnitTypes.macrophage, rand.chance(0.5) ? NHUnitTypes.longinus : NHUnitTypes.laugra, rand.chance(0.5) ? NHUnitTypes.anvil : NHUnitTypes.hurricane}
+                {AirUnitTypes.branch, zenith, rand.chance(0.5) ? AirUnitTypes.naxos : AncientUnitTypes.macrophage, rand.chance(0.5) ? AirUnitTypes.longinus : AncientUnitTypes.laugra, rand.chance(0.5) ? AirUnitTypes.anvil : AirUnitTypes.hurricane}
         };
 
         if (airOnly) {
@@ -556,7 +608,7 @@ public class NHPostProcess {
         out.add(NHPostProcess.modSpawnGroup);
 
         if (difficulty > 0.9) {
-            out.add(new SpawnGroup(NHUnitTypes.pester) {{
+            out.add(new SpawnGroup(AncientUnitTypes.pester) {{
                 effect = NHStatusEffects.overphased;
                 begin = 148;
                 spacing = 1;
@@ -565,7 +617,7 @@ public class NHPostProcess {
         }
 
         out.each(s -> {
-            if (s.type == NHUnitTypes.longinus || s.type == NHUnitTypes.naxos) {
+            if (s.type == AirUnitTypes.longinus || s.type == AirUnitTypes.naxos) {
                 s.unitScaling *= 1.75f;
                 s.unitAmount = (int) Math.max(1, s.unitAmount / 1.5f);
             }
@@ -579,10 +631,19 @@ public class NHPostProcess {
             //uhh so eg compatibility, better way come later
             if (block.minfo != null && block.minfo.mod != null && Objects.equals(block.minfo.mod.name, "exogenesis"))
                 continue;
-            if (block instanceof ItemTurret itemTurret) processAmmoStat(block, itemTurret.ammoTypes);
+            if (block == Blocks.duo && duoPowerTurretApplied) {
+                processAmmoStat(block, ObjectMap.of(block, VanillaTurretBullets.duo_energy));
+                block.stats.remove(Stat.ammoCapacity);
+            } else if (block instanceof ItemTurret itemTurret) {
+                processAmmoStat(block, itemTurret.ammoTypes);
+            }
             if (block instanceof LiquidTurret liquidTurret) processAmmoStat(block, liquidTurret.ammoTypes);
             if (block instanceof PowerTurret powerTurret)
                 processAmmoStat(block, ObjectMap.of(powerTurret, powerTurret.shootType));
+            if (block == Blocks.arc && arcBuildTowerApplied) {
+                block.stats.remove(Stat.ammo);
+                block.stats.addPercent(Stat.buildSpeed, arcBuildUnitType.buildSpeed);
+            }
             if (block instanceof ContinuousTurret continuousTurret)
                 processAmmoStat(block, ObjectMap.of(continuousTurret, continuousTurret.shootType));
             if (block instanceof ContinuousLiquidTurret continuousLiquidTurret)
@@ -814,7 +875,7 @@ public class NHPostProcess {
     private static void overrideTurret() {
         adjustContent(Blocks.duo, content -> {
             ItemTurret turret = (ItemTurret) content;
-            turret.ammoTypes.put(NHItems.zeta, new BasicBulletType() {{
+            turret.ammoTypes.put(NHItems.zeta, new NHBasicBulletType() {{
                 damage = 40;
                 rangeChange = 40;
                 lightningDamage = 8;
@@ -873,7 +934,7 @@ public class NHPostProcess {
         });
         adjustContent(Blocks.salvo, content -> {
             ItemTurret turret = (ItemTurret) content;
-            turret.ammoTypes.put(NHItems.zeta, new BasicBulletType() {{
+            turret.ammoTypes.put(NHItems.zeta, new NHBasicBulletType() {{
                 lightningColor = trailColor = hitColor = lightColor = backColor = NHItems.zeta.color;
                 frontColor = Color.white;
                 speed = 7f;
@@ -947,7 +1008,8 @@ public class NHPostProcess {
 
                 fragRandomSpread = 90;
                 fragBullets = 2;
-                fragBullet = new AdaptedLightningBulletType() {{
+                fragBullet = new NHPointBulletType() {{
+                    behavior(new LightningBehavior());
                     damage = 40;
                     lightningColor = trailColor = hitColor = lightColor = NHItems.zeta.color;
                     lightningLength = 10;
@@ -960,7 +1022,9 @@ public class NHPostProcess {
         });
         adjustContent(Blocks.ripple, content -> {
             ItemTurret turret = (ItemTurret) content;
-            turret.ammoTypes.put(NHItems.zeta, new ArtilleryBulletType() {{
+            turret.ammoTypes.put(NHItems.zeta, new NHBasicBulletType(1f, 1f, "shell") {{
+                behavior(new ArtilleryBehavior());
+
                 damage = 50;
                 rangeChange = 60;
                 lightningDamage = 12;
@@ -982,7 +1046,7 @@ public class NHPostProcess {
         });
         adjustContent(Blocks.cyclone, content -> {
             ItemTurret turret = (ItemTurret) content;
-            turret.ammoTypes.put(NHItems.zeta, new BasicBulletType() {{
+            turret.ammoTypes.put(NHItems.zeta, new NHBasicBulletType() {{
                 damage = 8;
                 ammoMultiplier = 2f;
                 speed = 6f;
@@ -1005,7 +1069,7 @@ public class NHPostProcess {
         });
         adjustContent(Blocks.spectre, content -> {
             ItemTurret turret = (ItemTurret) content;
-            turret.ammoTypes.put(NHItems.zeta, new BasicBulletType() {{
+            turret.ammoTypes.put(NHItems.zeta, new NHBasicBulletType() {{
                 lightningColor = trailColor = hitColor = lightColor = backColor = NHItems.zeta.color;
                 frontColor = Color.white;
                 speed = 10;
@@ -1019,7 +1083,7 @@ public class NHPostProcess {
                 reloadMultiplier = 1.2f;
                 splashDamage = 35;
                 shootEffect = Fx.shootBig;
-                hitEffect = NHFx.hitSpark;
+                hitEffect = FxPresets.hitSpark;
                 ammoMultiplier = 2;
                 lightningDamage = 35;
                 lightning = 1;
@@ -1039,7 +1103,7 @@ public class NHPostProcess {
         });
         adjustContent(Blocks.breach, content -> {
             ItemTurret turret = (ItemTurret) content;
-            turret.ammoTypes.put(NHItems.zeta, new BasicBulletType() {{
+            turret.ammoTypes.put(NHItems.zeta, new NHBasicBulletType() {{
                 width = 13f;
                 height = 19f;
                 hitSize = 7f;
@@ -1068,7 +1132,9 @@ public class NHPostProcess {
         });
         adjustContent(Blocks.titan, content -> {
             ItemTurret turret = (ItemTurret) content;
-            turret.ammoTypes.put(NHItems.zeta, new ArtilleryBulletType(2.5f, 500, "shell") {{
+            turret.ammoTypes.put(NHItems.zeta, new NHBasicBulletType(2.5f, 500, "shell") {{
+                behavior(new ArtilleryBehavior());
+
                 hitEffect = new MultiEffect(Fx.titanExplosionLarge, Fx.titanSmokeLarge, Fx.smokeAoeCloud);
                 despawnEffect = Fx.none;
                 knockback = 2f;
@@ -1133,7 +1199,7 @@ public class NHPostProcess {
         });
         adjustContent(Blocks.disperse, content -> {
             ItemTurret turret = (ItemTurret) content;
-            turret.ammoTypes.put(NHItems.zeta, new BasicBulletType() {{
+            turret.ammoTypes.put(NHItems.zeta, new NHBasicBulletType() {{
                 reloadMultiplier = 0.59f;
                 damage = 100;
                 rangeChange = 8f * 3f;
@@ -1178,6 +1244,264 @@ public class NHPostProcess {
                 }};
             }});
         });
+    }
+
+    private static void experimentalVanillaOverrides() {
+        overrideDuoPowerTurret();
+        overrideArcBuildTower();
+    }
+
+    private static void overrideArcBuildTower() {
+        PowerTurret arc = (PowerTurret) Blocks.arc;
+
+        arcBuildUnitType = new UnitType("arc-build-unit") {{
+            hidden = true;
+            internal = true;
+            speed = 0f;
+            hitSize = 0f;
+            health = 1f;
+            itemCapacity = 0;
+            rotateSpeed = arc.rotateSpeed;
+            buildBeamOffset = 5f;
+            buildRange = arc.range;
+            buildSpeed = 1.5f;
+            constructor = BlockUnitUnit::create;
+        }};
+
+        ConsumeCoolant coolant = arc.findConsumer(consumer -> consumer instanceof ConsumeCoolant);
+        if (coolant != null) coolant.optional(true, true);
+        arc.consumePower(3f);
+        arc.buildType = () -> new ArcBuildTowerBuild(arc);
+
+        Events.on(BlockDestroyEvent.class, NHPostProcess::onBlockDestroyedForArc);
+
+        arcBuildTowerApplied = true;
+    }
+
+    private static void onBlockDestroyedForArc(BlockDestroyEvent event) {
+        if (!arcBuildTowerApplied || Vars.net.client() || !Vars.state.isPlaying()) return;
+
+        Tile tile = event.tile;
+        if (tile == null) return;
+
+        Building destroyed = tile.build;
+        if (destroyed == null || destroyed.block == null) return;
+        if (destroyed.block.rebuildable == false || destroyed.block instanceof ConstructBlock) return;
+        if (!destroyed.team.data().hasCore()) return;
+
+        float range = ((PowerTurret) Blocks.arc).range;
+        boolean[] covered = {false};
+
+        Units.nearbyBuildings(tile.worldx(), tile.worldy(), range, other -> {
+            if (covered[0] || other == destroyed || other.team != destroyed.team) return;
+            if (other.block == Blocks.arc && other instanceof ArcBuildTowerBuild) covered[0] = true;
+        });
+
+        if (!covered[0]) return;
+
+        Queue<Teams.BlockPlan> plans = destroyed.team.data().plans;
+        for (int i = 0; i < plans.size; i++) {
+            Teams.BlockPlan plan = plans.get(i);
+            if (plan.x == tile.x && plan.y == tile.y) return;
+        }
+
+        plans.add(new Teams.BlockPlan(tile.x, tile.y, (short) destroyed.rotation, destroyed.block, destroyed.config()));
+    }
+
+    private static class ArcBuildTowerBuild extends PowerTurret.PowerTurretBuild {
+        public Unit following;
+        public Teams.BlockPlan lastPlan;
+        public float warmup;
+        public float searchTimer;
+        public float breakCheckTimer;
+
+        ArcBuildTowerBuild(PowerTurret block) {
+            block.super();
+            unit = (BlockUnitc) arcBuildUnitType.create(team);
+            unit.rotation(90f);
+        }
+
+        @Override
+        public boolean canControl() {
+            return true;
+        }
+
+        @Override
+        public void updateTile() {
+            unit.tile(this);
+            unit.team(team);
+            rotation = unit.rotation();
+
+            if (unit.activelyBuilding()) {
+                unit.lookAt(angleTo(unit.buildPlan()));
+            }
+
+            if (checkSuppression()) {
+                potentialEfficiency = efficiency = 0f;
+            }
+
+            float buildMul = potentialEfficiency * timeScale * (optionalEfficiency > 0f ? 1f + 0.5f * Mathf.clamp(optionalEfficiency) : 1f);
+            unit.buildSpeedMultiplier(buildMul);
+            unit.speedMultiplier(buildMul);
+
+            warmup = Mathf.lerpDelta(warmup, unit.activelyBuilding() ? efficiency : 0f, 0.1f);
+
+            if (isControlled()) {
+                following = null;
+                lastPlan = null;
+            } else {
+                unit.updateBuilding(true);
+
+                if (following != null) {
+                    if (!following.isValid() || !following.activelyBuilding()) {
+                        following = null;
+                        unit.plans().clear();
+                    } else {
+                        unit.plans().clear();
+                        unit.plans().addFirst(following.buildPlan());
+                        lastPlan = null;
+                    }
+                } else if (unit.buildPlan() != null) {
+                    BuildPlan plan = unit.buildPlan();
+
+                    if (!plan.breaking) {
+                        breakCheckTimer += Time.delta;
+                        if (breakCheckTimer >= 30f) {
+                            breakCheckTimer = 0f;
+
+                            for (Player player : team.data().players) {
+                                if (player.isBuilder() && player.unit().activelyBuilding() && player.unit().buildPlan().samePos(plan) && player.unit().buildPlan().breaking) {
+                                    unit.plans().removeFirst();
+                                    team.data().plans.remove(blockPlan -> blockPlan.x == plan.x && blockPlan.y == plan.y);
+                                    return;
+                                }
+                            }
+                        }
+                    }
+
+                    boolean valid = (lastPlan == null || !lastPlan.removed) &&
+                            ((plan.tile() != null && plan.tile().build instanceof ConstructBlock.ConstructBuild construct && construct.current == plan.block)
+                                    || (plan.breaking ? Build.validBreak(unit.team(), plan.x, plan.y) : Build.validPlace(plan.block, unit.team(), plan.x, plan.y, plan.rotation)));
+
+                    if (!valid) {
+                        unit.plans().removeFirst();
+                        lastPlan = null;
+                    }
+                } else {
+                    searchTimer += Time.delta;
+                    if (searchTimer >= 15f) {
+                        searchTimer = 0f;
+
+                        Queue<Teams.BlockPlan> plans = team.data().plans;
+
+                        for (int i = 0; i < plans.size; i++) {
+                            Teams.BlockPlan plan = plans.get(i);
+
+                            if (within(plan.x * 8f, plan.y * 8f, arcBuildUnitType.buildRange)) {
+                                Block target = plan.block;
+
+                                if (Build.validPlace(target, unit.team(), plan.x, plan.y, plan.rotation) &&
+                                        (Vars.state.rules.infiniteResources || team.rules().infiniteResources || team.items().has(target.requirements, Vars.state.rules.buildCostMultiplier))) {
+                                    unit.addBuild(new BuildPlan(plan.x, plan.y, plan.rotation, plan.block, plan.config));
+                                    plans.removeIndex(i);
+                                    plans.addLast(plan);
+                                    lastPlan = plan;
+                                    break;
+                                        }
+                            }
+                        }
+
+                        if (unit.buildPlan() == null) {
+                            following = null;
+                            Units.nearby(team, x, y, arcBuildUnitType.buildRange, u -> {
+                                if (following != null) return;
+                                if (u.canBuild() && u.activelyBuilding()) {
+                                    BuildPlan plan = u.buildPlan();
+                                    Building build = Vars.world.build(plan.x, plan.y);
+                                    if (build instanceof ConstructBlock.ConstructBuild && within(build, arcBuildUnitType.buildRange)) {
+                                        following = u;
+                                    }
+                                }
+                            });
+                        }
+                    }
+                }
+            }
+
+            unit.plans().remove(p -> p.build() == this);
+            unit.updateBuildLogic();
+        }
+
+        @Override
+        public boolean shouldConsume() {
+            return unit.plans().size > 0 && !isHealSuppressed();
+        }
+
+        @Override
+        public void draw() {
+            super.draw();
+            if (efficiency > 0f) {
+                unit.drawBuilding();
+            }
+        }
+
+        @Override
+        public void read(Reads reads, byte revision) {
+            super.read(reads, revision);
+            unit.rotation(rotation);
+        }
+
+        @Override
+        public double sense(LAccess sensor) {
+            if (sensor == LAccess.buildX || sensor == LAccess.buildY) return unit.sense(sensor);
+            return super.sense(sensor);
+        }
+
+        @Override
+        public Object senseObject(LAccess sensor) {
+            if (sensor == LAccess.building || sensor == LAccess.breaking) return unit.senseObject(sensor);
+            return super.senseObject(sensor);
+        }
+    }
+
+    private static void overrideDuoPowerTurret() {
+        ItemTurret duo = (ItemTurret) Blocks.duo;
+
+        duo.consumePower(60f / 60f);
+
+        duo.buildType = () -> duo.new ItemTurretBuild() {
+            @Override
+            public boolean hasAmmo() {
+                return true;
+            }
+
+            @Override
+            public BulletType peekAmmo() {
+                return VanillaTurretBullets.duo_energy;
+            }
+
+            @Override
+            public BulletType useAmmo() {
+                return VanillaTurretBullets.duo_energy;
+            }
+
+            @Override
+            public float getAmmoFraction() {
+                return power == null ? 0f : power.status;
+            }
+
+            @Override
+            public boolean acceptItem(Building source, Item item) {
+                return false;
+            }
+
+            @Override
+            public int acceptStack(Item item, int amount, Teamc source) {
+                return 0;
+            }
+        };
+
+        duoPowerTurretApplied = true;
     }
 
     private static void overrideFactories() {
@@ -1324,7 +1648,6 @@ public class NHPostProcess {
             core.armor = 15;
         });
 
-
         adjustContent(Blocks.coreBastion, content -> {
             CoreBlock core = (CoreBlock) content;
             core.health *= 2;
@@ -1343,7 +1666,6 @@ public class NHPostProcess {
             core.incinerateNonBuildable = false;
             core.requiresCoreZone = false;
         });
-
 
         adjustContent(UnitTypes.alpha, content -> {
             UnitType unitType = (UnitType) content;

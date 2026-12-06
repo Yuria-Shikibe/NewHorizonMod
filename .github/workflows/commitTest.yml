@@ -2,6 +2,9 @@ name: Build Mod
 
 on: [push, pull_request]
 
+env:
+  GRADLE_USER_HOME: 'E:\project\gradle'
+
 jobs:
   buildJar:
     runs-on: ubuntu-latest

@@ -1,5 +1,36 @@
 package newhorizon.expand.block.distribution.delivery;
 
+import arc.Core;
+import arc.graphics.Blending;
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Interp;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import mindustry.Vars;
+import mindustry.content.Fx;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.gen.Fire;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
+import newhorizon.content.FxBuilder;
 import arc.audio.Sound;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -30,7 +61,7 @@ import mindustry.world.Block;
 import mindustry.world.meta.Env;
 import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHStats;
 
 import static mindustry.Vars.headless;
@@ -50,7 +81,7 @@ public class CargoDeliveryPlatform extends Block {
     public float bulletSpeed = 5.5f;
     public float launchAccelTime = 30f;
     public float shake = 2f;
-    public Effect launchEffect = NHFx.launch;
+    public Effect launchEffect = (FxBuilder.cargoTransfer(false));
     public Sound shootSound = Sounds.massdriver;
     public float shootSoundVolume = 0.5f;
     public CargoDeliveryBolt bullet = new CargoDeliveryBolt();
@@ -128,7 +159,7 @@ public class CargoDeliveryPlatform extends Block {
             }
 
             if (reloadCounter > 0f) {
-                reloadCounter = Mathf.clamp(reloadCounter - edelta() * efficiency / reload);
+                reloadCounter = Mathf.clamp(reloadCounter - edelta() / reload);
             }
 
             if (efficiency <= 0f) return;
@@ -361,15 +392,18 @@ public class CargoDeliveryPlatform extends Block {
                 updateContentTrails(liquid, amount, liquidPerDelivery);
             }
 
-            for (UnlockableContent content : orbitTrails.keys().toSeq()) {
-                if (activeOrbitContents.contains(content)) continue;
+            ObjectMap.Entries<UnlockableContent, Seq<OrbitTrail>> entries = orbitTrails.entries();
+            while (entries.hasNext()) {
+                ObjectMap.Entry<UnlockableContent, Seq<OrbitTrail>> entry = entries.next();
+                if (activeOrbitContents.contains(entry.key)) continue;
 
-                Seq<OrbitTrail> trails = orbitTrails.remove(content);
+                Seq<OrbitTrail> trails = entry.value;
                 if (trails != null) {
                     for (OrbitTrail trail : trails) {
                         trail.trail.clear();
                     }
                 }
+                entries.remove();
             }
         }
 
@@ -379,7 +413,11 @@ public class CargoDeliveryPlatform extends Block {
 
             activeOrbitContents.add(content);
 
-            Seq<OrbitTrail> trails = orbitTrails.get(content, () -> new Seq<>());
+            Seq<OrbitTrail> trails = orbitTrails.get(content);
+            if (trails == null) {
+                trails = new Seq<>();
+                orbitTrails.put(content, trails);
+            }
             while (trails.size < count) {
                 int index = trails.size;
                 trails.add(new OrbitTrail(content, index, particleSizeFactor(amount, index, perDelivery)));

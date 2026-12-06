@@ -17,7 +17,7 @@ import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.type.Liquid;
 import mindustry.world.blocks.defense.turrets.TractorBeamTurret;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.util.graphic.DrawFunc;
 
 import static mindustry.Vars.*;
@@ -40,7 +40,7 @@ public class Webber extends TractorBeamTurret {
     public float moveTime = 60f;
 
     public float effectChance = 0.13f;
-    public Effect affectedEffect = NHFx.hitSpark;
+    public Effect affectedEffect = FxPresets.hitSpark;
     public FloatFloatf cal = d -> 1;
 
     public Webber(String name) {
@@ -66,7 +66,7 @@ public class Webber extends TractorBeamTurret {
 
                 Liquid liquid = liquids.current();
 
-                float used = Math.min(Math.min(liquids.get(liquid), maxUsed * Time.delta), Math.max(0, (1f / coolantMultiplier) / liquid.heatCapacity));
+                float used = Math.min(Math.min(liquids.get(liquid), maxUsed * delta()), Math.max(0, (1f / coolantMultiplier) / liquid.heatCapacity));
 
                 liquids.remove(liquid, used);
 

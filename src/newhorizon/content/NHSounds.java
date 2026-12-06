@@ -2,7 +2,9 @@ package newhorizon.content;
 
 import arc.Core;
 import arc.assets.AssetDescriptor;
+import arc.assets.loaders.MusicLoader;
 import arc.assets.loaders.SoundLoader;
+import arc.audio.Music;
 import arc.audio.Sound;
 import arc.struct.ObjectMap;
 import arc.util.Log;
@@ -33,13 +35,19 @@ public class NHSounds {
             shootRailgun1, shootRailgun2, shootRailgun3,
             shootScatter1, shootScatter2, shootScatter3,
             shootThermo1, shootThermo2, shootThermo3, shootThermo4,
-            uiAlert1, uiAlarm1, uiSignal, unitJumpIn;
+            uiAlert1, uiAlarm1, uiSignal, unitJumpIn,
+            teleportIn, teleportOut;
+
+    //public static Music
+    //        teleportIn, teleportOut;
 
     public static void load() {
         try {
             for (Field field : NHSounds.class.getFields()) {
                 if (field.getType().equals(Sound.class)) {
                     field.set(null, loadSound(field.getName()));
+                } else if (field.getType().equals(Music.class)) {
+                    field.set(null, loadMusic(field.getName()));
                 }
             }
         } catch (IllegalAccessException e) {
@@ -57,6 +65,18 @@ public class NHSounds {
         AssetDescriptor<?> desc = Core.assets.load(filePath, Sound.class, new SoundLoader.SoundParameter(sound));
         desc.errored = Throwable::printStackTrace;
         return sound;
+    }
+
+    private static Music loadMusic(String musicName) {
+        Music music = new Music();
+        if (Vars.headless) return music;
+
+        String path = "sounds/" + musicName;
+        String filePath = Vars.tree.get(path + ".ogg").exists() ? path + ".ogg" : path + ".mp3";
+
+        AssetDescriptor<?> desc = Core.assets.load(filePath, Music.class, new MusicLoader.MusicParameter(music));
+        desc.errored = Throwable::printStackTrace;
+        return music;
     }
 }
 

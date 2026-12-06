@@ -1,5 +1,44 @@
 package newhorizon.expand.block.defence;
 
+import arc.graphics.Blending;
+import arc.graphics.Color;
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Interp;
+import arc.math.Rand;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import arc.util.Time;
+import arc.util.Tmp;
+import arc.util.pooling.Pools;
+import mindustry.Vars;
+import mindustry.content.Fx;
+import mindustry.entities.Effect;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Drawf;
+import mindustry.graphics.Pal;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import arc.Core;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
@@ -16,13 +55,21 @@ import mindustry.world.Tile;
 import mindustry.world.blocks.TileBitmask;
 import mindustry.world.blocks.defense.Wall;
 import mindustry.world.meta.StatUnit;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHStats;
 import newhorizon.util.graphic.SpriteUtil;
 
 import static mindustry.Vars.*;
 
 public class AdaptWall extends Wall {
+    private static final Effect damageShare_adaptWall = new Effect(45f, e -> {
+        if (!(e.data instanceof Number)) return;
+        Draw.color(e.color);
+        Draw.alpha(((Number) e.data()).floatValue() * e.fout());
+        Fill.square(e.x, e.y, e.rotation);
+    });
+
+
     public static final Point2[] checkPos = {
             new Point2(0, 1),
             new Point2(1, 0),
@@ -39,8 +86,6 @@ public class AdaptWall extends Wall {
             new Point2(0, -2),
             new Point2(-2, 0),
     };
-    private final Seq<Building> toDamage = new Seq<>();
-    private final Queue<Building> queue = new Queue<>();
     public TextureRegion[] atlasRegion;
     public float damageReduction = 0.1f;
     public float maxShareStep = 2;
@@ -76,6 +121,8 @@ public class AdaptWall extends Wall {
     }
 
     public class AdaptWallBuild extends Building {
+        private final Seq<Building> toDamage = new Seq<>();
+        private final Queue<Building> queue = new Queue<>();
         public Seq<AdaptWallBuild> connectedWalls = new Seq<>();
         public int drawIndex = 0;
         public int drawInnerIndex = 0;
@@ -186,7 +233,7 @@ public class AdaptWall extends Wall {
             findLinkWalls();
             float shareDamage = (amount / toDamage.size) * (1 - damageReduction);
             for (Building b : toDamage) {
-                damageShared(b, shareDamage);
+                if (b != this) damageShared(b, shareDamage);
             }
             return shareDamage;
         }
@@ -198,7 +245,7 @@ public class AdaptWall extends Wall {
                 if (!net.client()) building.health -= damage;
                 building.healthChanged();
                 if (building.health <= 0) Call.buildDestroyed(building);
-                NHFx.shareDamage.at(building.x, building.y, building.block.size * tilesize / 2f,
+                damageShare_adaptWall.at(building.x, building.y, building.block.size * tilesize / 2f,
                         team.color, Mathf.clamp(damage / (block.health * 0.1f)));
             }
         }

@@ -1,5 +1,34 @@
 package newhorizon.util.game;
 
+import arc.Core;
+import arc.graphics.Blending;
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Interp;
+import arc.scene.ui.layout.Scl;
+import arc.util.Time;
+import arc.util.pooling.Pools;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Drawf;
+import mindustry.graphics.Pal;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import arc.func.Cons;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -29,8 +58,8 @@ import mindustry.gen.Entityc;
 import mindustry.gen.Healthc;
 import mindustry.graphics.Layer;
 import newhorizon.NHSetting;
-import newhorizon.content.NHFx;
-import newhorizon.expand.bullets.EffectBulletType;
+import newhorizon.content.FxPresets;
+import newhorizon.expand.bullets.type.EffectBulletType;
 import newhorizon.util.struct.Vec2Seq;
 
 /**
@@ -50,6 +79,34 @@ import newhorizon.util.struct.Vec2Seq;
  * @see Cons
  */
 public class PosLightning {
+    private static final Effect lightningBolt_posLightning = new Effect(Fx.chainLightning.lifetime, 1200.0f, e -> {
+        if (!(e.data instanceof Vec2Seq lines)) return;
+
+        Draw.color(e.color, Color.white, e.fout() * 0.6f);
+
+        Lines.stroke(e.rotation * e.fout());
+
+        Fill.circle(lines.firstTmp().x, lines.firstTmp().y, Lines.getStroke() / 2f);
+
+        for (int i = 0; i < lines.size() - 1; i++) {
+            Vec2 cur = lines.setVec2(i, Tmp.v1);
+            Vec2 next = lines.setVec2(i + 1, Tmp.v2);
+
+            Lines.line(cur.x, cur.y, next.x, next.y, false);
+            Fill.circle(next.x, next.y, Lines.getStroke() / 2f);
+        }
+    }).layer(Layer.effect - 0.001f);
+    private static final Effect lightningSpark_posLightning = new Effect(Fx.chainLightning.lifetime, e -> {
+        color(Color.white, e.color, e.fin() + 0.25f);
+
+        stroke(0.65f + e.fout());
+
+        randLenVectors(e.id, 3, e.fin() * e.rotation + 6f, (x, y) -> lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), e.fout() * 4 + 2f));
+
+        Fill.circle(e.x, e.y, 2.5f * e.fout());
+    });
+
+
     public static final BulletType hitter = new EffectBulletType(5f) {{
         absorbable = true;
         collides = collidesAir = collidesGround = collidesTiles = true;
@@ -79,27 +136,11 @@ public class PosLightning {
      * Lighting Effect Length Between Nodes.
      */
     public static final float ROT_DST = Vars.tilesize * 0.6f;
-    public static final Effect posLightning = (new Effect(lifetime, 1200.0f, e -> {
-        if (!(e.data instanceof Vec2Seq)) return;
-        Vec2Seq lines = e.data();
 
-        Draw.color(e.color, Color.white, e.fout() * 0.6f);
-
-        Lines.stroke(e.rotation * e.fout());
-
-        Fill.circle(lines.firstTmp().x, lines.firstTmp().y, Lines.getStroke() / 2f);
-
-        for (int i = 0; i < lines.size() - 1; i++) {
-            Vec2 cur = lines.setVec2(i, Tmp.v1);
-            Vec2 next = lines.setVec2(i + 1, Tmp.v2);
-
-            Lines.line(cur.x, cur.y, next.x, next.y, false);
-            Fill.circle(next.x, next.y, Lines.getStroke() / 2f);
-        }
-    })).layer(Layer.effect - 0.001f);
     private static final Rect rect = new Rect();
     private static final Rand rand = new Rand();
     private static final FloatSeq floatSeq = new FloatSeq();
+    private static final Seq<Healthc> rangeEntities = new Seq<>();
     private static final Vec2 tmp1 = new Vec2(), tmp2 = new Vec2(), tmp3 = new Vec2();
     /**
      * Used for range spawn, make the lightning more random and has smoother spacing.
@@ -135,10 +176,12 @@ public class PosLightning {
     }
 
     public static void createRange(Bullet owner, boolean hitAir, boolean hitGround, Position from, Team team, float range, int maxHit, Color color, boolean createSubLightning, float damage, int subLightningLength, float width, int lightningNum, Cons<Position> hitPointMovement) {
-        Seq<Healthc> entities = new Seq<>();
+        Seq<Healthc> entities = rangeEntities;
+        entities.clear();
         whetherAdd(entities, team, rect.setSize(range * 2f).setCenter(from.getX(), from.getY()), maxHit, hitGround, hitAir);
         for (Healthc p : entities)
             create(owner, team, from, p, color, createSubLightning, damage, subLightningLength, width, lightningNum, hitPointMovement);
+        entities.clear();
     }
 
 
@@ -258,10 +301,10 @@ public class PosLightning {
     public static void createBoltEffect(Color color, float width, Vec2Seq vets) {
         if (NHSetting.enableDetails()) {
             vets.each(((x, y) -> {
-                if (Mathf.chance(0.0855)) NHFx.lightningSpark.at(x, y, rand.random(2f + width, 4f + width), color);
+                if (Mathf.chance(0.0855)) lightningSpark_posLightning.at(x, y, rand.random(2f + width, 4f + width), color);
             }));
         }
-        posLightning.at((vets.firstTmp().x + vets.peekTmp().x) / 2f, (vets.firstTmp().y + vets.peekTmp().y) / 2f, width, color, vets);
+        lightningBolt_posLightning.at((vets.firstTmp().x + vets.peekTmp().x) / 2f, (vets.firstTmp().y + vets.peekTmp().y) / 2f, width, color, vets);
     }
 
     private static Vec2Seq computeVectors(FloatSeq randomVec, Position from, Position to) {

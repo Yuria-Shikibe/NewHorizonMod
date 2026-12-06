@@ -1,5 +1,16 @@
 package newhorizon.content.units;
 
+import newhorizon.expand.bullets.behavior.basic.*;
+import newhorizon.expand.bullets.behavior.laser.*;
+import newhorizon.expand.bullets.behavior.point.*;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.drawer.*;
+import newhorizon.expand.bullets.trail.*;
+import newhorizon.expand.bullets.type.*;
+import newhorizon.expand.bullets.behavior.basic.*;
+import newhorizon.expand.bullets.behavior.laser.*;
+import newhorizon.expand.bullets.behavior.point.*;
+import newhorizon.expand.bullets.behavior.common.*;
 import arc.graphics.Color;
 import arc.struct.ObjectSet;
 import mindustry.ai.types.BuilderAI;
@@ -18,11 +29,14 @@ import mindustry.type.UnitType;
 import mindustry.type.Weapon;
 import newhorizon.NewHorizon;
 import newhorizon.content.NHColor;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
+import newhorizon.content.bullets.WeaponBullets;
 import newhorizon.content.NHSounds;
 import newhorizon.content.NHStatusEffects;
-import newhorizon.expand.bullets.DecelerateFlakBulletType;
-import newhorizon.expand.bullets.TracerBulletType;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.behavior.common.MultiTrailBehavior;
+import newhorizon.expand.bullets.trail.TracerTrailType;
 import newhorizon.expand.units.BoostAbility;
 import newhorizon.expand.units.unitType.NHUnitType;
 import newhorizon.util.graphic.OptionalMultiEffect;
@@ -32,7 +46,6 @@ import static mindustry.Vars.tilePayload;
 public class CoreUnitTypes {
 
     public static UnitType scalar, vector, martix, tensor;
-
 
     static {
         EntityMapping.nameMap.put(NewHorizon.name("scalar"), EntityMapping.map(5));
@@ -90,14 +103,16 @@ public class CoreUnitTypes {
                 alternate = true;
 
                 heatColor = NHColor.lightSky;
+                ejectEffect = Fx.none;
                 shootSound = NHSounds.shootPulse5;
 
-                shoot = new ShootSpread() {{
-                    shots = 4;
-                    spread = 16f;
-                }};
+                shoot =
+                        new ShootSpread() {{
+                            shots = 4;
+                            spread = 16f;
+                        }};
 
-                bullet = new BasicBulletType(4.5f, 25f) {{
+                bullet = new NHBasicBulletType(4.5f, 25f) {{
                     lifetime = 28f;
                     inaccuracy = 4f;
 
@@ -127,17 +142,15 @@ public class CoreUnitTypes {
 
                     status = StatusEffects.shocked;
 
-                    ejectEffect = Fx.none;
-                    trailEffect = NHFx.trailToGray;
-                    despawnEffect = NHFx.square(backColor, 18f, 2, 12f, 2);
-                    hitEffect = NHFx.lightningHitSmall(backColor);
-                    shootEffect = NHFx.shootLineSmall(backColor);
+                    trailEffect = FxPresets.trailToGray;
+                    despawnEffect = FxBuilder.square(backColor, 18f, 2, 12f, 2);
+                    hitEffect = FxBuilder.lightningHitSmall(backColor);
+                    shootEffect = FxBuilder.shootLineSmall(backColor);
                     smokeEffect = Fx.shootSmallSmoke;
 
                     buildingDamageMultiplier = 0.05f;
                 }};
             }});
-
 
             //immunities = ObjectSet.with(NHStatusEffects.scannerDown);
         }};
@@ -188,14 +201,22 @@ public class CoreUnitTypes {
                 alternate = true;
 
                 heatColor = NHColor.lightSky;
+                ejectEffect = Fx.none;
                 shootSound = NHSounds.shootFlak5;
 
-                bullet = new DecelerateFlakBulletType() {{
+                bullet = new NHBasicBulletType(1f, 1f, "shell") {{
+                    behavior(
+                            new FlakBehavior() {{
+                                explodeRange = 5f;
+                            }},
+                            new LinearBrakeBehavior()
+                    );
+                    collidesGround = true;
+
                     speed = 5.5f;
                     damage = 80f;
                     lifetime = 35f;
                     inaccuracy = 2f;
-                    explodeRange = 5f;
                     splashDamage = 80;
                     splashDamageRadius = 32f;
 
@@ -228,14 +249,13 @@ public class CoreUnitTypes {
 
                     status = StatusEffects.shocked;
 
-                    ejectEffect = Fx.none;
-                    trailEffect = NHFx.trailToGray;
-                    despawnEffect = NHFx.square(backColor, 18f, 3, 16f, 3);
-                    hitEffect = new OptionalMultiEffect(
-                            NHFx.lineCircleOut(backColor, 32, 15, 1.2f),
-                            NHFx.hitSpark(backColor, 45f, 12, 30, 1, 8)
-                    );
-                    shootEffect = NHFx.shootLineSmall(backColor);
+                    trailEffect = FxPresets.trailToGray;
+                    despawnEffect = FxBuilder.square(backColor, 18f, 3, 16f, 3);
+                    hitEffect =
+                            new OptionalMultiEffect(
+                                    FxBuilder.lineCircleOut(backColor, 32, 15, 1.2f),
+                                    FxBuilder.hitSpark(backColor, 45f, 12, 30, 1, 8));
+                    shootEffect = FxBuilder.shootLineSmall(backColor);
                     smokeEffect = Fx.shootSmallSmoke;
                     hitSound = Sounds.explosionMissile;
 
@@ -293,20 +313,21 @@ public class CoreUnitTypes {
                 alternate = true;
 
                 heatColor = NHColor.lightSky;
+                ejectEffect = Fx.none;
                 shootSound = NHSounds.shootPulse3;
 
-                shoot = new ShootMulti(
-                        new ShootPattern() {{
-                            shots = 3;
-                            shotDelay = 5f;
-                        }},
-                        new ShootAlternate() {{
-                            shots = 2;
-                            spread = 8f;
-                        }}
-                );
+                shoot =
+                        new ShootMulti(
+                                new ShootPattern() {{
+                                    shots = 3;
+                                    shotDelay = 5f;
+                                }},
+                                new ShootAlternate() {{
+                                    shots = 2;
+                                    spread = 8f;
+                                }});
 
-                bullet = new BasicBulletType() {{
+                bullet = new NHBasicBulletType() {{
                     speed = 6.5f;
                     damage = 100f;
                     lifetime = 40f;
@@ -337,11 +358,10 @@ public class CoreUnitTypes {
 
                     status = StatusEffects.shocked;
 
-                    ejectEffect = Fx.none;
-                    trailEffect = NHFx.trailToGray;
-                    despawnEffect = NHFx.square(backColor, 18f, 3, 24f, 3);
-                    hitEffect = NHFx.hitSpark(backColor, 45f, 8, 15, 1, 4);
-                    shootEffect = NHFx.shootCircleSmall(backColor);
+                    trailEffect = FxPresets.trailToGray;
+                    despawnEffect = FxBuilder.square(backColor, 18f, 3, 24f, 3);
+                    hitEffect = FxBuilder.hitSpark(backColor, 45f, 8, 15, 1, 4);
+                    shootEffect = FxBuilder.shootCircleSmall(backColor);
                     smokeEffect = Fx.shootSmallSmoke;
 
                     buildingDamageMultiplier = 0.05f;
@@ -387,16 +407,16 @@ public class CoreUnitTypes {
             abilities.add(new BoostAbility(false, 1.5f, 180f));
             abilities.add(new ShieldRegenFieldAbility(400,1200,480,60));
             abilities.add(new ShieldArcAbility() {{
-                              radius = 16f;
-                              angle = 361;
-                              regen = 2.5f;
-                              cooldown = 120f * 10f;
-                              max = 1000f;
-                              width = 4f;
-                              whenShooting = false;
-                              chanceDeflect = -1f;
-                              pushUnits = false;
-                          }});
+                radius = 16f;
+                angle = 361;
+                regen = 2.5f;
+                cooldown = 120f * 10f;
+                max = 1000f;
+                width = 4f;
+                whenShooting = false;
+                chanceDeflect = -1f;
+                pushUnits = false;
+            }});
 
             weapons.add(new Weapon("martix-mx-pulse-gun") {{
                 x = 5f;
@@ -413,9 +433,15 @@ public class CoreUnitTypes {
                 alternate = true;
 
                 heatColor = NHColor.lightSky;
+                ejectEffect = Fx.none;
                 shootSound = NHSounds.shootThermo3;
 
-                bullet = new TracerBulletType() {{
+                bullet = new NHBasicBulletType() {{
+                    MultiTrailBehavior trail = new MultiTrailBehavior();
+                    TracerTrailType tracer = trail.tracer();
+                    tracer.randRange = 3f;
+                    tracer.updateSpacing = 0.2f;
+                    behavior(trail);
                     speed = 6.5f;
                     damage = 60f;
                     lifetime = 45f;
@@ -431,9 +457,6 @@ public class CoreUnitTypes {
                     trailLength = 10;
                     trailParam = 1f;
                     trailChance = 0.1f;
-
-                    tracerRandRange = 3f;
-                    tracerUpdateInterval = 0.2f;
 
                     homingPower = 0.02f;
                     homingRange = 120f;
@@ -452,11 +475,10 @@ public class CoreUnitTypes {
 
                     status = StatusEffects.shocked;
 
-                    ejectEffect = Fx.none;
-                    trailEffect = NHFx.trailToGray;
-                    despawnEffect = NHFx.square(backColor, 18f, 3, 24f, 3);
-                    hitEffect = NHFx.hitSpark(backColor, 45f, 8, 15, 1, 4);
-                    shootEffect = NHFx.shootCircleSmall(backColor);
+                    trailEffect = FxPresets.trailToGray;
+                    despawnEffect = FxBuilder.square(backColor, 18f, 3, 24f, 3);
+                    hitEffect = FxBuilder.hitSpark(backColor, 45f, 8, 15, 1, 4);
+                    shootEffect = FxBuilder.shootCircleSmall(backColor);
                     smokeEffect = Fx.shootSmallSmoke;
 
                     buildingDamageMultiplier = 0.01f;

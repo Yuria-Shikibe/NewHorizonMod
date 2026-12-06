@@ -29,7 +29,7 @@ import mindustry.type.UnitType;
 import mindustry.world.meta.BlockGroup;
 import newhorizon.NHSetting;
 import newhorizon.content.*;
-import newhorizon.expand.bullets.EffectBulletType;
+import newhorizon.expand.bullets.type.EffectBulletType;
 import newhorizon.expand.entities.EntityRegister;
 import newhorizon.expand.game.NHUnitSorts;
 import newhorizon.util.func.NHFunc;
@@ -38,6 +38,7 @@ import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.OptionalMultiEffect;
 
 import java.nio.FloatBuffer;
+import newhorizon.content.bullets.UnitBullets;
 
 import static mindustry.Vars.world;
 
@@ -70,7 +71,7 @@ public class PesterEntity extends UnitEntity {
             splashDamageRadius = 60f;
             hitShake = despawnShake = 20f;
             hitSound = despawnSound = Sounds.explosion;
-            hitEffect = despawnEffect = new OptionalMultiEffect(NHFx.square45_8_45, NHFx.hitSparkHuge, NHFx.crossBlast_45);
+            hitEffect = despawnEffect = new OptionalMultiEffect(FxPresets.square45_8_45, FxPresets.hitSparkHuge, FxPresets.crossBlast_45);
         }
 
         public Color color(Bullet b) {
@@ -121,14 +122,7 @@ public class PesterEntity extends UnitEntity {
             }
         }
     };
-    public static final Effect toBeBlasted = new Effect(SHOOT_DELAY, e -> {
-        Draw.color(e.color, Color.white, e.fin());
-
-        Lines.stroke(2 * e.fin());
-        Lines.circle(e.x, e.y, e.rotation * Interp.pow4Out.apply(e.fout()));
-
-        Lines.spikes(e.x, e.y, 1.82f * e.rotation * Interp.pow2Out.apply(e.fout()), e.fin() * e.rotation / 6f, 4, 45);
-    }).followParent(true);
+    public static final Effect toBeBlasted = FxBuilder.blastWarning_pester(SHOOT_DELAY);
     public static Building tmpBuilding = null;
     public boolean isBoss = false;
 
@@ -315,7 +309,7 @@ public class PesterEntity extends UnitEntity {
 
 
     public void shootBossTarget() {
-        Bullet b = NHBullets.pesterBlackHole.create(self(), team, lastTargetPos.x, lastTargetPos.y, 0, 1, 1, 1, NHBullets.pesterBlackHole.splashDamageRadius);
+        Bullet b = UnitBullets.pester_blackHole.create(self(), team, lastTargetPos.x, lastTargetPos.y, 0, 1, 1, 1, UnitBullets.pester_blackHole.splashDamageRadius);
     }
 
     public void shootAtHatred() {
@@ -345,7 +339,7 @@ public class PesterEntity extends UnitEntity {
 
         if (!Vars.headless && itr > 0) {
             NHSounds.shootArc9000.at(ex, ey);
-            NHFx.crossSpinBlast.at(ex, ey, 0, team.color, self());
+            FxPresets.crossSpinBlast.at(ex, ey, 0, team.color, self());
         }
 
         if (NHSetting.enableDetails() && !Vars.headless && isBoss) {
@@ -443,7 +437,7 @@ public class PesterEntity extends UnitEntity {
             }
 
             Lines.stroke(str / 2.2f);
-            Lines.spikes(lastTargetPos.x, lastTargetPos.y, NHBullets.pesterBlackHole.splashDamageRadius, 12 * fade, 30, Time.time * 0.38f);
+            Lines.spikes(lastTargetPos.x, lastTargetPos.y, UnitBullets.pester_blackHole.splashDamageRadius, 12 * fade, 30, Time.time * 0.38f);
         }
     }
 

@@ -26,7 +26,6 @@ import mindustry.type.Sector;
 import mindustry.ui.dialogs.PlanetDialog;
 import mindustry.world.*;
 import mindustry.world.blocks.environment.Floor;
-import newhorizon.content.NHBlocks;
 import newhorizon.content.NHSectorPresents;
 import newhorizon.content.blocks.EnvironmentBlock;
 
@@ -117,7 +116,7 @@ public class MidanthaPlanetGenerator extends PlanetGenerator {
             EnvironmentBlock.oreZeta, EnvironmentBlock.zetaCrystalFloor
     );
     Block
-            qd = NHBlocks.quantumFieldDeep, qn = NHBlocks.quantumField,
+            qd = EnvironmentBlock.quantumFieldDeep, qn = EnvironmentBlock.quantumField,
             cb = EnvironmentBlock.conglomerateSparse, dc = EnvironmentBlock.darkConglomerateSparse,
             th = EnvironmentBlock.thoriumStoneSparse, ze = EnvironmentBlock.zetaCrystalFloor;
     Block[][] terrains = {
@@ -390,7 +389,7 @@ public class MidanthaPlanetGenerator extends PlanetGenerator {
                 }
                 if (isOnLine(x, y, shift, 0) || isOnLine(x, y, shift, 1)) {
                     t.setBlock(Blocks.air);
-                    if (chanceLiquid) t.setFloor(NHBlocks.quantumFieldDisturbing.asFloor());
+                    if (chanceLiquid) t.setFloor(EnvironmentBlock.quantumFieldDisturbing.asFloor());
                 }
             }
         });
@@ -428,8 +427,8 @@ public class MidanthaPlanetGenerator extends PlanetGenerator {
     }
 
     private boolean isExcludedFloor(Block floor) {
-        return floor == NHBlocks.quantumField || floor == NHBlocks.quantumFieldDeep || floor == NHBlocks.quantumFieldDisturbing
-                || floor == NHBlocks.quantumFieldLuminous;
+        return floor == EnvironmentBlock.quantumField || floor == EnvironmentBlock.quantumFieldDeep || floor == EnvironmentBlock.quantumFieldDisturbing
+                || floor == EnvironmentBlock.quantumFieldLuminous;
     }
 
     private boolean isMetalFloor(Block floor) {
@@ -767,9 +766,9 @@ public class MidanthaPlanetGenerator extends PlanetGenerator {
             }
         });
 
-        NHPlanets.removeOreNear(tiles, NHBlocks.quantumField, 4);
-        NHPlanets.removeOreNear(tiles, NHBlocks.quantumFieldDeep, 4);
-        NHPlanets.removeOreNear(tiles, NHBlocks.conglomerateRock, 5);
+        NHPlanets.removeOreNear(tiles, EnvironmentBlock.quantumField, 4);
+        NHPlanets.removeOreNear(tiles, EnvironmentBlock.quantumFieldDeep, 4);
+        NHPlanets.removeOreNear(tiles, EnvironmentBlock.conglomerate, 5);
         NHPlanets.removeOreNear(tiles, Blocks.metalFloor, 4);
         NHPlanets.removeOreNear(tiles, Blocks.basalt, 5);
 
@@ -780,7 +779,7 @@ public class MidanthaPlanetGenerator extends PlanetGenerator {
 
             if ((x1 % 75 == 0 || y1 % 75 == 0) && !floor.asFloor().isLiquid) {
                 if (noise(x + 30, y + 30, 4, 0.66f, 75f, 2f) > 0.90f || Mathf.chance(0.095)) {
-                    if (floor == Blocks.basalt || floor == NHBlocks.conglomerateRock) {
+                    if (floor == Blocks.basalt || floor == EnvironmentBlock.conglomerate) {
                         floor = Blocks.metalFloor2;
                     }
                 }
@@ -788,14 +787,14 @@ public class MidanthaPlanetGenerator extends PlanetGenerator {
 
             if ((x % 100 == 0 || y % 100 == 0) && !floor.asFloor().isLiquid) {
                 if (noise(x, y, 5, 0.7f, 75f, 3f) > 0.88f || Mathf.chance(0.085)) {
-                    if (floor == Blocks.basalt || floor == NHBlocks.conglomerateRock) {
-                        floor = NHBlocks.quantumFieldDisturbing;
+                    if (floor == Blocks.basalt || floor == EnvironmentBlock.conglomerate) {
+                        floor = EnvironmentBlock.quantumFieldDisturbing;
                     }
                 }
             }
 
             if ((x % 300 <= 8 || x % 300 >= 291 || y % 300 <= 8 || y % 300 >= 291)) {
-                tiles.get(x, y).setBlock(NHBlocks.metalWall);
+                tiles.get(x, y).setBlock(EnvironmentBlock.metalWall);
             }
         });
 
@@ -813,7 +812,7 @@ public class MidanthaPlanetGenerator extends PlanetGenerator {
 
         pass((x, y) -> {
             if (floor == Blocks.metalFloor3) {
-                floor = NHBlocks.metalVent;
+                floor = EnvironmentBlock.metalVent;
             }
         });
 

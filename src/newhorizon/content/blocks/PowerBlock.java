@@ -1,5 +1,40 @@
 package newhorizon.content.blocks;
 
+import arc.graphics.Blending;
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Interp;
+import arc.math.Rand;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import arc.struct.Seq;
+import arc.util.Time;
+import arc.util.Tmp;
+import arc.util.pooling.Pools;
+import mindustry.Vars;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Drawf;
+import mindustry.graphics.Layer;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
 import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -429,7 +464,7 @@ public class PowerBlock {
             displayEfficiency = false;
             effectChance = 0.2f;
             generateEffect = new OptionalMultiEffect(
-                    NHFx.square(NHColor.lightSkyFront, 60, 6, 32, 3),
+                    FxBuilder.square(NHColor.lightSkyFront, 60, 6, 32, 3),
                     new Effect(40f, 80f, e -> {
                         Draw.color(NHColor.lightSkyFront, NHColor.lightSkyBack, e.fin() * 0.8f);
                         Lines.stroke(2f * e.fout());
@@ -497,7 +532,7 @@ public class PowerBlock {
                     }}
             );
 
-            consumeEffect = generateEffect = NHFx.square(Pal.power, 60, 6, 16, 3);
+            consumeEffect = generateEffect = FxBuilder.square(Pal.power, 60, 6, 16, 3);
 
             enableRotate();
         }};
@@ -561,7 +596,6 @@ public class PowerBlock {
             ambientSoundVolume = 0.11f;
         }};
 
-
         fusionReactor = new MultiBlockConsumeGenerator("fusion-reactor") {{
             requirements(Category.power, ItemStack.with(
                     NHItems.metalOxhydrigen, 200,
@@ -614,14 +648,13 @@ public class PowerBlock {
             itemCapacity = 40;
             itemDuration = 180f;
             //ambientSound = Sounds.pulse;
-            ambientSoundVolume = 0.1F;
+            ambientSoundVolume = 0.1f;
 
-            consumePower(100.0F);
+            consumePower(100f);
 //            consumeItems(ItemStack.with(NHItems.thermoCoreNegative, 6, NHItems.phaseFabric, 6)).optional(true, true);
             consumeItems(ItemStack.with(NHItems.thermoCorePositive, 4, NHItems.thermoCoreNegative, 4, NHItems.metalOxhydrigen, 3, NHItems.phaseFabric, 3));
             consumeLiquids(LiquidStack.with(NHLiquids.neutron, 6 / 60f, NHLiquids.proton, 6 / 60f));
 //            consumeLiquids(new LiquidStack(NHLiquids.zetaFluidPositive, 8/60f)).optional(true, true);
-
         }};
 
         gravityTrapSmall = new GravityWell("gravity-trap-small") {{

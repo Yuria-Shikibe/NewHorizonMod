@@ -36,6 +36,8 @@ public final class ExtendedCutsceneZoom {
         if (loaded) return;
         loaded = true;
 
+        if (headless) return;
+
         Events.run(EventType.Trigger.update, ExtendedCutsceneZoom::patchProcessors);
         Events.on(EventType.WorldLoadEvent.class, event -> {
             restoreZoomBounds();

@@ -1,5 +1,8 @@
 package newhorizon.expand.units.unitEntity;
 
+import newhorizon.content.units.AncientUnitTypes;
+
+
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Lines;
@@ -14,7 +17,6 @@ import mindustry.content.Fx;
 import mindustry.gen.UnitEntity;
 import mindustry.graphics.Layer;
 import newhorizon.content.NHContent;
-import newhorizon.content.NHUnitTypes;
 import newhorizon.expand.entities.EntityRegister;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.graphic.DrawFunc;
@@ -52,7 +54,7 @@ public class NucleoidEntity extends UnitEntity {
             for (int i : Mathf.signs) {
                 Tmp.v1.trns(rotation + 60 * i, -hitSize * 1.85f).add(x, y);
 
-                NHFunc.spawnUnit(team, Tmp.v1.x, Tmp.v1.y, rotation, 8f, 120, 0, NHUnitTypes.pester, 1);
+                NHFunc.spawnUnit(team, Tmp.v1.x, Tmp.v1.y, rotation, 8f, 120, 0, AncientUnitTypes.pester, 1);
             }
         }
     }

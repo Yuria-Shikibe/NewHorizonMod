@@ -1,5 +1,29 @@
 package newhorizon.content.blocks;
 
+import arc.graphics.g2d.*;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import arc.struct.Seq;
+import arc.util.pooling.Pools;
+import mindustry.Vars;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static mindustry.Vars.state;
 import arc.Core;
 import arc.graphics.Blending;
 import arc.graphics.Color;
@@ -43,11 +67,11 @@ import static mindustry.Vars.tilesize;
 import static mindustry.type.ItemStack.with;
 
 public class CraftingBlock {
-
     public static Block
             silicarCrusher, recrystallizer, chemicalDissociationChamber,
             stampingFacility, heavyStampingFacility, processorManuFactory, processorPrinter, subCooler, hyperCooler,
-            rectificatior, phaseRectificatior, plasticator, photocatalystFactory, metalOxhydrigenRestructuror, crystallizer, eutecticPurifierGraphite, eutecticPurifierSilicon, particleActivator, plasmaActivator,
+            rectificatior, phaseRectificatior, plasticator, photocatalystFactory, metalOxhydrigenRestructuror,
+            crystallizer, eutecticPurifierGraphite, eutecticPurifierSilicon, particleActivator, plasmaActivator,
             crucibleFoundry, castingFoundry, xenSeparator, multipleRollingMill, mixedRollingMill, heavyRollingMill,
             thoriumTransmuter, fusionCoreEnergyFactory,
             zetaFactory, fabricRestructuror, fabricSynthesizer, alloySmelter, surgeSynthesizer, irdryonFluidFactory, irdryonPhaseAscender,
@@ -82,14 +106,8 @@ public class CraftingBlock {
                     new DrawRegion("-top")
             );
 
-            craftEffect = NHFx.hugeSmokeGray;
-            updateEffect = new Effect(80f, e -> {
-                Fx.rand.setSeed(e.id);
-                Draw.color(Color.lightGray, Color.gray, e.fin());
-                Angles.randLenVectors(e.id, 4, 2.0F + 12.0F * e.fin(Interp.pow3Out), (x, y) ->
-                        Fill.circle(e.x + x, e.y + y, e.fout() * Fx.rand.random(1, 2.5f))
-                );
-            }).layer(Layer.blockOver + 1);
+            craftEffect = FxPresets.hugeSmokeGray;
+            updateEffect = FxPresets.factorySmoke;
         }};
 
         recrystallizer = new GenericCrafter("recrystallizer") {{
@@ -122,7 +140,7 @@ public class CraftingBlock {
 
             ambientSound = Sounds.loopMachine;
             ambientSoundVolume = 0.06f;
-            craftEffect = NHFx.square(NHItems.silicar.color.cpy(), 30, 4, 12, 2);
+            craftEffect = FxBuilder.square(NHItems.silicar.color.cpy(), 30, 4, 12, 2);
             updateEffect = Fx.smeltsmoke;
         }};
 
@@ -152,54 +170,17 @@ public class CraftingBlock {
                         padding = 0f;
                         alpha = 0.9f;
                     }},
-                    new DrawCrucibleFlame() {
-                        {
-                            flameColor = NHLiquids.ammonia.color.cpy();
-                            midColor = NHLiquids.ammonia.color.cpy().lerp(Pal.coalBlack, 0.65f);
-                            flameRad = 0.5f;
-                            flameRadiusMag = 0.25f;
-                            circleStroke = 0.65f;
-                            circleSpace = 1.55f;
-                            particles = 18;
-                            particleRad = 4.2f;
-                            particleSize = 1.4f;
-                        }
-
-                        @Override
-                        public void draw(Building build) {
-                            if (build.warmup() > 0f && flameColor.a > 0.001f) {
-                                Lines.stroke(circleStroke * build.warmup());
-
-                                float si = Mathf.absin(flameRadiusScl, flameRadiusMag);
-                                float a = alpha * build.warmup();
-
-                                Draw.blend(Blending.additive);
-                                Draw.color(flameColor, a);
-
-                                float base = Time.time / particleLife;
-                                rand.setSeed(build.id);
-                                for (int i = 0; i < particles; i++) {
-                                    float fin = (rand.random(1f) + base) % 1f;
-                                    float fout = 1f - fin;
-                                    float angle = rand.random(360f) + (Time.time / rotateScl) % 360f;
-                                    float len = particleRad * particleInterp.apply(fout);
-                                    Draw.alpha(a * (1f - Mathf.curve(fin, 1f - fadeMargin)));
-                                    Fill.square(
-                                            build.x + Angles.trnsx(angle, len),
-                                            build.y + Angles.trnsy(angle, len),
-                                            particleSize * fin * build.warmup(), 45f
-                                    );
-                                }
-
-                                Draw.blend();
-
-                                Draw.color(midColor, build.warmup());
-                                Lines.square(build.x, build.y, (flameRad + circleSpace + si) * build.warmup(), 45f);
-
-                                Draw.reset();
-                            }
-                        }
-                    },
+                    new DrawCrucibleFlameSquare() {{
+                        flameColor = NHLiquids.ammonia.color.cpy();
+                        midColor = NHLiquids.ammonia.color.cpy().lerp(Pal.coalBlack, 0.65f);
+                        flameRad = 0.5f;
+                        flameRadiusMag = 0.25f;
+                        circleStroke = 0.65f;
+                        circleSpace = 1.55f;
+                        particles = 18;
+                        particleRad = 4.2f;
+                        particleSize = 1.4f;
+                    }},
                     new DrawDefault()
             );
 
@@ -244,7 +225,7 @@ public class CraftingBlock {
                     new DrawDefault()
             );
 
-            craftEffect = updateEffect = NHFx.square(Pal.techBlue, 60, 6, 16, 2);
+            craftEffect = updateEffect = FxBuilder.square(Pal.techBlue, 60, 6, 16, 2);
         }};
 
         heavyStampingFacility = new MultiBlockCrafter("heavy-stamping-facility") {{
@@ -329,8 +310,8 @@ public class CraftingBlock {
                     }}
             );
 
-            craftEffect = NHFx.square(NHColor.processorBlue, 60, 6, 16, 3);
-            updateEffect = NHFx.square(NHColor.processorBlue, 60, 2, 12, 3);
+            craftEffect = FxBuilder.square(NHColor.processorBlue, 60, 6, 16, 3);
+            updateEffect = FxBuilder.square(NHColor.processorBlue, 60, 2, 12, 3);
         }};
 
         processorPrinter = new MultiBlockCrafter("processor-printer") {{
@@ -387,7 +368,7 @@ public class CraftingBlock {
                     }}
             );
 
-            craftEffect = updateEffect = NHFx.square(Pal.techBlue, 60, 6, 16, 3);
+            craftEffect = updateEffect = FxBuilder.square(Pal.techBlue, 60, 6, 16, 3);
 
             enableRotate();
         }};
@@ -422,8 +403,8 @@ public class CraftingBlock {
                     }}
             );
 
-            craftEffect = NHFx.square(NHColor.processorBlue, 60, 6, 16, 3);
-            updateEffect = NHFx.square(NHColor.processorBlue, 60, 2, 12, 3);
+            craftEffect = FxBuilder.square(NHColor.processorBlue, 60, 6, 16, 3);
+            updateEffect = FxBuilder.square(NHColor.processorBlue, 60, 2, 12, 3);
         }};
 
         hyperCooler = new MultiBlockCrafter("hyper-cooler") {{
@@ -442,7 +423,6 @@ public class CraftingBlock {
             armor = 4;
             itemCapacity = 20;
             craftTime = 60f;
-
 
             consumePower(180f / 60f);
             consumeLiquids(LiquidStack.with(NHLiquids.xenFluid, 6 / 60f, NHLiquids.hydrazine, 3 / 60f));
@@ -465,7 +445,7 @@ public class CraftingBlock {
                     }}
             );
 
-            craftEffect = updateEffect = NHFx.square(Pal.techBlue, 60, 6, 16, 3);
+            craftEffect = updateEffect = FxBuilder.square(Pal.techBlue, 60, 6, 16, 3);
 
             enableRotate();
         }};
@@ -487,7 +467,6 @@ public class CraftingBlock {
             consumePower(60 / 60f);
             consumeItem(NHItems.silicon, 1);
             outputLiquids = LiquidStack.with(NHLiquids.photon, 3 / 60f);
-
         }};
 
         phaseRectificatior = new GenericCrafter("phase-rectificatior") {{
@@ -508,7 +487,6 @@ public class CraftingBlock {
             consumePower(240f / 60f);
             consumeItems(with(NHItems.phaseFabric, 1));
             outputLiquids = LiquidStack.with(NHLiquids.photon, 12 / 60f);
-
 
             drawer = new DrawMulti(
                     new DrawBaseRegion("-3x3"),
@@ -533,8 +511,7 @@ public class CraftingBlock {
             ambientSound = Sounds.loopElectricHum;
             ambientSoundVolume = 0.08f;
 
-            craftEffect = updateEffect = NHFx.squareLine(NHLiquids.photon.color.cpy(), 30, 3, 16, 4);
-
+            craftEffect = updateEffect = FxBuilder.craftSquareLine_phaseRectificatior(NHLiquids.photon.color.cpy(), 30, 3, 16, 4);
         }};
 
         plasticator = new GenericCrafter("plasticator") {{
@@ -615,7 +592,7 @@ public class CraftingBlock {
                     new DrawRegion("-glass")
             );
 
-            craftEffect = updateEffect = NHFx.square(NHLiquids.photon.color, 60, 6, 16, 3);
+            craftEffect = updateEffect = FxBuilder.square(NHLiquids.photon.color, 60, 6, 16, 3);
         }};
 
         crystallizer = new MultiBlockCrafter("crystallizer") {{
@@ -703,7 +680,6 @@ public class CraftingBlock {
             consumeLiquids(LiquidStack.with(NHLiquids.ammonia, 18 / 60f, NHLiquids.proton, 6 / 60f));
             outputItems = with(NHItems.metalOxhydrigen, 3);
 
-
             Color drawColor = NHLiquids.ammonia.color.cpy().lerp(Pal.techBlue, 0.2f);
             drawer = new DrawMulti(
                     new DrawRegionRotated() {{
@@ -723,14 +699,14 @@ public class CraftingBlock {
                         flameRadiusScl = 10f;
                     }},
                   /*  new DrawParticleFlow() {{
-                        startX = -14f;
-                        startY = 0;
-                        endX = 14f;
-                        endY = 0;
-                        ignoreRot2_3 = true;
-                        particleLife = 75;
-                        particles = 8;
-                        color = drawColor;
+                      startX = -14f;
+                      startY = 0;
+                      endX = 14f;
+                      endY = 0;
+                      ignoreRot2_3 = true;
+                      particleLife = 75;
+                      particles = 8;
+                      color = drawColor;
                     }},
                     new DrawParticleFlow() {{
                         startX = 14f;
@@ -764,7 +740,7 @@ public class CraftingBlock {
                     }},*/
                     new DrawRegion("-top"));
 
-            craftEffect = updateEffect = NHFx.square(Pal.techBlue, 60, 6, 16, 3);
+            craftEffect = updateEffect = FxBuilder.square(Pal.techBlue, 60, 6, 16, 3);
         }};
 
         eutecticPurifierGraphite = new MultiBlockCrafter("eutectic-purifier-graphite") {{
@@ -902,7 +878,7 @@ public class CraftingBlock {
                     new DrawDefault()
             );
 
-            craftEffect = updateEffect = NHFx.square(Pal.techBlue, 60, 6, 16, 3);
+            craftEffect = updateEffect = FxBuilder.square(Pal.techBlue, 60, 6, 16, 3);
         }};
 
         crucibleFoundry = new MultiBlockCrafter("crucible-foundry") {{
@@ -1040,7 +1016,7 @@ public class CraftingBlock {
                     }}
             );
 
-            craftEffect = updateEffect = NHFx.square(NHLiquids.xenFluid.color, 60, 6, 16, 3);
+            craftEffect = updateEffect = FxBuilder.square(NHLiquids.xenFluid.color, 60, 6, 16, 3);
 
             regionRotated1 = 3;
             liquidOutputDirections = new int[]{1, 3};
@@ -1156,7 +1132,7 @@ public class CraftingBlock {
                     }}
             );
 
-            craftEffect = updateEffect = NHFx.square(Pal.techBlue, 60, 3, 16, 3);
+            craftEffect = updateEffect = FxBuilder.square(Pal.techBlue, 60, 3, 16, 3);
 
             enableRotate();
         }};
@@ -1214,7 +1190,7 @@ public class CraftingBlock {
             );
 
             craftEffect = Fx.smeltsmoke;
-            updateEffect = EffectWrapper.wrap(NHFx.hugeSmokeLong, NHItems.fusionEnergy.color.cpy().a(0.53f));
+            updateEffect = EffectWrapper.wrap(FxPresets.hugeSmokeLong, NHItems.fusionEnergy.color.cpy().a(0.53f));
         }};
 
         zetaFactory = new MultiBlockCrafter("zeta-factory") {{
@@ -1249,7 +1225,7 @@ public class CraftingBlock {
             );
 
             craftEffect = Fx.formsmoke;
-            updateEffect = NHFx.trailToGray;
+            updateEffect = FxPresets.trailToGray;
 
             enableRotate();
         }};
@@ -1373,7 +1349,7 @@ public class CraftingBlock {
                     }}
             );
 
-            craftEffect = updateEffect = NHFx.polyCloud(Pal.accent, 60, 3, 16, 6);
+            craftEffect = updateEffect = FxBuilder.polyCloud(Pal.accent, 60, 3, 16, 6);
 
             enableRotate();
         }};
@@ -1440,7 +1416,7 @@ public class CraftingBlock {
                     }}
             );
 
-            craftEffect = updateEffect = NHFx.polyCloud(Pal.accent, 60, 3, 16, 6);
+            craftEffect = updateEffect = FxBuilder.polyCloud(Pal.accent, 60, 3, 16, 6);
 
             enableRotate();
         }};
@@ -1583,7 +1559,7 @@ public class CraftingBlock {
             );
 
             updateEffect = craftEffect = new MultiEffect(
-                    NHFx.square(NHItems.seniorProcessor.color, 60, 5, 30, 5)
+                    FxBuilder.square(NHItems.seniorProcessor.color, 60, 5, 30, 5)
             );
 
             enableRotate();
@@ -1662,16 +1638,7 @@ public class CraftingBlock {
             );
 
             updateEffectChance = 0.07f;
-            updateEffect = new Effect(30f, e -> {
-                Rand rand = NHFunc.rand(e.id);
-                Draw.color(senior, Color.white, e.fout() * 0.66f);
-                Draw.alpha(0.55f * e.fout() + 0.5f);
-                Angles.randLenVectors(e.id, 2, 4f + e.finpow() * 16f, (x, y) -> Fill.square(e.x + x, e.y + y, e.fout() * rand.random(2, 4)));
-
-                Draw.color(junior, Color.white, e.fout() * 0.66f);
-                Draw.alpha(0.55f * e.fout() + 0.5f);
-                Angles.randLenVectors(e.id + 12, 4, 4f + e.finpow() * 16f, (x, y) -> Fill.square(e.x + x, e.y + y, e.fout() * rand.random(1, 3)));
-            });
+            updateEffect = FxBuilder.craftSpark_processorCompactor(senior, junior);
         }};
 
         irayrondFactory = new GenericCrafter("irayrond-factory") {{
@@ -1787,30 +1754,7 @@ public class CraftingBlock {
 
             drawer = new DrawMulti(
                     new DrawRegionFlip("-base"),
-                    new DrawBlock() {
-                        TextureRegion piston1, piston2;
-                        final float[] angles = {90f, 270f, 135f, 45f, 225f, 315f};
-                        final float[] flipX = {1f, 1f, 1f, -1f, 1f, -1f};
-                        final float[] flipY = {1f, -1f, 1f, 1f, -1f, -1f};
-                        final boolean[] piston1Used = {true, true, false, false, false, false};
-
-                        @Override
-                        public void draw(Building build) {
-                            float len = Mathf.absin(build.totalProgress(), 12f, 3);
-                            float rot = build.rotdeg();
-                            for (int i = 0; i < angles.length; i++) {
-                                TextureRegion region = piston1Used[i] ? piston1 : piston2;
-                                Tmp.v1.trns(angles[i] + rot, len);
-                                Draw.rect(region, build.x + Tmp.v1.x, build.y + Tmp.v1.y, flipX[i] * region.width / 4f, flipY[i] * region.height / 4f, rot);
-                            }
-                        }
-
-                        @Override
-                        public void load(Block block) {
-                            piston1 = Core.atlas.find(block.name + "-piston-1");
-                            piston2 = Core.atlas.find(block.name + "-piston-2");
-                        }
-                    },
+                    new DrawPistonsFlipped(),
                     new DrawRegionFlip("-top")
             );
 
@@ -1851,7 +1795,7 @@ public class CraftingBlock {
             );
 
             lightColor = NHItems.thermoCorePositive.color.cpy().lerp(Color.white, 0.125f);
-            updateEffect = craftEffect = NHFx.square(lightColor, 30f, 5, 20f, 4);
+            updateEffect = craftEffect = FxBuilder.square(lightColor, 30f, 5, 20f, 4);
 
             enableRotate();
         }};
@@ -1889,7 +1833,7 @@ public class CraftingBlock {
             );
 
             lightColor = NHItems.thermoCoreNegative.color.cpy().lerp(Color.white, 0.125f);
-            updateEffect = craftEffect = NHFx.square(lightColor, 30f, 5, 20f, 4);
+            updateEffect = craftEffect = FxBuilder.square(lightColor, 30f, 5, 20f, 4);
 
             enableRotate();
         }};
@@ -1952,48 +1896,12 @@ public class CraftingBlock {
                     new DrawBaseRegion("-3x3"),
                     new DrawLiquidTile(NHLiquids.quantumLiquid),
                     new DrawRegion("-bottom-2"),
-                    new DrawCrucibleFlame() {
-                        {
-                            flameColor = NHColor.ancient;
-                            midColor = Color.valueOf("2e2f34");
-                            circleStroke = 1.05f;
-                            circleSpace = 2.65f;
-                        }
-
-                        @Override
-                        public void draw(Building build) {
-                            if (build.warmup() > 0f && flameColor.a > 0.001f) {
-                                Lines.stroke(circleStroke * build.warmup());
-
-                                float si = Mathf.absin(flameRadiusScl, flameRadiusMag);
-                                float a = alpha * build.warmup();
-
-                                Draw.blend(Blending.additive);
-                                Draw.color(flameColor, a);
-
-                                float base = (Time.time / particleLife);
-                                rand.setSeed(build.id);
-                                for (int i = 0; i < particles; i++) {
-                                    float fin = (rand.random(1f) + base) % 1f, fout = 1f - fin;
-                                    float angle = rand.random(360f) + (Time.time / rotateScl) % 360f;
-                                    float len = particleRad * particleInterp.apply(fout);
-                                    Draw.alpha(a * (1f - Mathf.curve(fin, 1f - fadeMargin)));
-                                    Fill.square(
-                                            build.x + Angles.trnsx(angle, len),
-                                            build.y + Angles.trnsy(angle, len),
-                                            particleSize * fin * build.warmup(), 45
-                                    );
-                                }
-
-                                Draw.blend();
-
-                                Draw.color(midColor, build.warmup());
-                                Lines.square(build.x, build.y, (flameRad + circleSpace + si) * build.warmup(), 45);
-
-                                Draw.reset();
-                            }
-                        }
-                    },
+                    new DrawCrucibleFlameSquare() {{
+                        flameColor = NHColor.ancient;
+                        midColor = Color.valueOf("2e2f34");
+                        circleStroke = 1.05f;
+                        circleSpace = 2.65f;
+                    }},
                     new DrawDefault(),
                     new DrawGlowRegion() {{
                         color = NHColor.ancient;
@@ -2001,17 +1909,12 @@ public class CraftingBlock {
                         glowIntensity = 1.1f;
                         alpha = 1.1f;
                     }},
-                    new DrawRotator(1f, "-top") {
-                        @Override
-                        public void draw(Building build) {
-                            Drawf.spinSprite(rotator, build.x + x, build.y + y, DrawFunc.rotator_90(DrawFunc.cycle(build.totalProgress() * rotateSpeed, 0, craftTime), 0.15f));
-                        }
-                    }
+                    new DrawRotatorCycle(1f, "-top", craftTime, 0.15f)
             );
 
-            craftEffect = NHFx.crossBlast(NHColor.ancient, 45f, 45f);
+            craftEffect = FxBuilder.crossBlast(NHColor.ancient, 45f, 45f);
             craftEffect.lifetime *= 1.5f;
-            updateEffect = NHFx.squareRand(NHColor.ancient, 5f, 15f);
+            updateEffect = FxBuilder.squareRand(NHColor.ancient, 5f, 15f);
             lightRadius /= 2f;
         }};
 

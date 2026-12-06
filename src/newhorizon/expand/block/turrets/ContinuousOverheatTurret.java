@@ -85,7 +85,7 @@ public class ContinuousOverheatTurret extends ContinuousTurret {
 
         public void updateCooldown() {
             if (slowDownReload >= 1f) {
-                slowDownReload -= Time.delta;
+                slowDownReload -= delta();
             } else {
                 chargeProgress = Mathf.lerpDelta(chargeProgress, 0f, 0.2f);
                 if (!requireCompleteCooling) {
@@ -117,7 +117,7 @@ public class ContinuousOverheatTurret extends ContinuousTurret {
             recoilOffset.trns(rotation, -Mathf.pow(curRecoil, recoilPow) * recoil);
 
             if (logicControlTime > 0) {
-                logicControlTime -= Time.delta;
+                logicControlTime -= delta();
             }
 
             if (overheat <= 0) {
@@ -133,7 +133,7 @@ public class ContinuousOverheatTurret extends ContinuousTurret {
 
         public void coolDown() {
             if (overheat > 0) {
-                overheat -= overheatCoolAmount * (1 + coolantEfficiency()) * Time.delta;
+                overheat -= overheatCoolAmount * (1 + coolantEfficiency()) * delta();
             }
         }
 
@@ -152,6 +152,11 @@ public class ContinuousOverheatTurret extends ContinuousTurret {
         }
 
         @Override
+        public byte version() {
+            return 4;
+        }
+
+        @Override
         public void write(Writes write) {
             super.write(write);
 
@@ -164,10 +169,12 @@ public class ContinuousOverheatTurret extends ContinuousTurret {
         @Override
         public void read(Reads read, byte revision) {
             super.read(read, revision);
-            overheat = read.f();
-            slowDownReload = read.f();
-            chargeProgress = read.f();
-            requireCompleteCooling = read.bool();
+            if (revision >= 3) {
+                overheat = read.f();
+                slowDownReload = read.f();
+                chargeProgress = read.f();
+                requireCompleteCooling = read.bool();
+            }
         }
     }
 }

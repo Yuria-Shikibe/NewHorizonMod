@@ -75,7 +75,7 @@ import mindustry.world.meta.StatValues;
 import mindustry.world.modules.ItemModule;
 import newhorizon.NHVars;
 import newhorizon.content.NHContent;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.expand.entities.Spawner;
 import newhorizon.expand.type.Recipe;
 import newhorizon.util.func.NHFunc;
@@ -297,7 +297,7 @@ public class JumpGate extends Block {
     }
 
     public void showInfo(UnitRecipe set, Element extra, @Nullable ItemModule module) {
-        BaseDialog dialogIn = new BaseDialog("More Info");
+        BaseDialog dialogIn = new BaseDialog(Core.bundle.get("mod.ui.more-info"));
         dialogIn.addCloseListener();
         dialogIn.cont.margin(15f);
         if (!mobile) {
@@ -820,7 +820,7 @@ public class JumpGate extends Block {
         public void spawn(UnitRecipe set) {
             if (!isValid() || set == null) return;
             Vec2 target = link();
-            NHFx.spawn.at(x, y, regSize(set.unitType), team.color, this);
+            FxPresets.spawn.at(x, y, regSize(set.unitType), team.color, this);
 
             boolean wasLoop = buildingLoop;
             int loopId = spawnID;

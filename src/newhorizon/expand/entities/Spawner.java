@@ -1,5 +1,28 @@
 package newhorizon.expand.entities;
 
+import arc.Core;
+import arc.graphics.Blending;
+import arc.graphics.Color;
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Rand;
+import arc.math.geom.Rect;
+import arc.scene.ui.layout.Scl;
+import arc.util.pooling.Pools;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.gen.Fire;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
 import arc.Events;
 import arc.func.Cons;
 import arc.graphics.g2d.Draw;
@@ -36,7 +59,7 @@ import mindustry.type.UnitType;
 import mindustry.ui.Fonts;
 import newhorizon.NHSetting;
 import newhorizon.content.NHContent;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.graphic.DrawFunc;
@@ -47,6 +70,12 @@ import static mindustry.Vars.headless;
 import static mindustry.Vars.tilesize;
 
 public class Spawner extends NHBaseEntity implements Syncc, Timedc, Rotc {
+    private static final Effect spawnDust_spawner = new Effect(60f, e -> {
+        Draw.color(e.color, Pal.gray, e.fin());
+        randLenVectors(e.id, (int) (e.rotation * 1.35f), e.rotation * tilesize / 1.125f * e.fin(), (x, y) -> Fill.square(e.x + x, e.y + y, e.rotation * e.fout(), 45));
+    });
+
+
     public final Seq<Trail> trails = Seq.with(new Trail(30), new Trail(50), new Trail(70));
     public Team team = Team.derelict;
     public UnitType type = UnitTypes.alpha;
@@ -91,7 +120,7 @@ public class Spawner extends NHBaseEntity implements Syncc, Timedc, Rotc {
         super.add();
         Groups.sync.add(this);
 
-        NHFx.spawnWave.at(x, y, drawSize * 1.1f, team.color);
+        FxPresets.spawnWave.at(x, y, drawSize * 1.1f, team.color);
     }
 
     @Override
@@ -143,17 +172,17 @@ public class Spawner extends NHBaseEntity implements Syncc, Timedc, Rotc {
         Effect.shake(type.hitSize / 3f, type.hitSize / 4f, toSpawn);
         NHSounds.unitJumpIn.at(toSpawn.x, toSpawn.y);
         if (type.flying) {
-            NHFx.jumpTrail.at(toSpawn.x, toSpawn.y, rotation(), team.color, type);
-            toSpawn.apply(StatusEffects.slow, NHFx.jumpTrail.lifetime);
+            FxPresets.jumpTrail.at(toSpawn.x, toSpawn.y, rotation(), team.color, type);
+            toSpawn.apply(StatusEffects.slow, FxPresets.jumpTrail.lifetime);
         } else {
-            NHFx.spawn.at(x, y, type.hitSize, team.color);
+            FxPresets.spawn.at(x, y, type.hitSize, team.color);
             Fx.unitSpawn.at(toSpawn.x, toSpawn.y, rotation(), type);
             Time.run(Fx.unitSpawn.lifetime, () -> {
                 for (int j = 0; j < 3; j++) {
                     Time.run(j * 8, () -> Fx.spawn.at(toSpawn));
                 }
-                NHFx.spawnGround.at(toSpawn.x, toSpawn.y, type.hitSize / tilesize * 3, team.color);
-                NHFx.circle.at(toSpawn.x, toSpawn.y, type.hitSize * 4, team.color);
+                spawnDust_spawner.at(toSpawn.x, toSpawn.y, type.hitSize / tilesize * 3, team.color);
+                FxPresets.circle.at(toSpawn.x, toSpawn.y, type.hitSize * 4, team.color);
             });
         }
 

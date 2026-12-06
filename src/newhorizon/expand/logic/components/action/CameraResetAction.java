@@ -38,6 +38,8 @@ public class CameraResetAction extends Action {
 
     @Override
     public void skip() {
+        if (headless) return;
+
         control.input.logicCutscene = false;
         if (cutsceneUI != null) cutsceneUI.clearForcedCameraZoom();
     }

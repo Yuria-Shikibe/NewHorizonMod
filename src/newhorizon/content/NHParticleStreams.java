@@ -6,9 +6,10 @@ import newhorizon.expand.type.ParticleStream;
 
 public class NHParticleStreams {
     public static final Seq<ParticleStream> all = ParticleStream.all;
-    public static ParticleStream particle;
-    public static ParticleStream zetaPositive;
-    public static ParticleStream zetaNegative;
+    public static ParticleStream
+            particle,
+            zetaPositive,
+            zetaNegative;
 
     public static void load() {
         particle = new ParticleStream("particle-stream", Color.valueOf("ff8787"));

@@ -51,15 +51,14 @@ import mindustry.world.Tile;
 import mindustry.world.meta.BlockStatus;
 import mindustry.world.modules.ItemModule;
 import newhorizon.NewHorizon;
-import newhorizon.content.NHBullets;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHItems;
 import newhorizon.content.NHStatusEffects;
 import newhorizon.content.NHTechTree;
-import newhorizon.content.bullets.RaidBullets;
-import newhorizon.expand.bullets.AccelBulletType;
-import newhorizon.expand.bullets.LightningLinkerBulletType;
-import newhorizon.expand.bullets.raid.BasicRaidBulletType;
+import newhorizon.expand.bullets.behavior.common.AccelBehavior;
+import newhorizon.expand.bullets.behavior.common.LightningLinkerPreset;
+import newhorizon.expand.bullets.type.raid.BasicRaidBulletType;
 import newhorizon.expand.entities.UltFire;
 import newhorizon.expand.game.RaidLogic;
 import newhorizon.expand.game.RaidSync;
@@ -71,6 +70,9 @@ import newhorizon.expand.logic.cutscene.types.RaidPreset;
 import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.OptionalMultiEffect;
 import newhorizon.util.ui.TableFunc;
+import newhorizon.content.bullets.AirRaidBullets;
+import newhorizon.content.bullets.RaidBullets;
+import newhorizon.content.bullets.TurretBullets;
 
 import static mindustry.Vars.*;
 import static newhorizon.NHVars.cutscene;
@@ -129,12 +131,12 @@ public class AirRaider extends CommandableBlock {
     }
 
     private void initDefs() {
-        weapons[0] = new WeaponMode("nh.air-raid.weapon-1", RaidBullets.defaultRaidBullet1, 1f, 0.01f, 0.2f, 1f, 1f, 8f, 1f, 0.5f, 80f, 10);
-        weapons[1] = new WeaponMode("nh.air-raid.weapon-2", NHBullets.arc_9000, 0.8f, 0.2f, 1f, 1.2f, 0.4f, 8f, 1.25f, 4f, 250f, 1);
-        weapons[2] = new WeaponMode("nh.air-raid.weapon-3", RaidBullets.raidBullet_9, 0.6f, 0.2f, 0.5f, 0.5f, 2f, 8f, 2f, 1f, 100f, 4, 40);
-        weapons[3] = new WeaponMode("nh.air-raid.weapon-4", NHBullets.blastEnergyNgt, 0.1f, 0.05f, 0.4f, 0.2f, 4f, 8f, 0.625f, 2f, 80f, 40, 120);
-        weapons[4] = new WeaponMode("nh.air-raid.weapon-5", NHBullets.railGun1, 3f, 1f, 1.2f, 0.4f, 8f, 8f, 0.125f, 5f, 640f, 1);
-        weapons[5] = new WeaponMode("nh.air-raid.weapon-6", NHBullets.airRaidBomb, 1.2f, 0.8f, 0.8f, 1.3f, 2f, 8f, 1.2f, 10f, 120f, 2, 20);
+        weapons[0] = new WeaponMode("nh.air-raid.weapon-1", RaidBullets.raid_defaultLight, 1f, 0.01f, 0.2f, 1f, 1f, 8f, 1f, 0.5f, 80f, 10);
+        weapons[1] = new WeaponMode("nh.air-raid.weapon-2", TurretBullets.endOfEra_darkEnergy, 0.8f, 0.2f, 1f, 1.2f, 0.4f, 8f, 1.25f, 4f, 250f, 1);
+        weapons[2] = new WeaponMode("nh.air-raid.weapon-3", RaidBullets.raid_zetaRound, 0.6f, 0.2f, 0.5f, 0.5f, 2f, 8f, 2f, 1f, 100f, 4, 40);
+        weapons[3] = new WeaponMode("nh.air-raid.weapon-4", TurretBullets.executor_thermoCoreNegative, 0.1f, 0.05f, 0.4f, 0.2f, 4f, 8f, 0.625f, 2f, 80f, 40, 120);
+        weapons[4] = new WeaponMode("nh.air-raid.weapon-5", TurretBullets.railGun_irayrondPanel, 3f, 1f, 1.2f, 0.4f, 8f, 8f, 0.125f, 5f, 640f, 1);
+        weapons[5] = new WeaponMode("nh.air-raid.weapon-6", AirRaidBullets.airRaider_bomb, 1.2f, 0.8f, 0.8f, 1.3f, 2f, 8f, 1.2f, 10f, 120f, 2, 20);
 
         slotDefs[0] = new SlotDef("nh.air-raid.slot-charge", 280, new Seq<>());
         slotDefs[1] = new SlotDef("nh.air-raid.slot-control", 240, new Seq<>());
@@ -606,7 +608,7 @@ public class AirRaider extends CommandableBlock {
             float lightningScale = Mathf.clamp(tierGate * 0.4f + amountGate * 0.4f + electric01 * 0.2f, 0f, 1f);
             stats.lightningDamage = mode.maxLightningDmg * lightningScale;
 
-            if (mode.bullet instanceof LightningLinkerBulletType) {
+            if (LightningLinkerPreset.find(mode.bullet) != null) {
                 BulletType src = mode.bullet;
                 float radiusCap = Math.max(src.splashDamageRadius, MIN_SPLASH_RADIUS) * radiusMul;
                 stats.splashRadius = Math.min(stats.splashRadius, radiusCap);
@@ -704,7 +706,7 @@ public class AirRaider extends CommandableBlock {
             WeaponMode mode = weapons[weaponIndex];
             BulletType copy = mode.bullet.copy();
             Color ammoColor = stats.ammoColor;
-            boolean linker = copy instanceof LightningLinkerBulletType;
+            boolean linker = LightningLinkerPreset.find(copy) != null;
 
             if (linker) {
                 BulletType src = mode.bullet;
@@ -728,10 +730,10 @@ public class AirRaider extends CommandableBlock {
                 copy.hitColor = back.cpy();
                 copy.lightColor = back.cpy();
                 copy.lightningColor = back.cpy();
-                copy.despawnEffect = NHFx.energyCircleOut(copy.splashDamageRadius * 1.5f);
-                copy.hitEffect = NHFx.largeDarkEnergyHit;
-                copy.shootEffect = NHFx.darkEnergyShootBig;
-                copy.smokeEffect = NHFx.darkEnergySmokeBig;
+                copy.despawnEffect = FxBuilder.energyCircleOut(copy.splashDamageRadius * 1.5f);
+                copy.hitEffect = FxPresets.largeDarkEnergyHit;
+                copy.shootEffect = FxPresets.darkEnergyShootBig;
+                copy.smokeEffect = FxPresets.darkEnergySmokeBig;
 
                 if (copy.fragBullet != null) {
                     BulletType frag = copy.fragBullet.copy();
@@ -744,8 +746,8 @@ public class AirRaider extends CommandableBlock {
                     frag.hitColor = back.cpy();
                     frag.lightColor = back.cpy();
                     frag.lightningColor = back.cpy();
-                    frag.trailEffect = NHFx.polyTrail(4.65f, 22f);
-                    frag.hitEffect = frag.despawnEffect = NHFx.darkErnExplosion;
+                    frag.trailEffect = FxBuilder.polyTrail(4.65f, 22f);
+                    frag.hitEffect = frag.despawnEffect = FxPresets.darkErnExplosion;
                     copy.fragBullet = frag;
                     if (shareInterval) {
                         copy.intervalBullet = frag;
@@ -781,10 +783,11 @@ public class AirRaider extends CommandableBlock {
                 copy.collideFloor = false;
             }
 
-            if (copy instanceof AccelBulletType accel) {
-                accel.velocityBegin = copy.speed;
-                accel.velocityIncrease = 0f;
-                accel.disableAccel();
+            AccelBehavior accelModule = AccelBehavior.find(copy);
+            if (accelModule != null) {
+                accelModule.velocityBegin = copy.speed;
+                accelModule.velocityIncrease = 0f;
+                accelModule.disableAccel();
                 copy.homingPower = 0f;
                 copy.homingRange = 0f;
                 copy.despawnHit = true;
@@ -793,11 +796,11 @@ public class AirRaider extends CommandableBlock {
 
             float maxDist = Math.max(world.unitWidth() + world.unitHeight(), 64f);
             copy.lifetime = maxDist / copy.speed + 45f;
-            if (!(copy instanceof LightningLinkerBulletType)) {
+            if (LightningLinkerPreset.find(copy) == null) {
                 copy.range = copy.speed * copy.lifetime;
             }
 
-            if (copy instanceof BasicBulletType basic && !(copy instanceof LightningLinkerBulletType)) {
+            if (copy instanceof BasicBulletType basic && LightningLinkerPreset.find(copy) == null) {
                 basic.width = stats.size;
                 basic.height = stats.size * 3.1f;
                 basic.frontColor = ammoColor.cpy().lerp(Color.white, 0.25f);
@@ -811,17 +814,17 @@ public class AirRaider extends CommandableBlock {
                 copy.lightningColor = ammoColor.cpy();
             }
 
-            if (copy instanceof AccelBulletType) {
+            if (accelModule != null) {
                 Color fx = ammoColor.cpy();
                 float blastSize = Math.max(72f, copy.splashDamageRadius * 0.65f);
-                if (mode.bullet == NHBullets.blastEnergyPst) {
-                    copy.hitEffect = NHFx.crossBlast(fx, blastSize);
-                    copy.despawnEffect = NHFx.hyperBlast(fx);
+                if (mode.bullet == TurretBullets.executor_thermoCorePositive) {
+                    copy.hitEffect = FxBuilder.crossBlast(fx, blastSize);
+                    copy.despawnEffect = FxBuilder.hyperBlast(fx);
                 } else {
-                    copy.hitEffect = NHFx.lightningHitLarge(fx);
-                    copy.despawnEffect = NHFx.crossBlast(fx, blastSize);
+                    copy.hitEffect = FxBuilder.lightningHitLarge(fx);
+                    copy.despawnEffect = FxBuilder.crossBlast(fx, blastSize);
                 }
-                copy.shootEffect = NHFx.shootCircleSmall(fx);
+                copy.shootEffect = FxBuilder.shootCircleSmall(fx);
             }
 
             if (!linker) {
@@ -963,29 +966,7 @@ public class AirRaider extends CommandableBlock {
         }
 
         private Effect makeFlameEffect(float flamePercent, float radius, boolean plasma) {
-            return new Effect(1f, e -> {
-            }) {
-                @Override
-                public void create(float x, float y, float rotation, Color color, Object data) {
-                    if (flamePercent <= 1f) return;
-                    float chance = Mathf.clamp(flamePercent / 200f, 0.05f, 1f);
-                    if (plasma) {
-                        if (data instanceof Bullet b) {
-                            UltFire.createChance(x, y, radius, chance, b.team);
-                        } else {
-                            UltFire.create(x, y, radius);
-                        }
-                    } else if (Mathf.chance(chance)) {
-                        Tile tile = world.tileWorld(x, y);
-                        if (tile != null) Fires.create(tile);
-                        for (int i = 0; i < 4; i++) {
-                            if (!Mathf.chance(chance * 0.45f)) continue;
-                            Tile around = world.tileWorld(x + Mathf.range(radius * 0.35f), y + Mathf.range(radius * 0.35f));
-                            if (around != null) Fires.create(around);
-                        }
-                    }
-                }
-            };
+            return FxBuilder.ignite_airRaider(flamePercent, radius, plasma);
         }
 
         public void tryLaunchRaid() {

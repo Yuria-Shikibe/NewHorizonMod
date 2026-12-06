@@ -1,5 +1,39 @@
 package newhorizon.expand.entities;
 
+import arc.graphics.Blending;
+import arc.graphics.Color;
+import arc.graphics.g2d.*;
+import arc.math.Angles;
+import arc.math.Interp;
+import arc.math.Rand;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import arc.struct.Seq;
+import arc.util.Tmp;
+import mindustry.content.Fx;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Layer;
+import mindustry.graphics.Pal;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import arc.Core;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.TextureRegion;
@@ -20,23 +54,27 @@ import mindustry.gen.*;
 import mindustry.graphics.Drawf;
 import mindustry.world.Tile;
 import mindustry.world.meta.Attribute;
+import newhorizon.content.FxPresets;
 import newhorizon.NewHorizon;
-import newhorizon.content.NHBullets;
 import newhorizon.content.NHColor;
 import newhorizon.content.NHStatusEffects;
+import newhorizon.content.bullets.SpecialBullets;
 
 import static arc.graphics.g2d.Draw.alpha;
 import static arc.graphics.g2d.Draw.rect;
 import static mindustry.Vars.*;
 
 public class UltFire extends Fire {
-    public static final float baseLifetime = 1200f;
-    public static TextureRegion[] ultRegion = new TextureRegion[40];
-    public static final Effect remove = new Effect(70f, e -> {
+    private static final Effect remove_ultFire = new Effect(70f, e -> {
         alpha(e.fout());
-        rect(ultRegion[((int) (e.rotation + e.fin() * Fire.frames)) % Fire.frames], e.x + Mathf.randomSeedRange((int) e.y, 2), e.y + Mathf.randomSeedRange((int) e.x, 2));
+        rect(UltFire.ultRegion[((int) (e.rotation + e.fin() * Fire.frames)) % Fire.frames], e.x + Mathf.randomSeedRange((int) e.y, 2), e.y + Mathf.randomSeedRange((int) e.x, 2));
         Drawf.light(e.x, e.y, 50f + Mathf.absin(5f, 5f), NHColor.lightSkyBack, 0.6f * e.fout());
     });
+
+
+    public static final float baseLifetime = 1200f;
+    public static TextureRegion[] ultRegion = new TextureRegion[40];
+
 
     public static void create(float x, float y, Team team) {
         Tile tile = Vars.world.tile(World.toTile(x), World.toTile(y));
@@ -146,7 +184,7 @@ public class UltFire extends Fire {
 
                 if (flammability > 0.0F && (fireballTimer += Time.delta * Mathf.clamp(flammability / 10.0F, 0.0F, 1.5F)) >= 40.0F) {
                     fireballTimer = 0.0F;
-                    NHBullets.ultFireball.createNet(Team.derelict, x, y, Mathf.random(360.0F), 1.0F, 1.0F, 1.0F);
+                    SpecialBullets.ultFireball.createNet(Team.derelict, x, y, Mathf.random(360.0F), 1.0F, 1.0F, 1.0F);
                 }
 
                 if ((damageTimer += Time.delta) >= 40.0F) {
@@ -204,6 +242,6 @@ public class UltFire extends Fire {
     }
 
     public void removeEffect() {
-        remove.at(x, y, animation);
+        remove_ultFire.at(x, y, animation);
     }
 }

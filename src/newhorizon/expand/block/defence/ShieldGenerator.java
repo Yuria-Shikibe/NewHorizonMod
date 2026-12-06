@@ -39,7 +39,7 @@ import mindustry.world.blocks.defense.turrets.BaseTurret;
 import mindustry.world.meta.BlockGroup;
 import mindustry.world.meta.Env;
 import mindustry.world.meta.Stat;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxBuilder;
 import newhorizon.content.NHItems;
 import newhorizon.content.NHSounds;
 import newhorizon.content.NHStatusEffects;
@@ -139,9 +139,9 @@ public class ShieldGenerator extends BaseTurret {
         public float buildup, radscl, hit, warmup;
         public float targetAngel = 90f;
         public Seq<Bullet> absorbedBullets = new Seq<>();
-        public Vec2 backCenter;
-        public Vec2 rightCenter;
-        public Vec2 leftCenter;
+        public Vec2 backCenter = new Vec2();
+        public Vec2 rightCenter = new Vec2();
+        public Vec2 leftCenter = new Vec2();
         protected Rand rand = new Rand(id);
         protected Rect rect = new Rect();
 
@@ -149,9 +149,9 @@ public class ShieldGenerator extends BaseTurret {
         public void created() {
             super.created();
 
-            backCenter = new Vec2(x - Angles.trnsx(rotation - 180, 16), y - Angles.trnsy(rotation - 180, 16));
-            rightCenter = backCenter.cpy().add(Angles.trnsx(rotation - shieldArc / 2, 250), Angles.trnsy(rotation - shieldArc / 2, 250));
-            leftCenter = backCenter.cpy().add(Angles.trnsx(rotation + shieldArc / 2, 250), Angles.trnsy(rotation + shieldArc / 2, 250));
+            backCenter.set(x - Angles.trnsx(rotation - 180, 16), y - Angles.trnsy(rotation - 180, 16));
+            rightCenter.set(backCenter).add(Angles.trnsx(rotation - shieldArc / 2, 250), Angles.trnsy(rotation - shieldArc / 2, 250));
+            leftCenter.set(backCenter).add(Angles.trnsx(rotation + shieldArc / 2, 250), Angles.trnsy(rotation + shieldArc / 2, 250));
         }
 
         public Float config() {
@@ -179,7 +179,7 @@ public class ShieldGenerator extends BaseTurret {
             Draw.z(Layer.turret);
             Drawf.shadow(turret, x - elevation, y - elevation, rotation - 90);
             Draw.rect(turret, x, y, rotation - 90);
-            if (!broken & radscl > 0) {
+            if (!broken && radscl > 0) {
                 drawShield();
             }
 
@@ -204,6 +204,7 @@ public class ShieldGenerator extends BaseTurret {
             updateLerpAngel();
             updateConsume();
             updateShield();
+            updateShieldEffects();
             updateBullet();
             updateUnit();
 
@@ -218,11 +219,11 @@ public class ShieldGenerator extends BaseTurret {
             if (unit != null && unit.isShooting()) {
                 targetAngel = Angles.angle(x, y, unit.aimX(), unit.aimY());
             }
-            rotation = Angles.moveToward(rotation, targetAngel, rotateSpeed * efficiency);
+            rotation = Angles.moveToward(rotation, targetAngel, rotateSpeed * edelta());
 
-            backCenter = new Vec2(x - Angles.trnsx(rotation - 180, 16), y - Angles.trnsy(rotation - 180, 16));
-            rightCenter = backCenter.cpy().add(Angles.trnsx(rotation - shieldArc / 2, 250), Angles.trnsy(rotation - shieldArc / 2, 250));
-            leftCenter = backCenter.cpy().add(Angles.trnsx(rotation + shieldArc / 2, 250), Angles.trnsy(rotation + shieldArc / 2, 250));
+            backCenter.set(x - Angles.trnsx(rotation - 180, 16), y - Angles.trnsy(rotation - 180, 16));
+            rightCenter.set(backCenter).add(Angles.trnsx(rotation - shieldArc / 2, 250), Angles.trnsy(rotation - shieldArc / 2, 250));
+            leftCenter.set(backCenter).add(Angles.trnsx(rotation + shieldArc / 2, 250), Angles.trnsy(rotation + shieldArc / 2, 250));
 
         }
 
@@ -254,7 +255,18 @@ public class ShieldGenerator extends BaseTurret {
             }
 
             if (hit > 0f) {
-                hit -= 1f / 5f * Time.delta;
+                hit -= 1f / 5f * delta();
+            }
+        }
+
+        private void updateShieldEffects() {
+            if (!state.isPlaying() || broken || radscl <= 0.01f) return;
+
+            if (Mathf.chanceDelta(10f / 60f)) {
+                float sin1 = (Mathf.sin(Time.time / 30f) * 0.12f + 1f) * radscl;
+                Tmp.v2.set(backCenter);
+                PosLightning.createEffect(Tmp.v2, rightCenter, team.color, 1, 2 * sin1);
+                PosLightning.createEffect(Tmp.v2, leftCenter, team.color, 1, 2 * sin1);
             }
         }
 
@@ -278,7 +290,7 @@ public class ShieldGenerator extends BaseTurret {
                                 }
                                 hit += bullet.damage / recoverSpeed;
                                 buildup += bullet.damage;
-                                NHFx.sharpBlastRand(team.color, Color.white, nAng, 90f, 65, Mathf.clamp(bullet.damage / 1200) * 100f).at(bullet);
+                                FxBuilder.shieldBlast_shieldGenerator(team.color, Color.white, nAng, 90f, 65, Mathf.clamp(bullet.damage / 1200) * 100f).at(bullet);
                             }
                         }
                 );
@@ -292,10 +304,10 @@ public class ShieldGenerator extends BaseTurret {
                     float angel = Angles.angle(backCenter.x, backCenter.y, unit.x, unit.y);
                     boolean in = Angles.within(rotation, angel, shieldArc / 2);
                     if (dst < 260 && dst > 220 && in) {
-                        Vec2 vec2 = new Vec2(unit.x - backCenter.x, unit.y - backCenter.y);
+                        Tmp.v1.set(unit.x - backCenter.x, unit.y - backCenter.y);
                         unit.apply(NHStatusEffects.emp3);
                         unit.vel.setZero();
-                        unit.move(vec2.setLength(0.5f));
+                        unit.move(Tmp.v1.setLength(0.5f));
                         hit += unit.hitSize * 4 / recoverSpeed;
                         buildup += unit.hitSize * 4;
                     }
@@ -310,14 +322,6 @@ public class ShieldGenerator extends BaseTurret {
             float xStart = backCenter.x;
             float yStart = backCenter.y;
 
-            Vec2 vec = new Vec2(xStart, yStart);
-
-            if (state.isPlaying() && radscl > 0.01f) {
-                if (Mathf.chanceDelta(10f / 60f)) {
-                    PosLightning.createEffect(vec, rightCenter, team.color, 1, 2 * sin1);
-                    PosLightning.createEffect(vec, leftCenter, team.color, 1, 2 * sin1);
-                }
-            }
             drawPulse();
             drawWave();
             drawTransfer();
@@ -373,7 +377,7 @@ public class ShieldGenerator extends BaseTurret {
             Draw.z(Layer.effect);
 
             for (int i = 0; i < 10; i++) {
-                Rand rand = new Rand(id + i);
+                rand.setSeed(id + i);
                 float fin = (rand.random(1f) + base) % 1f, fout = 1f - fin;
 
                 float deg = rand.random(360f);
@@ -405,13 +409,13 @@ public class ShieldGenerator extends BaseTurret {
                 float xEnd = Angles.trnsx(deg, dst);
                 float yEnd = Angles.trnsy(deg, dst);
 
-                Vec2 pos = backCenter.cpy().add(xEnd, yEnd);
+                Tmp.v2.set(backCenter).add(xEnd, yEnd);
 
-                float ang = Angles.angle(x, y, pos.x, pos.y);
+                float ang = Angles.angle(x, y, Tmp.v2.x, Tmp.v2.y);
                 float start = rand.random(0.2f, 0.4f);
 
                 Tmp.v1.set(x, y);
-                Tmp.v1.lerp(pos, fin * start + (1 - start));
+                Tmp.v1.lerp(Tmp.v2, fin * start + (1 - start));
                 Fill.poly(Tmp.v1.x, Tmp.v1.y, 6, rand.random(5f, 8f) * fin * radscl, ang + rand.random(-30, 30));
             }
         }

@@ -35,11 +35,10 @@ public class NHContent extends Content {
 
     public static TextureRegion
             crossRegion, sourceCenter, timeIcon, xenIcon,
-            iconLevel, ammoInfo, arrowRegion, pointerRegion, icon, icon2, upgrade, upgrade2,danger,
+            iconLevel, ammoInfo, arrowRegion, pointerRegion, icon, icon2, upgrade, upgrade2, danger,
             linkArrow, activeBoost,
-            beamLaser, beamLaserEnd, beamLaserInner, beamLaserInnerEnd;
-
-    public static TextureRegion //UI
+            beamLaser, beamLaserEnd, beamLaserInner, beamLaserInnerEnd,
+            // UI
             raid, objective, fleet, capture, adfsds;
 
     public static Attribute quantum, density;

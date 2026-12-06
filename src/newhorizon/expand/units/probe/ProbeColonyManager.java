@@ -1,5 +1,8 @@
 package newhorizon.expand.units.probe;
 
+import newhorizon.content.units.AncientUnitTypes;
+
+
 import arc.Events;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Lines;
@@ -27,7 +30,6 @@ import mindustry.type.ItemStack;
 import mindustry.type.UnitType;
 import mindustry.world.Tile;
 import mindustry.world.Block;
-import newhorizon.content.NHUnitTypes;
 import newhorizon.expand.logic.ThreatLevel;
 import newhorizon.expand.units.ai.ProbeAI;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
@@ -475,9 +477,9 @@ public final class ProbeColonyManager {
         if (active >= max || factory.scannerChildren > 0 || Time.time < factory.scannerCooldownUntil) return;
 
         Building target = findScanTarget(factory);
-        if (target == null || NHUnitTypes.probeScannerPhantom == null) return;
+        if (target == null || AncientUnitTypes.probeScannerPhantom == null) return;
 
-        ProbeScannerEntity scanner = (ProbeScannerEntity) NHUnitTypes.probeScannerPhantom.create(factory.team);
+        ProbeScannerEntity scanner = (ProbeScannerEntity) AncientUnitTypes.probeScannerPhantom.create(factory.team);
         scanner.ownerId = factory.id();
         scanner.targetTile = target.tile.array();
         scanner.set(factory.x, factory.y);
@@ -854,8 +856,8 @@ public final class ProbeColonyManager {
     }
 
     private static void spawnMiningPhantom(ProbeEntity factory) {
-        if (NHUnitTypes.probeMiningPhantom == null) return;
-        ProbeMiningEntity miner = (ProbeMiningEntity) NHUnitTypes.probeMiningPhantom.create(factory.team);
+        if (AncientUnitTypes.probeMiningPhantom == null) return;
+        ProbeMiningEntity miner = (ProbeMiningEntity) AncientUnitTypes.probeMiningPhantom.create(factory.team);
         miner.ownerId = factory.id();
         miner.set(factory.x + Mathf.random(-16f, 16f), factory.y + Mathf.random(-16f, 16f));
         miner.health = Math.max(1f, factory.maxHealth * 0.1f);
@@ -866,7 +868,7 @@ public final class ProbeColonyManager {
     }
 
     private static void maintainMiningSupport(ProbeEntity factory) {
-        if (factory == null || !factory.factory || NHUnitTypes.probeMiningPhantom == null) return;
+        if (factory == null || !factory.factory || AncientUnitTypes.probeMiningPhantom == null) return;
         Seq<ProbeEntity> group = teams.get(factory.team.id);
         int workers = group == null ? 0 : group.count(probe -> !probe.factory && !probe.factoryCandidate && probe.factoryId == factory.id());
         if (workers > 0) {

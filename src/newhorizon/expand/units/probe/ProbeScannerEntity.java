@@ -22,7 +22,7 @@ import mindustry.world.Tile;
 import newhorizon.expand.entities.EntityRegister;
 import newhorizon.expand.units.AdaptedTimedKillUnit;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
-import newhorizon.util.func.NHMath;
+import newhorizon.util.func.MathUtil;
 import newhorizon.util.graphic.DrawFunc;
 
 public class ProbeScannerEntity extends AdaptedTimedKillUnit {
@@ -167,7 +167,7 @@ public class ProbeScannerEntity extends AdaptedTimedKillUnit {
                 Mathf.sinDeg(Time.time * 1.35f) * offset);
 
         float distance = Mathf.dst(x, y, center.x, center.y);
-        float angle = NHMath.acosRad(Mathf.clamp(size / Math.max(distance, 0.001f), -1f, 1f)) * Mathf.radiansToDegrees;
+        float angle = MathUtil.acosRad(Mathf.clamp(size / Math.max(distance, 0.001f), -1f, 1f)) * Mathf.radiansToDegrees;
         float angleTo = angleTo(center.x, center.y);
         float residual = 90f - angle;
         float rotation = scanProgress * SCAN_ROTATE_SCALE + Time.time / 4f;

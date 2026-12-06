@@ -1,5 +1,9 @@
 package newhorizon.expand.game;
 
+import newhorizon.content.units.AirUnitTypes;
+import newhorizon.content.units.AncientUnitTypes;
+
+
 import arc.Events;
 import arc.struct.IntMap;
 import arc.struct.Seq;
@@ -13,7 +17,6 @@ import mindustry.game.Team;
 import newhorizon.content.NHItems;
 import newhorizon.content.NHLogic;
 import newhorizon.content.NHStatusEffects;
-import newhorizon.content.NHUnitTypes;
 import newhorizon.expand.logic.components.ActionBus;
 import newhorizon.expand.logic.components.action.EventInterventionAction;
 
@@ -260,10 +263,10 @@ public class DefaultSpecialEvent {
                         Triggers.coreItemsAll(NHItems.presstanium, 200, NHItems.juniorProcessor, 200)
                 )
                 .loop(300)
-                .unit(NHUnitTypes.rhino, 1, u -> u
+                .unit(AirUnitTypes.rhino, 1, u -> u
                         .item(NHItems.zeta, 200)
                         .status(StatusEffects.overdrive, 600f))
-                .unit(NHUnitTypes.gather, 2, u -> u.status(StatusEffects.overdrive, 600f)));
+                .unit(AirUnitTypes.gather, 2, u -> u.status(StatusEffects.overdrive, 600f)));
 
         register(101, new SpecialEvent.Builder()
                 .ally()
@@ -276,8 +279,8 @@ public class DefaultSpecialEvent {
                         Triggers.coreItemsAll(NHItems.multipleSteel, 500, NHItems.zeta, 1000)
                 )
                 .once()
-                .unit(NHUnitTypes.saviour, 1, u -> u.status(NHStatusEffects.overphased, 480f))
-                .unit(NHUnitTypes.naxos, 2));
+                .unit(AirUnitTypes.saviour, 1, u -> u.status(NHStatusEffects.overphased, 480f))
+                .unit(AirUnitTypes.naxos, 2));
 
         register(102, new SpecialEvent.Builder()
                 .ally()
@@ -286,8 +289,8 @@ public class DefaultSpecialEvent {
                 .spawnRange(160f)
                 .trigger(Triggers.waveAtLeast(100))
                 .once()
-                .unit(NHUnitTypes.hurricane, 1, u -> u.status(StatusEffects.overdrive, 600f))
-                .unit(NHUnitTypes.longinus, 2, u -> u.status(StatusEffects.overdrive, 600f)));
+                .unit(AirUnitTypes.hurricane, 1, u -> u.status(StatusEffects.overdrive, 600f))
+                .unit(AirUnitTypes.longinus, 2, u -> u.status(StatusEffects.overdrive, 600f)));
 
         register(200, new SpecialEvent.Builder()
                 .enemy()
@@ -299,10 +302,10 @@ public class DefaultSpecialEvent {
                         Triggers.coreItemsAll(NHItems.darkEnergy, 10000, NHItems.hyperProcessor, 10000, NHItems.hadronicomp, 10000)
                 )
                 .once()
-                .unit(NHUnitTypes.nucleoid, 1, u -> u
+                .unit(AncientUnitTypes.nucleoid, 1, u -> u
                         .status(NHStatusEffects.overphased, 900f))
-                .unit(NHUnitTypes.pester, 2, u -> u
+                .unit(AncientUnitTypes.pester, 2, u -> u
                         .status(NHStatusEffects.overphased, 900f))
-                .unit(NHUnitTypes.guardian, 4, u -> u.status(NHStatusEffects.overphased, 600f)));
+                .unit(AirUnitTypes.guardian, 4, u -> u.status(NHStatusEffects.overphased, 600f)));
     }
 }

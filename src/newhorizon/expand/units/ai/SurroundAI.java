@@ -3,7 +3,7 @@ package newhorizon.expand.units.ai;
 import arc.math.Angles;
 import arc.math.geom.Vec2;
 import mindustry.ai.types.FlyingAI;
-import newhorizon.util.func.NHMath;
+import newhorizon.util.func.MathUtil;
 
 import static mindustry.Vars.state;
 
@@ -27,7 +27,7 @@ public class SurroundAI extends FlyingAI {
             float ang;
 
             if (dst > unit.type.range * 0.975f) {
-                ang = unit.angleTo(target) + NHMath.asinDeg(unit.type.range * 0.95f / dst);
+                ang = unit.angleTo(target) + MathUtil.asinDeg(unit.type.range * 0.95f / dst);
                 inbound = false;
             } else if (dst > unit.type.range * 0.725f) {
                 if (!inbound) ang = angleVertical();

@@ -12,7 +12,6 @@ import mindustry.graphics.Pal;
 import mindustry.ui.Styles;
 import mindustry.ui.dialogs.BaseDialog;
 import mindustry.ui.dialogs.ContentInfoDialog;
-import newhorizon.content.NHBlocks;
 import newhorizon.content.NHContent;
 import newhorizon.content.NHSectorPresents;
 import newhorizon.content.blocks.DefenseBlock;
@@ -46,7 +45,7 @@ public class NewFeatureDialog extends BaseDialog {
                 new FeatureLog("v230-storage", "v230-storage-desc", FeatureLog.featureType.CONTENT, SpecialBlock.accumulatingStorage),
                 new FeatureLog("v230-defense", "v230-defense-desc", FeatureLog.featureType.CONTENT, DefenseBlock.plasmaMembrane),
                 new FeatureLog("v230-compatibility", "v230-compatibility-desc", FeatureLog.featureType.IMPROVE, PowerBlock.differentialReactor),
-                new FeatureLog("v230-fixes", "v230-fixes-desc", FeatureLog.featureType.FIX, NHBlocks.airRaider),
+                new FeatureLog("v230-fixes", "v230-fixes-desc", FeatureLog.featureType.FIX, DefenseBlock.airRaider),
         };
     }
 
@@ -78,7 +77,7 @@ public class NewFeatureDialog extends BaseDialog {
         main.pane(t -> {
             for (FeatureLog feature : getUpdateContent()) {
                 Table importantLabel = new Table(table -> {
-                    Label label = new Label("[ancient]<<IMPORTANT UPDATE>>");
+                    Label label = new Label(Core.bundle.get("nh.new-feature.important-banner"));
                     label.setStyle(Styles.techLabel);
                     label.setFontScale(1.25f);
                     table.add(label).row();

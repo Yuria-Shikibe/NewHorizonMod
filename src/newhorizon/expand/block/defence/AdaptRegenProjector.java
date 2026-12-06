@@ -5,10 +5,8 @@ import arc.graphics.g2d.TextureRegion;
 import arc.math.Mathf;
 import arc.struct.EnumSet;
 import arc.struct.IntFloatMap;
-import arc.struct.IntSet;
 import arc.struct.Seq;
 import arc.util.Eachable;
-import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.content.Fx;
 import mindustry.entities.Effect;
@@ -26,7 +24,6 @@ import newhorizon.content.NHStats;
 import static mindustry.Vars.*;
 
 public class AdaptRegenProjector extends Block {
-    private static final IntSet taken = new IntSet();
     private static final IntFloatMap mendMap = new IntFloatMap();
     private static long lastUpdateFrame = -1;
 
@@ -119,7 +116,6 @@ public class AdaptRegenProjector extends Block {
 
         public void updateTargets() {
             targets.clear();
-            taken.clear();
             indexer.eachBlock(team, Tmp.r1.setCentered(x, y, range * tilesize), b -> true, targets::add);
         }
 
@@ -132,7 +128,7 @@ public class AdaptRegenProjector extends Block {
 
             //TODO should warmup depend on didRegen?
             warmup = Mathf.approachDelta(warmup, didRegen ? 1f : 0f, 1f / 70f);
-            totalTime += warmup * Time.delta;
+            totalTime += warmup * delta();
             didRegen = false;
             anyTargets = false;
 
@@ -144,7 +140,7 @@ public class AdaptRegenProjector extends Block {
             anyTargets = targets.contains(Building::damaged);
 
             if (efficiency > 0) {
-                if ((optionalTimer += Time.delta * optionalEfficiency) >= optionalUseTime) {
+                if ((optionalTimer += delta() * optionalEfficiency) >= optionalUseTime) {
                     consume();
                     optionalTimer = 0f;
                 }

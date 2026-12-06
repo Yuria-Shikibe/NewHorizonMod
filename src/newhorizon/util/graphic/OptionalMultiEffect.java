@@ -12,15 +12,8 @@ public class OptionalMultiEffect extends MultiEffect {
     }
 
     @Override
-    public void init() {
-        if (effects.length == 0)
-            throw new IllegalArgumentException("The MultiEffect must contains at least one effect");
-        super.init();
-    }
-
-    @Override
     public void create(float x, float y, float rotation, Color color, Object data) {
-        if (!shouldCreate()) return;
+        if (!shouldCreate() || effects.length == 0) return;
 
         if (NHSetting.enableDetails()) {
             for (Effect effect : effects) {

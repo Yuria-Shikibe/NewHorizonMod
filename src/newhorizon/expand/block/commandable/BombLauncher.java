@@ -24,7 +24,8 @@ import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.graphics.Trail;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.util.func.NHFunc;
 
@@ -55,8 +56,8 @@ public class BombLauncher extends CommandableAttackerBlock {
     @Override
     public void init() {
         super.init();
-        if (bullet.shootEffect == NHFx.boolSelector)
-            bullet.shootEffect = NHFx.square(baseColor, 50f, 6, size * tilesize * 2f, size);
+        if (bullet.shootEffect == FxPresets.boolSelector)
+            bullet.shootEffect = FxBuilder.square(baseColor, 50f, 6, size * tilesize * 2f, size);
     }
 
     @Override

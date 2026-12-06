@@ -5,7 +5,6 @@ import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Lines;
 import arc.math.Mathf;
 import arc.struct.ObjectSet;
-import arc.util.Time;
 import arc.util.Tmp;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
@@ -88,6 +87,7 @@ public class RemoteCoreStorage extends StorageBlock {
     public class RemoteCoreStorageBuild extends StorageBuild {
         public float warmup = 0;
         public float progress = 0;
+        private final ItemModule emptyItems = new ItemModule();
 
         @Override
         public void onRemoved() {
@@ -110,7 +110,7 @@ public class RemoteCoreStorage extends StorageBlock {
                 else warmup = Mathf.lerpDelta(warmup, 0, 0.03f);
             }
 
-            progress += warmup * efficiency * Time.delta;
+            progress += warmup * edelta();
 
             if (Mathf.equal(warmup, 1, 0.015F)) {
                 if (linkedCore == null || !linkedCore.isValid() && core() != null) {
@@ -119,7 +119,7 @@ public class RemoteCoreStorage extends StorageBlock {
                 }
             } else {
                 linkedCore = null;
-                items = new ItemModule();
+                items = emptyItems;
             }
         }
 

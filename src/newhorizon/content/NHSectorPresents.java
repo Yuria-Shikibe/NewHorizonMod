@@ -12,15 +12,16 @@ import mindustry.type.SectorPreset;
 import mindustry.world.blocks.campaign.LandingPad;
 
 public class NHSectorPresents {
-    public static SectorPreset primaryBase;
-    public static SectorPreset landingPoint;
-    public static SectorPreset relicAccess;
-    public static SectorPreset streamStation;
-    public static SectorPreset edgeZone;
-    public static SectorPreset crossBranch;
-    public static SectorPreset interferedArray;
-    public static SectorPreset hollow;
-    public static SectorPreset frozenPeaks;
+    public static SectorPreset
+            primaryBase,
+            landingPoint,
+            relicAccess,
+            streamStation,
+            edgeZone,
+            crossBranch,
+            interferedArray,
+            hollow,
+            frozenPeaks;
     private static boolean campaignEventsRegistered;
     private static boolean landingPointTransitionPending;
 
@@ -91,7 +92,7 @@ public class NHSectorPresents {
         if (rules.sector == primaryBase.sector && !primaryBase.sector.info.wasCaptured
                 && primaryBase.sector.info.attempts == 0) {
             rules.loadout = primaryBase.generator.map.rules().loadout;
-        }
+                }
     }
 
     public static void applyCampaignMapRules(Rules rules) {

@@ -1,5 +1,38 @@
 package newhorizon.content.blocks;
 
+import arc.Core;
+import arc.graphics.Blending;
+import arc.graphics.g2d.*;
+import arc.math.Rand;
+import arc.math.geom.Position;
+import arc.math.geom.Rect;
+import arc.math.geom.Vec2;
+import arc.scene.ui.layout.Scl;
+import arc.struct.Seq;
+import arc.util.pooling.Pools;
+import mindustry.Vars;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.graphics.Drawf;
+import mindustry.gen.Fire;
+import mindustry.graphics.Trail;
+import mindustry.type.UnitType;
+import mindustry.ui.Fonts;
+import newhorizon.NHSetting;
+import newhorizon.expand.entities.UltFire;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.DrawFunc;
+import newhorizon.util.graphic.NHTrail;
+import newhorizon.util.graphic.NHTrailPolyRenderer;
+import newhorizon.util.graphic.OptionalMultiEffect;
+import newhorizon.util.struct.Vec2Seq;
+import static arc.graphics.g2d.Draw.rect;
+import static arc.graphics.g2d.Draw.*;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
@@ -10,6 +43,8 @@ import arc.math.Mathf;
 import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.content.Fx;
+import mindustry.content.Items;
+import mindustry.content.Liquids;
 import mindustry.entities.Effect;
 import mindustry.gen.Building;
 import mindustry.graphics.Layer;
@@ -19,9 +54,12 @@ import mindustry.type.ItemStack;
 import mindustry.type.LiquidStack;
 import mindustry.world.Block;
 import mindustry.world.blocks.production.GenericCrafter;
+import mindustry.world.blocks.production.SolidPump;
 import mindustry.world.draw.*;
+import mindustry.world.meta.Attribute;
+import newhorizon.content.FxBuilder;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHColor;
-import newhorizon.content.NHFx;
 import newhorizon.content.NHItems;
 import newhorizon.content.NHLiquids;
 import newhorizon.expand.block.drawer.*;
@@ -36,9 +74,10 @@ import static newhorizon.util.func.NHFunc.rand;
 
 public class ProductionBlock {
     public static Block
-            sandCracker, decoherenceReverser, tungstenReconstructor, titaniumReconstructor, /*resourceConvertor,*/ oilRefiner, scanCollector, advancedScanCollector,
+            sandCracker, decoherenceReverser, tungstenReconstructor, titaniumReconstructor, /*resourceConvertor,*/
+            oilRefiner, scanCollector, advancedScanCollector,
             resonanceMiningFacility, interlockingDrill, beamMiningFacility, implosionMiningFacility,
-            airRadiator, liquidRadiator, compoundHydrator;
+            airRadiator, liquidRadiator, compoundHydrator, largeWaterExtractor;
 
     public static void load() {
 
@@ -108,15 +147,9 @@ public class ProductionBlock {
                     new DrawRegion()
             );
 
-            craftEffect = NHFx.hugeSmokeGray;
+            craftEffect = FxPresets.hugeSmokeGray;
 
-            updateEffect = new Effect(80f, e -> {
-                Fx.rand.setSeed(e.id);
-                Draw.color(Color.lightGray, Color.gray, e.fin());
-                Angles.randLenVectors(e.id, 4, 2.0F + 12.0F * e.fin(Interp.pow3Out), (x, y) -> {
-                    Fill.circle(e.x + x, e.y + y, e.fout() * Fx.rand.random(1, 2.5f));
-                });
-            }).layer(Layer.blockOver + 1);
+            updateEffect = FxPresets.factorySmoke;
 
             consumePower(5f);
         }};
@@ -152,10 +185,9 @@ public class ProductionBlock {
                     new DrawRegion()
             );
 
-            craftEffect = NHFx.square(NHColor.darkEnrColor, 60, 6, 16, 2);
-            updateEffect = NHFx.square(NHColor.processorBlue, 60, 2, 12, 2);
+            craftEffect = FxBuilder.square(NHColor.darkEnrColor, 60, 6, 16, 2);
+            updateEffect = FxBuilder.square(NHColor.processorBlue, 60, 2, 12, 2);
         }};
-
 
         tungstenReconstructor = new GenericCrafter("tungsten-reconstructor") {{
             requirements(Category.production, with(
@@ -208,7 +240,7 @@ public class ProductionBlock {
 
             rotate = false;
 
-            craftEffect = updateEffect = NHFx.square(NHColor.thurmixRed, 10, 6, 16, 3);
+            craftEffect = updateEffect = FxBuilder.square(NHColor.thurmixRed, 10, 6, 16, 3);
 
             consumePower(300f / 60f);
 
@@ -242,58 +274,58 @@ public class ProductionBlock {
                     new DrawRegion()
             );
 
-            craftEffect = updateEffect = NHFx.square(Pal.accent, 60, 6, 12, 2);
+            craftEffect = updateEffect = FxBuilder.square(Pal.accent, 60, 6, 12, 2);
         }};
 
         compoundHydrator = new GenericCrafter("compound-hydrator") {{
-//            baseEfficiency = 1f;
-//            attribute = NHContent.quantum;
-//            boostScale = 0.25f;
-//            maxBoost = 2f;
+            //            baseEfficiency = 1f;
+            //            attribute = NHContent.quantum;
+            //            boostScale = 0.25f;
+            //            maxBoost = 2f;
 
-            size = 3;
-            squareSprite = false;
-            health = 560;
+                        size = 3;
+                        squareSprite = false;
+                        health = 560;
 
-            requirements(Category.crafting, with(
-                    NHItems.beryllium, 120,
-                    NHItems.silicon, 60,
-                    NHItems.presstanium, 40,
-                    NHItems.oxide,40
-            ));
-            hasPower = true;
-            consumePower(6f);
-            hasLiquids = true;
+                        requirements(Category.crafting, with(
+                                NHItems.beryllium, 120,
+                                NHItems.silicon, 60,
+                                NHItems.presstanium, 40,
+                                NHItems.oxide,40
+                        ));
+                        hasPower = true;
+                        consumePower(6f);
+                        hasLiquids = true;
 
-            consumeLiquids(LiquidStack.with(
-                    NHLiquids.nitrogen, 6f / 60f,
-                    NHLiquids.hydrogen, 18f / 60f
-            ));
-            consumeItem(NHItems.oxide, 1);
+                        consumeLiquids(LiquidStack.with(
+                                NHLiquids.nitrogen, 6f / 60f,
+                                NHLiquids.hydrogen, 18f / 60f
+                        ));
+                        consumeItem(NHItems.oxide, 1);
 
-            outputLiquid = new LiquidStack(NHLiquids.ammonia, 48f/60f);
-            craftTime = 120f;
+                        outputLiquid = new LiquidStack(NHLiquids.ammonia, 48f/60f);
+                        craftTime = 120f;
 
-            liquidCapacity = 180f;
-            itemCapacity = 16;
+                        liquidCapacity = 180f;
+                        itemCapacity = 16;
 
-            drawer = new DrawMulti(
-                    new DrawRegion("-bottom"),
-                    new DrawPistons() {{
-                        sinMag = 2.75f;
-                        sinScl = 5f;
-                        sides = 4;
-                        lenOffset += 0.25f;
-                        angleOffset = 45f;
-                        sideOffset = Mathf.PI / 2f;
-                    }},
-                    new DrawLiquidTile(NHLiquids.ammonia, 38f / 4f),
-                    new DrawDefault(),
-                    new DrawGlowRegion() {{
-                        color = NHLiquids.ammonia.color;
-                        alpha = 0.721f;
-                    }}
-            );
+                        drawer = new DrawMulti(
+                                new DrawRegion("-bottom"),
+                                new DrawPistons() {{
+                                    sinMag = 2.75f;
+                                    sinScl = 5f;
+                                    sides = 4;
+                                    lenOffset += 0.25f;
+                                    angleOffset = 45f;
+                                    sideOffset = Mathf.PI / 2f;
+                                }},
+                                new DrawLiquidTile(NHLiquids.ammonia, 38f / 4f),
+                                new DrawDefault(),
+                                new DrawGlowRegion() {{
+                                    color = NHLiquids.ammonia.color;
+                                    alpha = 0.721f;
+                                }}
+                        );
         }};
         /*
 
@@ -352,7 +384,6 @@ public class ProductionBlock {
             consumeLiquid(NHLiquids.ammonia, 6f / 60f).boost();
         }};
 
-
         resonanceMiningFacility = new AdaptDrill("resonance-mining-facility") {{
             requirements(Category.production, with(
                     NHItems.hardLight, 40,
@@ -378,7 +409,7 @@ public class ProductionBlock {
                 Draw.color(e.color, Color.white, e.fout() * 0.66f);
                 Draw.alpha(0.55f * e.fout() + 0.5f);
                 Angles.randLenVectors(e.id, 2, 4f + e.finpow() * 17f, (x, y) -> {
-                    Fill.square(e.x + x, e.y + y, e.fout() * rand(e.id).random(2.5f, 4));
+                    Fill.square(e.x + x, e.y + y, e.fout() * NHFunc.rand(e.id).random(2.5f, 4));
                 });
             });
             updateEffectChance = 0.06f;
@@ -424,13 +455,7 @@ public class ProductionBlock {
             warmupSpeed = 0.035f;
 
             drillEffect = Fx.mineHuge;
-            updateEffect = new Effect(30f, e -> {
-                Draw.color(e.color, Color.white, e.fout() * 0.66f);
-                Draw.alpha(0.55f * e.fout() + 0.5f);
-                Angles.randLenVectors(e.id, 2, 4f + e.finpow() * 17f, (x, y) -> {
-                    Fill.square(e.x + x, e.y + y, e.fout() * rand(e.id).random(2.5f, 4), 45);
-                });
-            });
+            updateEffect = FxPresets.drillDustSquare45;
             updateEffectChance = 0.06f;
 
             drawer = new DrawMulti(
@@ -463,53 +488,12 @@ public class ProductionBlock {
             warmupSpeed = 0.035f;
 
             drillEffect = Fx.mineHuge;
-            updateEffect = new Effect(30f, e -> {
-                Draw.color(e.color, Color.white, e.fout() * 0.66f);
-                Draw.alpha(0.55f * e.fout() + 0.5f);
-                Angles.randLenVectors(e.id, 4, 4f + e.finpow() * 17f, (x, y) -> {
-                    Fill.poly(e.x + x, e.y + y, 3, e.fout() * rand(e.id).random(2.5f, 4), rand(e.id).random(360f));
-                });
-            });
+            updateEffect = FxPresets.drillDustPoly;
             updateEffectChance = 0.04f;
 
             drawer = new DrawMulti(
                     new DrawRegion("-bottom"),
-                    new DrawBlock() {
-                        @Override
-                        public void draw(Building build) {
-                            if (!(build instanceof AdaptDrill.AdaptDrillBuild drill)
-                                    || drill.dominantItem == null
-                                    || drill.warmup <= 0.001f) return;
-
-                            float base = Time.time / 25f;
-                            Tmp.c1.set(drill.dominantItem.color).lerp(Color.white, 0.2f).a(drill.warmup);
-                            Draw.color(Tmp.c1);
-                            Lines.stroke(1.2f);
-
-                            for (int i = 0; i < 32; i++) {
-                                rand.setSeed(build.id + i);
-                                float fin = (rand.random(1f) + base) % 1f;
-                                float angle = rand.random(360f);
-                                float len = 13.5f * Interp.pow2.apply(1f - fin);
-                                Lines.lineAngle(
-                                        build.x + Angles.trnsx(angle, len),
-                                        build.y + Angles.trnsy(angle, len),
-                                        angle, 6f * fin
-                                );
-                            }
-
-                            float pulse = Mathf.sinDeg(Time.time * 1.2f);
-                            Tmp.c1.set(build.team.color).lerp(Color.white, 0.4f).a(drill.warmup / 1.1f);
-                            Draw.color(Tmp.c1);
-                            Fill.circle(build.x, build.y, 3f + pulse);
-                            Lines.stroke(1.3f);
-                            Lines.circle(build.x, build.y, 6f + pulse);
-                            Fill.light(build.x, build.y, Lines.circleVertices(15f), 15f, Color.clear, Tmp.c1);
-
-                            Lines.stroke(1f);
-                            Draw.reset();
-                        }
-                    },
+                    new DrawDrillImplosion(),
                     new DrawRegion("-top"),
                     new DrawTeamTop(),
                     new DrawDrillOreTop()
@@ -536,20 +520,11 @@ public class ProductionBlock {
                     }},
                     new DrawRegion("-top"),
                     new DrawTeamTop(),
-                    new DrawRotation() {
-                        {
-                            suffix = "-rot";
-                            layer = Layer.blockOver;
-                            drawType = DrawRotation.DRAW_Y_MIRROR;
-                        }
-
-                        @Override
-                        public void draw(Building build) {
-                            if (build instanceof DrillModule.DrillModuleBuild b && b.drillBuild != null) {
-                                super.draw(b);
-                            }
-                        }
-                    }
+                    new DrawDrillModuleRotation() {{
+                        suffix = "-rot";
+                        layer = Layer.blockOver;
+                        drawType = DRAW_Y_MIRROR;
+                    }}
             );
 
             buildType = () -> new DrillModuleBuild() {
@@ -572,27 +547,23 @@ public class ProductionBlock {
                     new DrawLiquidTile(),
                     new DrawRegion("-top"),
                     new DrawTeamTop(),
-                    new DrawRotation() {
-                        {
-                            suffix = "-rot";
-                            layer = Layer.blockOver;
-                            drawType = DrawRotation.DRAW_Y_MIRROR;
-                        }
-
-                        @Override
-                        public void draw(Building build) {
-                            if (build instanceof DrillModule.DrillModuleBuild b && b.drillBuild != null) {
-                                super.draw(b);
-                            }
-                        }
-                    }
+                    new DrawDrillModuleRotation() {{
+                        suffix = "-rot";
+                        layer = Layer.blockOver;
+                        drawType = DRAW_Y_MIRROR;
+                    }}
             );
-
         }};
 
         /*
         beamMiningFacility = new AdaptDrill("beam-mining-facility") {{
-            requirements(Category.production, with(NHItems.metalOxhydrigen, 60, Items.tungsten, 90, Items.surgeAlloy, 80, Items.phaseFabric, 60, NHItems.zeta, 60));
+            requirements(Category.production, with(
+                    NHItems.metalOxhydrigen, 60,
+                    Items.tungsten, 90,
+                    Items.surgeAlloy, 80,
+                    Items.phaseFabric, 60,
+                    NHItems.zeta, 60
+            ));
             mineOres.add(new Item[]{Items.sand, Items.scrap, Items.copper, Items.lead, Items.coal, Items.titanium, Items.beryllium, Items.thorium, Items.tungsten, NHItems.zeta});
 
             health = 1200;
@@ -605,14 +576,7 @@ public class ProductionBlock {
 
             maxModules = 4;
 
-            updateEffect = new Effect(30f, e -> {
-                Rand rand = rand(e.id);
-                Draw.color(e.color, Color.white, e.fout() * 0.66f);
-                Draw.alpha(0.55f * e.fout() + 0.5f);
-                Angles.randLenVectors(e.id, 2, 4f + e.finpow() * 17f, (x, y) -> {
-                    Fill.square(e.x + x, e.y + y, e.fout() * rand.random(2.5f, 4), 45);
-                });
-            });
+            updateEffect = FxPresets.drillDustSquare45;
             updateEffectChance = 0.06f;
 
             drawer = b -> {
@@ -680,14 +644,7 @@ public class ProductionBlock {
 
             updateEffectChance = 0.04f;
 
-            updateEffect = new Effect(30f, e -> {
-                Rand rand = rand(e.id);
-                Draw.color(e.color, Color.white, e.fout() * 0.66f);
-                Draw.alpha(0.55f * e.fout() + 0.5f);
-                Angles.randLenVectors(e.id, 4, 4f + e.finpow() * 17f, (x, y) -> {
-                    Fill.poly(e.x + x, e.y + y, 3, e.fout() * rand.random(2.5f, 4), rand.random(360));
-                });
-            });
+            updateEffect = FxPresets.drillDustPoly;
 
             drawer = b -> {
                 rand.setSeed(b.id);
@@ -772,7 +729,6 @@ public class ProductionBlock {
             convertMul.put(Items.beryllium, -0.25f);
             convertMul.put(Items.thorium, -0.5f);
 
-
             Color flameColor = Color.valueOf("f58349"), midColor = Color.valueOf("f2d585");
             float flameRad = 1f, circleSpace = 2f, flameRadiusScl = 8f, flameRadiusMag = 0.6f, circleStroke = 1.5f;
 
@@ -832,7 +788,6 @@ public class ProductionBlock {
             convertMul.put(Items.tungsten, 0.5f);
             convertMul.put(Items.beryllium, 0f);
 
-
             Color flameColor = NHColor.darkEnrFront, midColor = NHColor.darkEnr;
             float flameRad = 1f, circleSpace = 2f, flameRadiusScl = 8f, flameRadiusMag = 0.6f, circleStroke = 1.5f;
 
@@ -886,7 +841,6 @@ public class ProductionBlock {
                 Draw.color(module.team.color, Color.white, 0.2f);
                 Lines.stroke(1.2f * module.smoothWarmup);
 
-
                 float ang1 = DrawFunc.rotator_90(DrawFunc.cycle(Time.time / 4f, 0, 45), 0.15f);
                 float ang2 = DrawFunc.rotator_90(DrawFunc.cycle(Time.time / 3f, 0, 120), 0.15f);
 
@@ -899,5 +853,15 @@ public class ProductionBlock {
         }};
 
          */
+        largeWaterExtractor = new SolidPump("large-water-extractor") {{
+            size = 3;
+            pumpAmount = 0.31f;
+            requirements(Category.production, ItemStack.with(NHItems.presstanium, 50, NHItems.juniorProcessor, 45, Items.tungsten, 30, Items.titanium, 30));
+            result = Liquids.water;
+            liquidCapacity = 60f;
+            rotateSpeed = 1.4f;
+            attribute = Attribute.water;
+            consumePower(4f);
+        }};
     }
 }

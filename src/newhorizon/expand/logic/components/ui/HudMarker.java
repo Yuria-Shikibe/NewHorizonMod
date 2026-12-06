@@ -99,6 +99,8 @@ public class HudMarker extends Table {
     protected Prov<Float> lifeTimerProv;
     protected Boolp removeCheck = () -> false;
     protected boolean removing;
+    private String displayLabel = "";
+    private int displayLabelSecond = Integer.MIN_VALUE;
     public final Seq<UnitPreview> unitPreviews = new Seq<>();
 
     public HudMarker() {
@@ -234,7 +236,16 @@ public class HudMarker extends Table {
     }
 
     public Prov<String> displayText() {
-        return () -> "World Event";
+        return () -> Core.bundle.get("mod.ui.world-event");
+    }
+
+    protected String displayLabelText() {
+        int second = (int) (elapsed() / Time.toSeconds);
+        if (second != displayLabelSecond) {
+            displayLabelSecond = second;
+            displayLabel = "     " + displayText().get();
+        }
+        return displayLabel;
     }
 
     public Table getDisplayStack() {
@@ -243,8 +254,8 @@ public class HudMarker extends Table {
             t.add(new Stack(
                     new Table(table -> table.add(new DelaySlideBar(
                             () -> markColor,
-                            () -> "     " + displayText().get(),
-                            () -> Mathf.clamp(elapsed() / duration)
+                            this::displayLabelText,
+                            () -> Mathf.clamp(elapsed() / Math.max(duration, Mathf.FLOAT_ROUNDING_ERROR))
                     )).padLeft(20f).height(40).expandX().fillX()),
                     new Table(table -> table.image(icon).color(markColor).size(54).pad(-8).expandX().left()),
                     new Table(table -> table.table(buttons -> {

@@ -151,3 +151,11 @@ android/libs/
 /.run/
 /data/
 /sfx-source/
+
+## Local AI documentation (kept out of VCS to avoid massive doc noise)
+/Docs/
+/doc/
+/Tools/.generated/
+
+## External reference repositories (read-only snapshots, not part of the mod)
+/external/

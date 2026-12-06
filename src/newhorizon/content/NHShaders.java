@@ -25,13 +25,15 @@ import static mindustry.Vars.renderer;
 public class NHShaders {
     public static ModShader gravityTrap, quantum, statusXWave, hexShield;
     public static MatterStormShader matterStorm;
-    public static ModSurfaceShader luminousQuantum;
-    public static ModSurfaceShader displaceGlitch;
+    public static ModSurfaceShader
+            luminousQuantum,
+            displaceGlitch;
     public static GalaxyNebulaShader galaxyNebula;
     public static ShieldQuantumShader shieldQuantum;
     public static ShieldQuantumCompositeShader shieldQuantumComposite;
-    public static Shader trail;
-    public static Shader trailPoly;
+    public static Shader
+            trail,
+            trailPoly;
 
     public static float alphaInner, alphaOuter;
 

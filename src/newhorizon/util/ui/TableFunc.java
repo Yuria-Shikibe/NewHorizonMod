@@ -3,7 +3,6 @@ package newhorizon.util.ui;
 import arc.Core;
 import arc.func.Boolp;
 import arc.func.Cons;
-import arc.func.Floatp;
 import arc.func.Prov;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -17,7 +16,6 @@ import arc.math.Mathf;
 import arc.math.geom.Geometry;
 import arc.math.geom.Point2;
 import arc.math.geom.Vec2;
-import arc.scene.Element;
 import arc.scene.actions.Actions;
 import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
@@ -28,13 +26,11 @@ import arc.scene.ui.layout.Scl;
 import arc.scene.ui.layout.Table;
 import arc.util.Align;
 import arc.util.Log;
-import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.Vars;
 import mindustry.content.UnitTypes;
 import mindustry.core.UI;
 import mindustry.core.World;
-import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
 import mindustry.gen.Groups;
 import mindustry.gen.Icon;
@@ -55,19 +51,15 @@ import newhorizon.util.PixelArtGenerator;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.ui.dialog.DebugDialog;
 
-import java.lang.reflect.Field;
 import java.text.DecimalFormat;
 
 import static mindustry.Vars.*;
 
 
 public class TableFunc {
-    public static final String tabSpace = "    ";
     public static final float LEN = 60f;
     public static final float OFFSET = 12f;
-    public static final TextArea textArea = Vars.headless ? null : new TextArea("");
     private static final Vec2 ctrlVec = new Vec2();
-    private static final int tableZ = 2;
     private static final DecimalFormat df = new DecimalFormat("######0.0");
     private static final Vec2 point = new Vec2(-1, -1);
     private static final Table starter = new Table(Tex.paneSolid) {
@@ -77,7 +69,6 @@ public class TableFunc {
     private static int spawnNum = 1;
     private static Team selectTeam = Team.sharded;
     private static UnitType selected = UnitTypes.alpha;
-    private static long lastToast;
     private static Table pTable = new Table(), floatTable = new Table();
 
     public static float softUiScale() {
@@ -145,30 +136,8 @@ public class TableFunc {
         return df.format(value);
     }
 
-    public static String judge(boolean value) {
-        return value ? "[heal]" + Core.bundle.get("yes") + "[]" : "[#ff7b69]" + Core.bundle.get("no") + "[]";
-    }
-
-    public static String getPercent(float value) {
-        return Mathf.floor(value * 100) + "%";
-    }
-
     private static boolean pointValid() {
         return point.x >= 0 && point.y >= 0 && point.x <= world.width() * tilesize && point.y <= world.height() * tilesize;
-    }
-
-    @SuppressWarnings("ResultOfMethodCallIgnored")
-    public static int getLineNum(String string) {
-        string.replaceAll("\r", "\n");
-        return string.split("\n").length;
-    }
-
-    public static void disableTable() {
-        Core.scene.root.removeChild(starter);
-    }
-
-    public static void showTable() {
-        Core.scene.root.addChildAt(3, starter);
     }
 
     public static void showInner(Table parent, Table children) {
@@ -217,36 +186,6 @@ public class TableFunc {
         }).grow().row();
 
         Core.scene.root.addChildAt(1, starter);
-    }
-
-    public static void buildBulletTypeInfo(Table t, BulletType type) {
-        t.table(table -> {
-            if (type == null) return;
-            Class<?> typeClass = type.getClass();
-            Field[] fields = typeClass.getFields();
-            for (Field field : fields) {
-                try {
-                    if (field.getGenericType().toString().equals("boolean"))
-                        table.add(new StringBuilder().append("[gray]").append(field.getName()).append(": ").append(judge(field.getBoolean(type))).append("[]")).left().row();
-                    if (field.getGenericType().toString().equals("float") && field.getFloat(type) > 0)
-                        table.add(new StringBuilder().append("[gray]").append(field.getName()).append(": [accent]").append(field.getFloat(type)).append("[]")).left().row();
-                    if (field.getGenericType().toString().equals("int") && field.getInt(type) > 0)
-                        table.add(new StringBuilder().append("[gray]").append(field.getName()).append(": [accent]").append(field.getInt(type)).append("[]")).left().row();
-
-                    if (field.getType().getSimpleName().equals("BulletType")) {
-                        BulletType inner = (BulletType) field.get(type);
-                        if (inner == null || inner.toString().equals("bullet#0") || inner.toString().equals("bullet#1") || inner.toString().equals("bullet#2"))
-                            continue;
-
-                        table.add("[gray]" + field.getName() + "{ ").left().row();
-                        table.table(in -> buildBulletTypeInfo(in, inner)).padLeft(LEN).row();
-                        table.add("[gray]}").left().row();
-                    }
-                } catch (IllegalAccessException err) {
-                    throw new RuntimeException(err);
-                }
-            }
-        }).row();
     }
 
     public static Table tableImageShrink(TextureRegion tex, float size, Table table) {
@@ -352,18 +291,6 @@ public class TableFunc {
 
         Core.scene.root.addChildAt(Math.max(parentT.getZIndex() - 1, 0), pTable);
         Core.scene.root.addChildAt(Math.max(parentT.getZIndex() - 2, 0), floatTable);
-    }
-
-    public static void countdown(Element e, Floatp remainTime) {
-        e.addListener(new Tooltip(t2 -> {
-            t2.background(Tex.bar);
-            t2.color.set(Color.black);
-            t2.color.a = 0.35f;
-            t2.add("Remain Time: 00:00 ").update(l -> {
-                float remain = remainTime.get();
-                l.setText("[gray]Remain Time: " + ((remain / Time.toSeconds > 15) ? "[]" : "[accent]") + Mathf.floor(remain / Time.toMinutes) + ":" + Mathf.floor((remain % Time.toMinutes) / Time.toSeconds));
-            }).left().fillY().growX().row();
-        }));
     }
 
     public static void link(Table parent, Links.LinkEntry link) {

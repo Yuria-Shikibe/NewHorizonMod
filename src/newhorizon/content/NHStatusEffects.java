@@ -46,7 +46,7 @@ public class NHStatusEffects {
                 reloadMultiplier = 0.95f;
 
                 effectChance = 0.085f;
-                effect = EffectWrapper.wrap(NHFx.hitSparkLarge, NHColor.ancientLightMid);
+                effect = EffectWrapper.wrap(FxPresets.hitSparkLarge, NHColor.ancientLightMid);
             }
 
             @Override
@@ -56,7 +56,13 @@ public class NHStatusEffects {
                 unit.shield *= 0.985f;
 
                 if (unit.shield > 50f && Mathf.chanceDelta(0.065)) {
-                    NHFx.shuttle.at(unit.x + Mathf.random(unit.hitSize * 0.75f), unit.y + Mathf.random(unit.hitSize * 0.75f), 45, NHColor.ancient, Mathf.clamp(unit.shield, 1000, 6000) / Vars.tilesize / 22f);
+                    FxPresets.shuttle.at(
+                            unit.x + Mathf.random(unit.hitSize * 0.75f),
+                            unit.y + Mathf.random(unit.hitSize * 0.75f),
+                            45,
+                            NHColor.ancient,
+                            Mathf.clamp(unit.shield, 1000, 6000) / Vars.tilesize / 22f
+                    );
                     Effect.shake(3, 5, unit);
                 }
             }
@@ -114,7 +120,7 @@ public class NHStatusEffects {
             damageMultiplier = 0.75f;
 
             effectChance = 0.05f;
-            effect = NHFx.square45_4_45;
+            effect = FxPresets.square45_4_45;
             color = Pal.accent;
         }};
 
@@ -125,7 +131,7 @@ public class NHStatusEffects {
             speedMultiplier = 0.75f;
             reloadMultiplier = 0.75f;
             healthMultiplier = 0.75f;
-            effect = NHFx.ultFireBurn;
+            effect = FxPresets.ultFireBurn;
         }};
 
         scannerDown = new NHStatusEffect("scanner-down") {{
@@ -135,7 +141,7 @@ public class NHStatusEffects {
 
             effectChance = 0.2f;
             color = Pal.heal.cpy().lerp(Pal.lancerLaser, 0.5f);
-            effect = new MultiEffect(NHFx.squareRand(Pal.heal, 8f, 16f), NHFx.squareRand(Pal.lancerLaser, 8f, 16f));
+            effect = new MultiEffect(FxBuilder.squareRand(Pal.heal, 8f, 16f), FxBuilder.squareRand(Pal.lancerLaser, 8f, 16f));
         }};
 
         weak = new NHStatusEffect("weak") {{
@@ -143,15 +149,10 @@ public class NHStatusEffects {
             damageMultiplier = 0.8f;
             reloadMultiplier = 0.9f;
 
-
             color = NHColor.thurmixRed;
 
             effectChance = 0.25f;
-            effect = new MultiEffect(new Effect(30, e -> {
-                Draw.color(color);
-                float drawSize = 24f * e.fout();
-                Draw.rect(NHContent.pointerRegion, e.x, e.y - e.rotation * 24f * e.finpow(), drawSize, drawSize, -180);
-            }), NHFx.crossBlast(color, 30, 45));
+            effect = new MultiEffect(FxBuilder.pointerMarkDown(color), FxBuilder.crossBlast(color, 30, 45));
         }};
 
         phased = new NHStatusEffect("phased") {{
@@ -160,11 +161,10 @@ public class NHStatusEffects {
             damageMultiplier = 1.25f;
             healthMultiplier = 1.5f;
 
-
             color = NHColor.lightSkyBack;
 
             effectChance = 0.25f;
-            effect = NHFx.squareRand(color, 8f, 16f);
+            effect = FxBuilder.squareRand(color, 8f, 16f);
         }};
 
         end = new NHStatusEffect("end") {
@@ -177,11 +177,7 @@ public class NHStatusEffects {
                 speedMultiplier = 0.5f;
 
                 effectChance = 0.075f;
-                effect = new Effect(20f, 20f, e -> {
-                    Draw.color(Color.white, color, e.fin() + 0.35f);
-                    Lines.stroke(1.5f * e.fout(Interp.pow3Out));
-                    Lines.square(e.x, e.y, Mathf.randomSeed(e.id, 2f, 8f) * e.fin(Interp.pow2Out) + 6f, 45);
-                });
+                effect = FxBuilder.statusEnd_end(color);
             }
 
             @Override
@@ -191,7 +187,7 @@ public class NHStatusEffects {
 
                 if (!Vars.headless && Mathf.chanceDelta(0.1)) {
                     Tmp.v1.rnd(Mathf.random(unit.hitSize() / 3.5f, unit.hitSize()) * 2f);
-                    NHFx.shuttleLerp.at(unit.x + Tmp.v1.x, unit.y + Tmp.v1.y, Tmp.v1.angle(), color, Tmp.v1.len());
+                    FxPresets.shuttleLerp.at(unit.x + Tmp.v1.x, unit.y + Tmp.v1.y, Tmp.v1.angle(), color, Tmp.v1.len());
                 }
             }
         };
@@ -202,18 +198,14 @@ public class NHStatusEffects {
             speedMultiplier = 0.125f;
             color = NHColor.thermoPst;
             effectChance = 0.1f;
-            effect = new MultiEffect(new Effect(30, e -> {
-                Draw.color(color);
-                float drawSize = 24f * e.fout();
-                Draw.rect(NHContent.pointerRegion, e.x, e.y - e.rotation * 24f * e.finpow(), drawSize, drawSize, -180);
-            }), NHFx.lightningHitSmall(color));
+            effect = new MultiEffect(FxBuilder.pointerMarkDown(color), FxBuilder.lightningHitSmall(color));
         }};
 
         quantization = new NHStatusEffect("quantization") {{
             color = NHColor.darkEnrColor;
             effectChance = 0.1f;
             damage = -2f;
-            effect = NHFx.squareRand(color, 5f, 13f);
+            effect = FxBuilder.squareRand(color, 5f, 13f);
             buildSpeedMultiplier = speedMultiplier = damageMultiplier = reloadMultiplier = 1.25f;
             healthMultiplier = 0.75f;
         }};
@@ -241,7 +233,7 @@ public class NHStatusEffects {
             {
                 permanent = true;
                 this.color = Pal.gray;
-                this.speedMultiplier = 0.00001F;
+                this.speedMultiplier = 0.00001f;
             }
 
             @Override
@@ -252,7 +244,7 @@ public class NHStatusEffects {
         };
 
         emp1 = new NHStatusEffect("emp-1") {{
-            effect = NHFx.emped;
+            effect = FxPresets.emped;
             effectChance = 0.1f;
             reactive = false;
             speedMultiplier = 0.8f;
@@ -261,7 +253,7 @@ public class NHStatusEffects {
         }};
 
         emp2 = new NHStatusEffect("emp-2") {{
-            effect = NHFx.emped;
+            effect = FxPresets.emped;
             effectChance = 0.2f;
             reactive = false;
             speedMultiplier = 0.5f;
@@ -272,7 +264,7 @@ public class NHStatusEffects {
         }};
 
         emp3 = new NHStatusEffect("emp-3") {{
-            effect = NHFx.emped;
+            effect = FxPresets.emped;
             effectChance = 0.3f;
             reactive = false;
             speedMultiplier = 0.2f;
@@ -297,12 +289,7 @@ public class NHStatusEffects {
 
                 boolean shouldKill = unit.health() < unit.maxHealth() * killThreshold;
                 float size = unit.type.hitSize * (shouldKill ? 9f : 3f);
-                Effect eff = new Effect(120f, size * 2, e -> {
-                    color(NHColor.darkEnrFront, Color.white, e.fout() * 0.55f);
-                    for (int i = 0; i < 4; i++) {
-                        DrawFunc.tri(e.x, e.y, size / 20 * (e.fout() * 3f + 1) / 4 * (e.fout(Interp.pow3In) + 0.5f) / 1.5f, size * Mathf.curve(e.fin(), 0, 0.05f) * e.fout(Interp.pow3), i * 90 + 45);
-                    }
-                });
+                Effect eff = FxBuilder.statusCross_executionFlag(size);
                 for (int i = 0; i < 4; i++) {
                     eff.at(unit.x + Geometry.d4x(i) * unit.type.hitSize / 2f, unit.y + Geometry.d4y(i) * unit.type.hitSize / 2f);
                 }
@@ -328,7 +315,7 @@ public class NHStatusEffects {
                 Lines.stroke(Mathf.clamp(unit.hitSize / 40, 0.5f, 2.5f));
 
                 Lines.arc(unit.x, unit.y, unit.hitSize * 1.50f, scl);
-                Lines.arc(unit.x, unit.y, unit.hitSize * 2.00f, scl);
+                Lines.arc(unit.x, unit.y, unit.hitSize * 2f, scl);
 
                 Lines.stroke(Mathf.clamp(unit.hitSize / 20, 1f, 5f) * scl);
                 Lines.circle(unit.x, unit.y, unit.hitSize * 1.75f);
@@ -350,27 +337,7 @@ public class NHStatusEffects {
                     //for (int i = 0; i < 4; i++){
                     //    execution(unit.type.hitSize * 6f).at(unit.x, unit.y, 45 + 90 * i, NHColor.darkEnrFront);
                     //}
-                    Effect eff = new Effect(60, e -> {
-                        Draw.color(NHColor.darkEnrFront);
-                        Lines.stroke(Mathf.clamp(unit.hitSize / 40, 0.5f, 2.5f));
-
-                        float scl = e.fout(Interp.pow3Out);
-
-                        Lines.circle(unit.x, unit.y, unit.hitSize * 1.50f * scl);
-                        Lines.circle(unit.x, unit.y, unit.hitSize * 2.00f * scl);
-
-                        Lines.stroke(Mathf.clamp(unit.hitSize / 20, 1f, 5f));
-                        Lines.circle(unit.x, unit.y, unit.hitSize * 1.75f * scl);
-
-                        int step = (int) Mathf.clamp(unit.hitSize / 4, 8, 20);
-                        for (int i = 0; i < step; i++) {
-                            float rot = i * (360f / step);
-                            Tmp.v1.set(unit.hitSize * scl * 1.75f, 0).rotate(rot).add(unit);
-
-                            Drawf.tri(Tmp.v1.x, Tmp.v1.y, unit.hitSize * 0.1f, unit.hitSize * 0.50f * scl, rot);
-                            Drawf.tri(Tmp.v1.x, Tmp.v1.y, unit.hitSize * 0.1f, unit.hitSize * 0.50f * scl, rot + 180);
-                        }
-                    });
+                    Effect eff = FxBuilder.statusCollapse_accumulateFlag(unit);
                     eff.at(unit);
                     unit.apply(executionFlag, 60f);
                     unit.apply(immunityFlag, 90);
@@ -402,47 +369,11 @@ public class NHStatusEffects {
     }
 
     public static Effect execution(float scale) {
-        float xDst = scale * 1.25f;
-        float yDst = scale / 5f;
-        float step = scale / 100f;
-        return new Effect(75, e -> {
-            float alpha = e.fout(Interp.reverse);
-            Draw.color(NHColor.darkEnrFront);
-            rand.setSeed(e.id);
-            Lines.stroke(step / 1.5f);
-            for (float i = 0; i < xDst; i += step) {
-                float x = NHInterp.upThenFastDown.apply(rand.random(1f)) * xDst;
-                float y = rand.random(-yDst, yDst);
-                float xScl = Interp.reverse.apply(x / xDst);
-                float yScl = Interp.reverse.apply(Math.abs(y / yDst));
-
-                Draw.alpha(Interp.pow10Out.apply(alpha * xScl * yScl) * 0.5f);
-
-                Tmp.v1.set(x * Interp.reverse.apply(e.fin(Interp.pow2Out)) - rand.random(6, 10), y).rotate(e.rotation).add(e.x, e.y);
-                Lines.lineAngle(Tmp.v1.x, Tmp.v1.y, e.rotation, step * 15f + rand.random(step * 0.5f) * e.fout());
-            }
-        });
+        return FxBuilder.statusExecution_blackWall(scale);
     }
 
     public static Effect blast(float scale) {
-        float xDst = scale * 1.25f;
-
-        Effect rect = new Effect(100, xDst * 1.25f, e -> {
-            Draw.blend(Blending.additive);
-            float radius = e.fin(Interp.pow3Out) * xDst / 1.6f;
-            Fill.light(e.x, e.y, 4, radius, Tmp.c1.set(e.color).a(e.fout(Interp.pow5Out)), Color.clear);
-            Draw.blend();
-        }).layer(Layer.effect + 0.15f);
-
-        Effect rectOut = new Effect(90, xDst * 1.25f, e -> {
-            Draw.blend(Blending.additive);
-            float radius = e.fin(Interp.pow3Out) * xDst / 1.6f;
-            Fill.light(e.x, e.y, 4, radius, Color.clear, Tmp.c1.set(e.color).a(e.fout(Interp.pow5Out)));
-            Draw.blend();
-        }).layer(Layer.effect + 0.15f);
-        //Effect spark = NHFx.spreadOutSpark(120f, xDst + 40f, (int) (xDst / 2f), 4, 72f, 13f, 4f, Interp.pow3Out).startDelay(60);
-
-        return new MultiEffect(rect, rectOut);
+        return FxBuilder.statusExplosion_blackWall(scale);
     }
 
     public static class NHStatusEffect extends StatusEffect {

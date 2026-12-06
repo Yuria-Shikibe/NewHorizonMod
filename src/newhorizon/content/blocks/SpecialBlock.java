@@ -4,11 +4,11 @@ import mindustry.content.Items;
 import mindustry.type.Category;
 import mindustry.type.ItemStack;
 import mindustry.world.Block;
-import mindustry.world.blocks.storage.CoreBlock;
 import mindustry.world.blocks.storage.StorageBlock;
 import mindustry.world.meta.BuildVisibility;
 import newhorizon.content.NHItems;
 import newhorizon.content.units.CoreUnitTypes;
+import newhorizon.expand.block.special.AdaptCore;
 import newhorizon.expand.block.special.AdaptOverdriveProjector;
 import newhorizon.expand.block.special.AssignedBeacon;
 import newhorizon.expand.block.special.RemoteCoreStorage;
@@ -19,10 +19,10 @@ import static mindustry.type.ItemStack.with;
 public class SpecialBlock {
     public static Block
             coreConflux, coreArray, coreNexus, coreCluster,
-            standardStorage, heavyStorage, accumulatingStorage, remoteStorage, nexusCore, juniorModuleBeacon, seniorModuleBeacon;
+            standardStorage, heavyStorage, accumulatingStorage, remoteStorage, juniorModuleBeacon, seniorModuleBeacon;
 
     public static void load() {
-        coreConflux = new CoreBlock("core-conflux") {{
+        coreConflux = new AdaptCore("core-conflux") {{
             requirements(Category.effect, with(
                     NHItems.titanium, 1000,
                     NHItems.graphite, 500,
@@ -46,14 +46,13 @@ public class SpecialBlock {
             incinerateNonBuildable = false;
         }};
 
-        coreArray = new CoreBlock("core-array") {{
+        coreArray = new AdaptCore("core-array") {{
             requirements(Category.effect, with(
                     NHItems.juniorProcessor, 2000,
                     NHItems.metalOxhydrigen, 1000,
                     NHItems.multipleSteel, 1000,
                     NHItems.carbide, 1000
             ));
-
 
             size = 4;
             armor = 15f;
@@ -70,7 +69,7 @@ public class SpecialBlock {
             incinerateNonBuildable = false;
         }};
 
-        coreNexus = new CoreBlock("core-nexus") {{
+        coreNexus = new AdaptCore("core-nexus") {{
             requirements(Category.effect, with(
                     NHItems.multipleSteel, 4000,
                     NHItems.carbide, 4000,
@@ -78,7 +77,6 @@ public class SpecialBlock {
                     NHItems.phaseFabric, 3000,
                     NHItems.surgeAlloy, 3000
             ));
-
 
             size = 5;
             armor = 25f;
@@ -95,14 +93,13 @@ public class SpecialBlock {
             incinerateNonBuildable = false;
         }};
 
-        coreCluster = new CoreBlock("core-cluster") {{
+        coreCluster = new AdaptCore("core-cluster") {{
             requirements(Category.effect, with(
                     NHItems.zeta, 5000,
                     NHItems.seniorProcessor, 3000,
                     NHItems.irayrondPanel, 5000,
                     NHItems.setonAlloy, 5000
             ));
-
 
             size = 6;
             armor = 40f;

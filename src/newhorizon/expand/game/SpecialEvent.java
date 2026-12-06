@@ -27,7 +27,7 @@ import mindustry.world.Block;
 import mindustry.world.Tile;
 import mindustry.world.blocks.environment.Floor;
 import mindustry.world.blocks.payloads.BuildPayload;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.expand.entities.Spawner;
 import newhorizon.expand.logic.components.action.EventInterventionAction;
 import newhorizon.util.func.NHFunc;
@@ -103,7 +103,7 @@ public class SpecialEvent {
         if (!RaidLogic.isLogicSide() || !available()) return;
         Team spawnTeam = team != null ? team : resolveTeam();
 
-        NHFx.spawn.at(worldX, worldY, 12f, spawnTeam.color);
+        FxPresets.spawn.at(worldX, worldY, 12f, spawnTeam.color);
 
         long seed = syncSeed;
         Rand lifetimeRand = new Rand(syncSeed ^ 0xC0FFEE);

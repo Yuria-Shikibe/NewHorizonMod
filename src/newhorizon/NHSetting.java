@@ -7,6 +7,7 @@ import arc.scene.style.TextureRegionDrawable;
 import arc.scene.ui.CheckBox;
 import arc.scene.ui.Dialog;
 import arc.scene.ui.Label;
+import arc.scene.ui.Slider;
 import arc.scene.ui.layout.Table;
 import arc.struct.OrderedMap;
 import arc.struct.Seq;
@@ -239,10 +240,11 @@ public class NHSetting {
         public void buildTable(Table table) {
             table.table(t -> {
                 t.add(new Label(() -> Core.bundle.format("nh.setting." + key + ".name", getValue()))).padRight(6f).left();
-                t.row().slider(min, max, step, def, f -> {
+                Slider slider = t.row().slider(min, max, step, def, f -> {
                     settings.put(key, f);
                     onChange.get(f);
-                }).growX();
+                }).growX().get();
+                slider.setValue(Core.settings.getFloat(key, def));
                 t.row().table(i -> {
                     i.left();
                     i.defaults().left();

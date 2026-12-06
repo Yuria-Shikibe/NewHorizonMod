@@ -1,7 +1,13 @@
 package newhorizon.content.blocks;
 
 import arc.Core;
+import arc.graphics.g2d.Draw;
+import arc.math.Mathf;
+import arc.util.Eachable;
+import arc.util.io.Reads;
+import arc.util.io.Writes;
 import mindustry.content.Items;
+import mindustry.entities.units.BuildPlan;
 import mindustry.type.Category;
 import mindustry.world.Block;
 import mindustry.world.blocks.distribution.Conveyor;
@@ -10,8 +16,10 @@ import mindustry.world.blocks.distribution.OverflowGate;
 import mindustry.world.blocks.distribution.Router;
 import mindustry.world.blocks.liquid.LiquidJunction;
 import mindustry.world.blocks.liquid.LiquidRouter;
+import mindustry.world.blocks.sandbox.ItemSource;
 import mindustry.world.meta.BuildVisibility;
 import newhorizon.NewHorizon;
+import newhorizon.content.NHContent;
 import newhorizon.content.NHItems;
 import newhorizon.expand.block.distribution.delivery.CargoDeliveryDeposit;
 import newhorizon.expand.block.distribution.delivery.CargoDeliveryNode;
@@ -26,6 +34,7 @@ import newhorizon.expand.block.distribution.platform.FloatArmoredConveyor;
 import newhorizon.expand.block.distribution.platform.FloatMultiJunction;
 import newhorizon.expand.block.distribution.platform.FloatMultiRouter;
 
+import static mindustry.Vars.content;
 import static mindustry.type.ItemStack.with;
 
 public class DistributionBlock {
@@ -41,7 +50,8 @@ public class DistributionBlock {
             logisticsOmniSorter, logisticsOmniBlocker,
             conveyorBridge, conveyorBridgeExtend, conveyorUnloader, conveyorUnloaderFast, omniUnloader, rapidUnloader,
             conduitJunction, conduitRouter, liquidBridge, liquidBridgeExtend, liquidUnloader,
-            cargoDeliveryPlatform, cargoDeliveryNode, cargoDeliveryDeposit;
+            cargoDeliveryPlatform, cargoDeliveryNode, cargoDeliveryDeposit,
+            reinForcedItemSource;
 
     public static void load() {
         multiRouter = new FloatMultiRouter("multi-router") {{
@@ -191,17 +201,18 @@ public class DistributionBlock {
             placeableLiquid = true;
         }};
 
-        logisticsDirectionalOverflowGate = new OverflowDuct("logistics-directional-overflow-gate") {{
-            requirements(Category.distribution, with(
-                    NHItems.hardLight, 1
-            ));
-            buildVisibility = BuildVisibility.shown;
+        logisticsDirectionalOverflowGate = new OverflowDuct("logistics-directional-overflow-gate") {
+            {
+                requirements(Category.distribution, with(
+                        NHItems.hardLight, 1
+                ));
+                buildVisibility = BuildVisibility.shown;
 
-            health = 300;
-            speed = 4f;
+                health = 300;
+                speed = 4f;
 
-            placeableLiquid = true;
-        }
+                placeableLiquid = true;
+            }
 
             @Override
             public void load() {
@@ -210,18 +221,19 @@ public class DistributionBlock {
             }
         };
 
-        logisticsDirectionalUnderflowGate = new OverflowDuct("logistics-directional-underflow-gate") {{
-            requirements(Category.distribution, with(
-                    NHItems.hardLight, 1
-            ));
-            buildVisibility = BuildVisibility.shown;
+        logisticsDirectionalUnderflowGate = new OverflowDuct("logistics-directional-underflow-gate") {
+            {
+                requirements(Category.distribution, with(
+                        NHItems.hardLight, 1
+                ));
+                buildVisibility = BuildVisibility.shown;
 
-            health = 300;
-            speed = 4f;
+                health = 300;
+                speed = 4f;
 
-            invert = true;
-            placeableLiquid = true;
-        }
+                invert = true;
+                placeableLiquid = true;
+            }
             @Override
             public void load() {
                 super.load();
@@ -331,7 +343,6 @@ public class DistributionBlock {
 
             leaks = false;
             placeableLiquid = true;
-
         }};
 
         conduitJunction = new LiquidJunction("logistics-liquid-junction") {{
@@ -421,5 +432,58 @@ public class DistributionBlock {
 
         ((Conveyor) conveyor).junctionReplacement = logisticsJunction;
         ((Conveyor) conveyor).bridgeReplacement = conveyorBridge;
+        reinForcedItemSource = new ItemSource("reinforced-item-source") {
+            {
+                size = 1;
+                health = 800;
+                armor = 10;
+                buildVisibility = BuildVisibility.sandboxOnly;
+
+                buildType = () -> new ItemSourceBuild() {
+                    @Override
+                    public boolean canPickup() {
+                        return false;
+                    }
+
+                    @Override
+                    public void draw() {
+                        if (this.block.variants != 0 && this.block.variantRegions != null) {
+                            Draw.rect(
+                                    this.block.variantRegions[Mathf.randomSeed(this.tile.pos(), 0, Math.max(0, this.block.variantRegions.length - 1))],
+                                    this.x, this.y, this.drawrot()
+                            );
+                        } else {
+                            Draw.rect(this.block.region, this.x, this.y, this.drawrot());
+                        }
+
+                        this.drawTeamTop();
+
+                        if (outputItem == null) {
+                            Draw.rect(NHContent.crossRegion, x, y);
+                        } else {
+                            Draw.color(outputItem.color);
+                            Draw.rect(NHContent.sourceCenter, x, y);
+                            Draw.color();
+                        }
+                    }
+
+                    @Override
+                    public void write(Writes write) {
+                        write.str(outputItem == null ? "null-item" : outputItem.name);
+                    }
+
+                    @Override
+                    public void read(Reads read, byte revision) {
+                        outputItem = content.item(read.str());
+                    }
+                };
+            }
+
+            @Override
+            public void drawPlanConfig(BuildPlan plan, Eachable<BuildPlan> list) {
+                drawPlanConfigCenter(plan, plan.config, NewHorizon.name("source-center"), true);
+            }
+        };
+
     }
 }

@@ -25,7 +25,7 @@ import mindustry.world.blocks.payloads.UnitPayload;
 import mindustry.world.blocks.storage.CoreBlock;
 import newhorizon.NHGroups;
 import newhorizon.content.NHContent;
-import newhorizon.content.NHFx;
+import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.content.NHStatusEffects;
 import newhorizon.util.game.PosLightning;
@@ -210,7 +210,7 @@ public class Carrier extends NHBaseEntity implements Teamc, Rotc, Scaled {
                     intercepted = true;
                     toCarry.unit.damage(toCarry.unit.health * 0.3f);
                     PosLightning.createEffect(b, this, b.owner.color, 2, PosLightning.WIDTH);
-                    NHFx.square45_4_45.at(x, y, team.color);
+                    FxPresets.square45_4_45.at(x, y, team.color);
                 }
             });
         }

@@ -19,8 +19,6 @@ public class NHStats {
             payloadCapacity = new Stat("payload-capacity", StatCat.general),
             gravityRange = new Stat("gravity-gully-range", StatCat.general),
             maxLinks = new Stat("max-build-links", StatCat.function),
-            installableBlocks = new Stat("installable-blocks", StatCat.function),
-            compatibleBlocks = new Stat("compatible-blocks", StatCat.function),
             overrides = new Stat("overrides", StatCat.optional),
             baseRepairAmount = new Stat("base-repair-amount", StatCat.function),
             streamCap = new Stat("stream-cap", StatCat.function),

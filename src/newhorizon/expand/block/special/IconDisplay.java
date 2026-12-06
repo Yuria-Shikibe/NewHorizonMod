@@ -11,6 +11,7 @@ import arc.util.Scaling;
 import arc.util.Tmp;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
+import mindustry.ctype.Content;
 import mindustry.ctype.UnlockableContent;
 import mindustry.entities.units.BuildPlan;
 import mindustry.gen.Building;
@@ -27,6 +28,7 @@ import static mindustry.Vars.content;
 public class IconDisplay extends Block {
     public static boolean drawIconDisplayText = true;
     public TextureRegion maskRegion;
+    protected static Seq<UnlockableContent> cachedContents;
 
     public IconDisplay(String name) {
         super(name);
@@ -49,6 +51,7 @@ public class IconDisplay extends Block {
     public void load() {
         super.load();
         maskRegion = Core.atlas.find(name + "-mask");
+        cachedContents = null;
     }
 
     @Override
@@ -61,18 +64,20 @@ public class IconDisplay extends Block {
 
     public class IconDisplayBuild extends Building {
         public UnlockableContent displayContent;
-        public Seq<UnlockableContent> tmpSeq = new Seq<>();
 
         public Seq<UnlockableContent> displayContents() {
-            tmpSeq.clear();
-            tmpSeq.add(content.items().select(i -> !i.isHidden()));
-            tmpSeq.add(content.liquids().select(l -> !l.isHidden()));
-            tmpSeq.add(content.units().select(u -> !u.isHidden()));
-            tmpSeq.add(content.blocks().select(b -> !b.isHidden()));
-            tmpSeq.add(content.planets().select(p -> !p.accessible));
-            tmpSeq.add(content.statusEffects().select(e -> !e.isHidden()));
-            tmpSeq.add(content.sectors().select(s -> !s.isHidden()));
-            return tmpSeq.as();
+            if (cachedContents == null) {
+                Seq<UnlockableContent> contents = new Seq<>();
+                contents.add(content.items().select(i -> !i.isHidden()));
+                contents.add(content.liquids().select(l -> !l.isHidden()));
+                contents.add(content.units().select(u -> !u.isHidden()));
+                contents.add(content.blocks().select(b -> !b.isHidden()));
+                contents.add(content.planets().select(p -> p.accessible));
+                contents.add(content.statusEffects().select(e -> !e.isHidden()));
+                contents.add(content.sectors().select(s -> !s.isHidden()));
+                cachedContents = contents;
+            }
+            return cachedContents;
         }
 
         @Override
@@ -99,19 +104,24 @@ public class IconDisplay extends Block {
             if (value instanceof UnlockableContent) {
                 type = UnlockableContent.class;
                 cont = (UnlockableContent) value;
-            }
-            if (value instanceof Long num) {
-                int typeID = Point2.unpack(Math.toIntExact(num)).x;
-                int contID = Point2.unpack(Math.toIntExact(num)).y;
-                if (typeID < content.getContentMap().length && content.getContentMap()[typeID].get(contID) != null) {
-                    type = UnlockableContent.class;
-                    cont = (UnlockableContent) content.getContentMap()[typeID].get(contID);
+            } else if (value instanceof Long num && num >= Integer.MIN_VALUE && num <= Integer.MAX_VALUE) {
+                int packed = num.intValue();
+                int typeID = Point2.x(packed);
+                int contID = Point2.y(packed);
+                if (typeID >= 0 && typeID < content.getContentMap().length) {
+                    Seq<Content> typeContents = content.getContentMap()[typeID];
+                    if (typeContents != null && contID >= 0 && contID < typeContents.size) {
+                        if (typeContents.get(contID) instanceof UnlockableContent found) {
+                            type = UnlockableContent.class;
+                            cont = found;
+                        }
+                    }
                 }
             }
             if (builder != null && builder.isPlayer()) {
                 lastAccessed = builder.getPlayer().coloredName();
             }
-            if (block.configurations.containsKey(type) && content != null) {
+            if (cont != null && block.configurations.containsKey(type)) {
                 block.configurations.get(type).get(this, cont);
             }
         }
@@ -132,7 +142,7 @@ public class IconDisplay extends Block {
                 Draw.rect(maskRegion, x, y);
                 Tmp.v1.set(Scaling.bounded.apply(displayContent.uiIcon.width, displayContent.uiIcon.height, 6f * size, 6f * size));
                 Draw.rect(displayContent.uiIcon, x, y, Tmp.v1.x, Tmp.v1.y);
-                if (size == 2) DrawFunc.drawText(displayContent.localizedName, x, y + 8);
+                if (size == 2 && drawIconDisplayText) DrawFunc.drawText(displayContent.localizedName, x, y + 8);
             }
         }
 
@@ -147,7 +157,7 @@ public class IconDisplay extends Block {
         @Override
         public void read(Reads read, byte revision) {
             super.read(read, revision);
-            if (read.bool()) displayContent = (UnlockableContent) TypeIO.readContent(read);
+            displayContent = read.bool() ? (UnlockableContent) TypeIO.readContent(read) : null;
         }
     }
 }
