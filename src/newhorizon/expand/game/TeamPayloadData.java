@@ -11,7 +11,9 @@ import mindustry.game.Team;
 import mindustry.io.SaveFileReader;
 import mindustry.type.PayloadSeq;
 
+import java.io.ByteArrayInputStream;
 import java.io.DataInput;
+import java.io.DataInputStream;
 import java.io.DataOutput;
 import java.io.IOException;
 
@@ -66,31 +68,38 @@ public class TeamPayloadData implements SaveFileReader.CustomChunk {
 
     @Override
     public void write(DataOutput stream) throws IOException {
-        try (Writes write = new Writes(stream)) {
-            write.b(teamPayloadData.size);
-            teamPayloadData.each((team, payloadSeq) -> {
-                write.b(team.id);
-                payloadSeq.write(write);
-            });
-        }
+        // SaveVersion shares this output with the remaining custom chunks.
+        // Closing the Writes wrapper here would close that shared output.
+        Writes write = new Writes(stream);
+        write.b(teamPayloadData.size);
+        teamPayloadData.each((team, payloadSeq) -> {
+            write.b(team.id);
+            payloadSeq.write(write);
+        });
     }
 
     @Override
     public void read(DataInput stream) throws IOException {
         teamPayloadData.clear();
-        try (Reads read = new Reads(stream)) {
-            int size = read.b();
-            for (int i = 0; i < size; i++) {
-                Team team = Team.get(read.b());
-                PayloadSeq payloadSeq = new PayloadSeq();
-                payloadSeq.read(read);
-                teamPayloadData.put(team, payloadSeq);
-            }
+        Reads read = new Reads(stream);
+        int size = read.b();
+        for (int i = 0; i < size; i++) {
+            Team team = Team.get(read.b());
+            PayloadSeq payloadSeq = new PayloadSeq();
+            payloadSeq.read(read);
+            teamPayloadData.put(team, payloadSeq);
         }
     }
 
     @Override
     public void read(DataInput stream, int length) throws IOException {
-        read(stream);
+        if (length < 0) throw new IOException("Invalid team payload chunk length: " + length);
+        byte[] bytes = new byte[length];
+        stream.readFully(bytes);
+        DataInputStream chunk = new DataInputStream(new ByteArrayInputStream(bytes));
+        read(chunk);
+        if (chunk.available() != 0) {
+            throw new IOException("Trailing bytes in team payload chunk: " + chunk.available());
+        }
     }
 }

@@ -3,6 +3,7 @@ package newhorizon.expand.units.unitEntity;
 import arc.math.geom.Vec2;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
+import arc.util.Tmp;
 import mindustry.Vars;
 import mindustry.ai.types.CommandAI;
 import mindustry.ctype.ContentType;
@@ -24,6 +25,7 @@ import newhorizon.expand.units.probe.ProbeFactoryCube;
 import newhorizon.expand.units.probe.ProbeFactoryRenderer;
 import newhorizon.expand.units.probe.ProbeFactoryExitAI;
 import newhorizon.expand.units.probe.ProbeFactoryParts;
+import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 
 public class ProbeEntity extends UnitEntity {
     public Team targetTeam;
@@ -74,7 +76,9 @@ public class ProbeEntity extends UnitEntity {
 
     @Override
     public void add() {
+        if (isAdded()) return;
         super.add();
+        AncientAdvancedAttackFramework.onProbeAdded();
         ProbeColonyManager.invalidateRoles();
         scanRange = type.maxRange + 160f;
         if (targetTeam == null || targetTeam == Team.derelict) targetTeam = defaultTargetTeam();
@@ -101,7 +105,8 @@ public class ProbeEntity extends UnitEntity {
 
     public ProbeEntity factoryOwner() {
         Unit unit = Groups.unit.getByID(factoryId);
-        return unit instanceof ProbeEntity probe && probe.isValid() && probe.factory && probe.team == team ? probe : null;
+        if (!(unit instanceof ProbeEntity probe) || !probe.isValid() || !probe.factory || probe.team != team) return null;
+        return AncientAdvancedAttackFramework.networkId(probe) == AncientAdvancedAttackFramework.networkId(this) ? probe : null;
     }
 
     @Override
@@ -110,12 +115,34 @@ public class ProbeEntity extends UnitEntity {
         ProbeFactoryParts.update(this);
         if (!ProbeFactoryParts.retracted(this) && (!Vars.net.client() || isLocal())) vel.setZero();
         super.update();
+        enforceNetworkBoundary();
+    }
+
+    private void enforceNetworkBoundary() {
+        if (Vars.net.client()) return;
+        int networkId = AncientAdvancedAttackFramework.networkId(this);
+        if (networkId <= 0) return;
+        float margin = hitSize * 0.5f + Vars.tilesize;
+        if (!AncientAdvancedAttackFramework.containsPoint(networkId, x, y, margin)) {
+            vel.set(networkInwardVector()).setLength(Math.min(speed(), Vars.tilesize));
+            return;
+        }
+        if (!AncientAdvancedAttackFramework.containsPoint(networkId,
+                x + vel.x * arc.util.Time.delta, y + vel.y * arc.util.Time.delta, margin)) {
+            vel.setZero();
+        }
     }
 
     @Override
     public void moveAt(Vec2 movement, float acceleration) {
         if (!ProbeFactoryParts.allowMovement(this, movement)) {
             vel.setZero();
+            return;
+        }
+        if (!insideNetworkAfterMovement(movement, acceleration)) {
+            Vec2 inward = networkInwardVector();
+            if (inward.isZero()) vel.setZero();
+            else super.moveAt(inward, acceleration);
             return;
         }
         super.moveAt(movement, acceleration);
@@ -127,7 +154,29 @@ public class ProbeEntity extends UnitEntity {
             vel.setZero();
             return;
         }
+        if (!insideNetworkAfterMovement(movement, type.accel * speed())) {
+            Vec2 inward = networkInwardVector();
+            if (inward.isZero()) vel.setZero();
+            else super.approach(inward);
+            return;
+        }
         super.approach(movement);
+    }
+
+    private boolean insideNetworkAfterMovement(Vec2 movement, float acceleration) {
+        int networkId = AncientAdvancedAttackFramework.networkId(this);
+        if (networkId <= 0) return true;
+        float delta = arc.util.Time.delta;
+        Vec2 nextVelocity = Tmp.v1.set(movement).sub(vel)
+                .limit(Math.max(0f, acceleration) * delta).add(vel);
+        float margin = hitSize * 0.5f + Vars.tilesize;
+        return AncientAdvancedAttackFramework.containsPoint(networkId,
+                x + nextVelocity.x * delta, y + nextVelocity.y * delta, margin);
+    }
+
+    private Vec2 networkInwardVector() {
+        var node = AncientAdvancedAttackFramework.nearestNode(AncientAdvancedAttackFramework.networkId(this), x, y);
+        return node == null ? Tmp.v2.setZero() : Tmp.v2.set(node.x - x, node.y - y).nor();
     }
 
     private void restoreColonyController() {
@@ -194,6 +243,7 @@ public class ProbeEntity extends UnitEntity {
                     UnitController controller = this.controller;
                     if (controller instanceof Player player) player.team(team);
                     this.team = team;
+                    AncientAdvancedAttackFramework.onProbeTeamChanged(this);
                 }
                 break;
             case payloadType:

@@ -6,6 +6,7 @@ import newhorizon.expand.game.NHWorldData;
 import newhorizon.expand.logic.components.CutsceneControl;
 import newhorizon.expand.logic.components.CutsceneUI;
 import newhorizon.expand.units.probe.ProbeColonyManager;
+import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.util.game.UpdateProxy;
 import newhorizon.util.graphic.ScreenShaderDrawer;
 import newhorizon.util.graphic.VortexHitRenderer;
@@ -24,6 +25,7 @@ public class NHVars {
         if (core != null) return;
 
         worldData = new NHWorldData();
+        AncientAdvancedAttackFramework.init(worldData.synapticNetworkState);
         ProbeColonyManager.init();
 
         UpdateProxy.init();

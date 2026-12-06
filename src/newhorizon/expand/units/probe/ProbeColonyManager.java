@@ -4,6 +4,7 @@ import arc.Events;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Lines;
 import arc.math.Mathf;
+import arc.math.geom.Vec2;
 import arc.struct.IntMap;
 import arc.struct.IntSet;
 import arc.struct.ObjectFloatMap;
@@ -12,8 +13,10 @@ import arc.util.Interval;
 import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.Vars;
+import mindustry.ai.types.LogicAI;
 import mindustry.content.Fx;
 import mindustry.entities.TargetPriority;
+import mindustry.entities.Units;
 import mindustry.entities.units.AIController;
 import mindustry.game.EventType;
 import mindustry.game.Team;
@@ -29,6 +32,9 @@ import mindustry.world.Tile;
 import mindustry.world.Block;
 import newhorizon.content.NHUnitTypes;
 import newhorizon.expand.logic.ThreatLevel;
+import newhorizon.expand.logic.UnitProductionRecipe;
+import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
+import newhorizon.expand.units.advanced.SynapticNetworkState;
 import newhorizon.expand.units.ai.ProbeAI;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 
@@ -42,7 +48,7 @@ public final class ProbeColonyManager {
     private static final float SUPPORT_INTERVAL = 120f;
     private static final float ECONOMY_INTERVAL = 4f;
     private static final float SCANNER_COOLDOWN = 180f * Time.toSeconds;
-    private static final int WORKERS_PER_FACTORY = 5;
+    private static final int RECEIVERS_PER_FACTORY = 10;
     private static final int MAX_CANDIDATES = 36000;
     private static final int MAX_DEPLOYMENT_CANDIDATES = 512;
     private static final int TARGETS_PER_UPDATE = 2;
@@ -57,7 +63,6 @@ public final class ProbeColonyManager {
     private static final Seq<ProbeMiningEntity> miners = new Seq<>();
     private static final Seq<ProbeScannerEntity> scanners = new Seq<>();
     private static final IntMap<IntSet> reservedTargets = new IntMap<>();
-    private static final IntMap<ProbeRtsTeam> rtsTeams = new IntMap<>();
     private static final Seq<Tile> candidates = new Seq<>();
     private static final ObjectFloatMap<Item> resourceValues = new ObjectFloatMap<>();
     private static final ObjectFloatMap<Item> targetScores = new ObjectFloatMap<>();
@@ -80,10 +85,10 @@ public final class ProbeColonyManager {
     }
 
     public static void update() {
-        if (!initialized || !state.isPlaying() || net.client() || world == null) return;
+        if (!initialized || !state.isPlaying() || state.isPaused() || net.client() || world == null
+                || AncientAdvancedAttackFramework.restoringWorld()) return;
 
         if (rolesDirty || supportTimer.get(0, SUPPORT_INTERVAL)) refreshRoles();
-        for (IntMap.Entry<ProbeRtsTeam> entry : rtsTeams) entry.value.update();
         if (probes.isEmpty()) {
             economyTimer.reset(0, 0f);
             return;
@@ -104,10 +109,6 @@ public final class ProbeColonyManager {
         scanners.clear();
         Groups.unit.each(unit -> {
             if (restoreFactoryExit(unit)) return;
-            if (!(unit instanceof ProbeEntity) && unit.isValid() && unit.flag > 0d && unit.flag == (int) unit.flag) {
-                Unit owner = Groups.unit.getByID((int) unit.flag);
-                if (owner instanceof ProbeEntity && owner.team == unit.team) rtsTeam(unit.team).add(unit);
-            }
             if (unit instanceof ProbeMiningEntity miner && miner.isValid()) miners.add(miner);
             if (unit instanceof ProbeScannerEntity scanner && scanner.isValid()) scanners.add(scanner);
             if (!(unit instanceof ProbeEntity probe) || !probe.isValid() || probe.team == null) return;
@@ -121,7 +122,18 @@ public final class ProbeColonyManager {
         });
 
         for (IntMap.Entry<Seq<ProbeEntity>> entry : teams) {
-            assignRoles(entry.value);
+            Seq<Seq<ProbeEntity>> scopes = new Seq<>();
+            for (ProbeEntity probe : entry.value) {
+                int networkId = AncientAdvancedAttackFramework.networkId(probe);
+                Seq<ProbeEntity> scope = scopes.find(group -> !group.isEmpty()
+                        && AncientAdvancedAttackFramework.networkId(group.first()) == networkId);
+                if (scope == null) {
+                    scope = new Seq<>();
+                    scopes.add(scope);
+                }
+                scope.add(probe);
+            }
+            for (Seq<ProbeEntity> scope : scopes) assignRoles(scope);
             for (ProbeEntity probe : entry.value) {
                 if (probe.factory || probe.factoryCandidate || probe.factoryId < 0) continue;
                 Seq<ProbeEntity> workers = factoryWorkers.get(probe.factoryId);
@@ -148,48 +160,32 @@ public final class ProbeColonyManager {
         supportTimer.reset(0, 0f);
         for (ProbeEntity probe : probes) {
             if (probe.factory) updateFactory(probe);
-            else if (probe.factoryCandidate) prepareProduction(probe);
         }
         updateProductionAssistants();
     }
 
     private static void assignRoles(Seq<ProbeEntity> group) {
         group.sort((left, right) -> Integer.compare(left.id(), right.id()));
-        int automaticFactoryCount = Math.max(1, (group.size + WORKERS_PER_FACTORY) / (WORKERS_PER_FACTORY + 1));
-        int manualCandidateCount = group.count(probe -> probe.manualFactory && !probe.factory);
+        int minimumFactories = (group.size + RECEIVERS_PER_FACTORY - 1) / RECEIVERS_PER_FACTORY;
+        int candidateSlots = minimumFactories - group.count(probe -> probe.factory || probe.manualFactory);
         Seq<ProbeEntity> factories = new Seq<>();
         for (ProbeEntity probe : group) {
-            if (probe.factory) {
-                probe.factoryCandidate = false;
-                factories.add(probe);
-            } else {
-                probe.factoryCandidate = false;
+            boolean candidate = !probe.factory && (probe.manualFactory || candidateSlots > 0);
+            if (candidate && !probe.manualFactory) candidateSlots--;
+            if (!probe.factory && probe.factoryCandidate != candidate) {
+                probe.miningTargetTile = -1;
+                probe.miningWorkProgress = 0f;
+                probe.miningTargetRetry = 0f;
             }
-        }
-
-        int factoryCount = Math.max(automaticFactoryCount, factories.size + manualCandidateCount);
-        int candidateSlots = Math.max(0, factoryCount - factories.size);
-        for (ProbeEntity probe : group) {
-            if (candidateSlots <= 0) break;
-            if (!probe.factory && probe.manualFactory) {
-                probe.factoryCandidate = true;
-                candidateSlots--;
-            }
-        }
-        for (ProbeEntity probe : group) {
-            if (candidateSlots <= 0) break;
-            if (probe.factory || probe.factoryCandidate) continue;
-            probe.factoryCandidate = true;
-            candidateSlots--;
-        }
-
-        for (ProbeEntity probe : group) {
+            probe.factoryCandidate = candidate;
             if (probe.factory) {
                 probe.factoryId = probe.id();
-            } else if (probe.factoryCandidate) {
+                factories.add(probe);
+            } else if (candidate) {
                 probe.factoryId = -1;
+                probe.factoryRadius = ProbeProductionPlan.factoryRadius(null);
             }
-            if (probe.factory || probe.factoryCandidate) prepareProduction(probe);
+            if (probe.factory || candidate) prepareProduction(probe);
         }
 
         Seq<ProbeEntity> workers = group.select(probe -> !probe.factory && !probe.factoryCandidate);
@@ -197,12 +193,12 @@ public final class ProbeColonyManager {
         float[] remainders = new float[factories.size];
         double totalThreat = 0d;
         for (ProbeEntity factory : factories) {
-            totalThreat += ProbeProductionPlan.cost(factory.selectedProduction);
+            totalThreat += productionWeight(factory);
         }
         int remaining = workers.size;
         if (totalThreat > 0d) {
             for (int index = 0; index < factories.size; index++) {
-                double share = workers.size * (double) ProbeProductionPlan.cost(factories.get(index).selectedProduction) / totalThreat;
+                double share = workers.size * (double) productionWeight(factories.get(index)) / totalThreat;
                 quotas[index] = (int) share;
                 remainders[index] = (float) (share - quotas[index]);
                 remaining -= quotas[index];
@@ -251,18 +247,20 @@ public final class ProbeColonyManager {
         }
     }
 
+    private static float productionWeight(ProbeEntity factory) {
+        return AncientAdvancedAttackFramework.isNetworkBound(factory)
+                ? Math.max(1f, factory.productionRequirement) : factory.productionRequirement;
+    }
+
     static boolean canKeepFactoryPosition(ProbeEntity factory, UnitType type) {
-        return ProbeFactoryLayout.canPlace(factory, factory.x, factory.y, ProbeProductionPlan.factoryRadius(type), probes);
+        return ProbeFactoryLayout.canPlace(factory, type, factory.x, factory.y, ProbeProductionPlan.factoryRadius(type), probes);
     }
 
     private static ProbeEntity findFactory(ProbeEntity probe) {
-        Unit unit = Groups.unit.getByID(probe.factoryId);
-        return unit instanceof ProbeEntity factory && factory.isValid() && factory.factory && factory.team == probe.team ? factory : null;
+        return probe.factoryOwner();
     }
 
     private static void updateFactoryCandidate(ProbeEntity probe) {
-        if (probe.selectedProduction == null) prepareProduction(probe);
-        if (probe.selectedProduction == null) return;
         Tile tile = deploymentTarget(probe);
         if (tile == null || !probe.within(tile.worldx(), tile.worldy(), FACTORY_ARRIVAL_RANGE)
                 || !ProbeFactoryParts.retracted(probe)) return;
@@ -278,21 +276,27 @@ public final class ProbeColonyManager {
         consumeFactoryItems(probe);
         Fx.teleportActivate.at(probe.x, probe.y, probe.rotation, probe.team.color);
         updateFactory(probe);
+        AncientAdvancedAttackFramework.onFactoryDeployed(probe);
         invalidateRoles();
     }
 
     private static Tile deploymentTarget(ProbeEntity factory) {
         Tile tile = targetTile(factory.miningTargetTile);
-        if (tile != null && !ProbeFactoryLayout.canPlace(factory, tile.worldx(), tile.worldy(), probes)) tile = null;
-        if (tile == null) {
-            factory.miningTargetTile = factory.factory ? -2 : -1;
-            if (targetSearchBudget > 0 && Time.time >= factory.miningTargetRetry) {
-                int target = chooseTarget(factory, factory, true);
-                factory.miningTargetTile = target < 0 && factory.factory ? -2 : target;
-                factory.miningTargetRetry = Time.time + SUPPORT_INTERVAL;
-                tile = targetTile(factory.miningTargetTile);
+        if (tile != null && ProbeFactoryLayout.canPlace(factory, tile.worldx(), tile.worldy(), probes)) return tile;
+
+        factory.miningTargetTile = factory.factory ? -2 : -1;
+        if (!factory.factory && AncientAdvancedAttackFramework.isNetworkBound(factory)) {
+            Tile currentTile = factory.tileOn();
+            if (currentTile != null && ProbeFactoryLayout.canPlace(factory, currentTile.worldx(), currentTile.worldy(), probes)) {
+                return currentTile;
             }
         }
+        if (targetSearchBudget <= 0 || Time.time < factory.miningTargetRetry) return null;
+
+        tile = targetTile(chooseTarget(factory, factory, true));
+        if (tile == null) tile = ProbeFactoryLayout.findNearbyAnchor(factory, probes);
+        if (tile != null) factory.miningTargetTile = tile.array();
+        factory.miningTargetRetry = Time.time + SUPPORT_INTERVAL;
         return tile;
     }
 
@@ -301,15 +305,49 @@ public final class ProbeColonyManager {
             factory.miningTargetTile = -2;
             factory.miningTargetRetry = 0f;
         }
-        if (!ProbeFactoryLayout.moving(factory)) return ProbeFactoryParts.stationary(factory);
-        Tile tile = deploymentTarget(factory);
-        if (tile == null || !factory.within(tile.worldx(), tile.worldy(), FACTORY_ARRIVAL_RANGE)
-                || !ProbeFactoryParts.retracted(factory)) return false;
-        factory.set(tile.worldx(), tile.worldy());
-        factory.vel.setZero();
+        boolean networkManaged = AncientAdvancedAttackFramework.isNetworkBound(factory);
+        if (ProbeFactoryLayout.moving(factory)) {
+            Tile tile = deploymentTarget(factory);
+            if (tile == null) {
+                if (networkManaged) {
+                    factory.factoryRadius = Math.min(factory.factoryRadius, ProbeProductionPlan.factoryRadius(null));
+                    if (ProbeFactoryLayout.canStay(factory, probes)) factory.miningTargetTile = -1;
+                }
+                return false;
+            }
+            if (!factory.within(tile.worldx(), tile.worldy(), FACTORY_ARRIVAL_RANGE)
+                    || !ProbeFactoryParts.retracted(factory) || !ProbeFactoryLayout.canUnfoldAt(factory, tile, probes)) return false;
+            factory.set(tile.worldx(), tile.worldy());
+            factory.vel.setZero();
+            factory.miningTargetTile = -1;
+            Fx.teleportActivate.at(factory.x, factory.y, factory.rotation, factory.team.color);
+        }
+        return (!networkManaged || updateNetworkFactoryRadius(factory)) && ProbeFactoryParts.stationary(factory);
+    }
+
+    private static boolean updateNetworkFactoryRadius(ProbeEntity factory) {
+        if (factory.selectedProduction == null) return true;
+        float radius = ProbeProductionPlan.factoryRadius(factory.selectedProduction);
+        float previousRadius = factory.factoryRadius;
+        if (radius == previousRadius) return true;
+        if (ProbeFactoryLayout.canPlace(factory, factory.x, factory.y, radius, probes)) {
+            factory.factoryRadius = radius;
+            return true;
+        }
+
+        boolean searchDue = targetSearchBudget > 0 && Time.time >= factory.miningTargetRetry;
+        factory.factoryRadius = radius;
+        if (deploymentTarget(factory) != null) return false;
+
+        factory.factoryRadius = previousRadius;
         factory.miningTargetTile = -1;
-        Fx.teleportActivate.at(factory.x, factory.y, factory.rotation, factory.team.color);
-        return true;
+        if (searchDue && factory.productionRequirement > 0f && factory.productionContribution >= factory.productionRequirement
+                && Units.canCreate(factory.team, factory.selectedProduction)
+                && AncientAdvancedAttackFramework.authorizesProduction(factory)
+                && ProbeFactoryRelocation.arrange(factory, radius, probes)) return false;
+
+        AncientAdvancedAttackFramework.updateProductionRequestReason(factory, "NO_SPACE");
+        return false;
     }
 
     private static void updateFactory(ProbeEntity factory) {
@@ -324,16 +362,13 @@ public final class ProbeColonyManager {
         updateScanner(factory);
     }
 
-    private static ProbeRtsTeam rtsTeam(Team team) {
-        ProbeRtsTeam fleet = rtsTeams.get(team.id);
-        if (fleet == null) {
-            fleet = new ProbeRtsTeam(team);
-            rtsTeams.put(team.id, fleet);
-        }
-        return fleet;
-    }
-
     private static void prepareProduction(ProbeEntity factory) {
+        int networkId = AncientAdvancedAttackFramework.networkId(factory);
+        if (networkId > 0) {
+            prepareNetworkProduction(factory);
+            return;
+        }
+
         int threat = ProbeProductionPlan.level(ThreatLevel.getTeamThreat(factory.team));
         if (factory.selectedProduction == null
                 || (factory.productionProgress <= 0f && (!ProbeProductionPlan.canProduce(factory.selectedProduction, factory.team, threat)
@@ -355,23 +390,70 @@ public final class ProbeColonyManager {
         updateProgress(factory);
     }
 
-    private static void updateProduction(ProbeEntity factory, float elapsed) {
-        if (factory.selectedProduction == null || factory.productionRequirement <= 0f) return;
-        if (factory.productionContribution < factory.productionRequirement) {
+    private static void prepareNetworkProduction(ProbeEntity factory) {
+        SynapticNetworkState.ProductionRequest request = AncientAdvancedAttackFramework.claimProductionRequest(factory);
+        if (request == null) {
+            factory.selectedProduction = null;
+            factory.productionRequirement = 0f;
             factory.productionProgress = 0f;
             return;
         }
-        float buildTime = ProbeProductionPlan.buildTime(factory.selectedProduction);
+
+        UnitType type = request.type();
+        if (type == null) {
+            AncientAdvancedAttackFramework.releaseProductionRequest(factory, request, "PRESET_UNAVAILABLE");
+            factory.selectedProduction = null;
+            factory.productionRequirement = 0f;
+            factory.productionProgress = 0f;
+            return;
+        }
+        if (factory.selectedProduction != type) factory.productionProgress = 0f;
+        factory.selectedProduction = type;
+        factory.productionThreatLevel = Math.max(1, ThreatLevel.getTeamThreat(factory.team));
+        factory.productionRequirement = UnitProductionRecipe.get(type).contribution;
+        updateProgress(factory);
+    }
+
+    private static void updateProduction(ProbeEntity factory, float elapsed) {
+        boolean networkManaged = AncientAdvancedAttackFramework.isNetworkBound(factory);
+        if (networkManaged && !AncientAdvancedAttackFramework.authorizesProduction(factory)) {
+            prepareNetworkProduction(factory);
+            if (!updateFactoryPlacement(factory)) return;
+        }
+        UnitType type = factory.selectedProduction;
+        if (type == null || factory.productionRequirement <= 0f) return;
+        if (factory.productionContribution < factory.productionRequirement) {
+            AncientAdvancedAttackFramework.updateProductionRequestReason(factory, "WAITING_RESOURCES");
+            factory.productionProgress = 0f;
+            return;
+        }
+        if (!Units.canCreate(factory.team, type)) {
+            AncientAdvancedAttackFramework.updateProductionRequestReason(factory, "NO_CAPACITY");
+            return;
+        }
+        if (!ProbeFactoryExitAI.hasExit(factory, type)) {
+            AncientAdvancedAttackFramework.updateProductionRequestReason(factory, "NO_EXIT");
+            if (factory.controller() instanceof ProbeAI && targetSearchBudget > 0 && Time.time >= factory.miningTargetRetry) {
+                factory.miningTargetTile = -2;
+                deploymentTarget(factory);
+            }
+            return;
+        }
+        float buildTime = ProbeProductionPlan.buildTime(type);
         if (buildTime <= 0f) return;
+        float previousProgress = factory.productionProgress;
         factory.productionProgress += elapsed * factory.productionSpeed / buildTime;
         updateProgress(factory);
+        if (networkManaged && factory.productionProgress > previousProgress) {
+            AncientAdvancedAttackFramework.updateProductionRequestReason(factory, "IN_PROGRESS");
+        }
         if (factory.productionProgress < 1f) return;
-        if (!spawnProduced(factory, factory.selectedProduction)) return;
+        if (!spawnProduced(factory, type)) return;
 
         factory.productionContribution = Math.max(0f, factory.productionContribution - factory.productionRequirement);
         factory.productionProgress = 0f;
         Fx.spawn.at(factory.x + factory.factoryRadius, factory.y + factory.factoryRadius,
-                factory.selectedProduction.hitSize, factory.team.color);
+                type.hitSize, factory.team.color);
         factory.productionSpeed = 1f;
         factory.selectedProduction = null;
         prepareProduction(factory);
@@ -380,6 +462,7 @@ public final class ProbeColonyManager {
 
     public static boolean selectProduction(ProbeEntity factory, UnitType type) {
         if (factory == null || !factory.isValid() || type == null || factory.team == null) return false;
+        if (AncientAdvancedAttackFramework.restoringWorld() || AncientAdvancedAttackFramework.isNetworkBound(factory)) return false;
 
         refreshRoles();
 
@@ -393,7 +476,6 @@ public final class ProbeColonyManager {
         float previousProgress = factory.productionProgress;
         int previousThreat = factory.productionThreatLevel;
         factory.manualFactory = true;
-        if (!factory.factory) factory.factoryCandidate = true;
         factory.selectedProduction = type;
         if (previousProduction != type) factory.productionProgress = 0f;
         factory.productionThreatLevel = threat;
@@ -410,37 +492,36 @@ public final class ProbeColonyManager {
     }
 
     private static boolean spawnProduced(ProbeEntity factory, UnitType type) {
-        int current = 0;
-        for (Unit unit : Groups.unit) {
-            if (unit.team == factory.team && (unit.flag == factory.id() || unit.flag == -(factory.id() + 1d))) current++;
-        }
-
-        int max = 20;
-        if (current >= max) return false;
         float centerX = factory.x + factory.factoryRadius;
         float centerY = factory.y + factory.factoryRadius;
         Unit unit = type.create(factory.team);
         unit.set(centerX, centerY);
         unit.rotation = Mathf.random(360f);
         unit.flag = -(factory.id() + 1d);
-        boolean ignoreUnitCap = factory.team.ignoreUnitCap;
-        factory.team.ignoreUnitCap = true;
-        try {
-            unit.add();
-        } finally {
-            factory.team.ignoreUnitCap = ignoreUnitCap;
-        }
+        unit.add();
         if (!unit.isValid()) return false;
         unit.controller(new ProbeFactoryExitAI(factory));
+        AncientAdvancedAttackFramework.onProductionStarted(factory, unit);
         factory.lastProducedThreat = ThreatLevel.getTeamThreat(factory.team);
         return true;
     }
 
+    public static boolean isLeavingFactory(Unit unit) {
+        return unit.controller() instanceof ProbeFactoryExitAI || exitFactory(unit) != null;
+    }
+
+    private static ProbeEntity exitFactory(Unit unit) {
+        if (!unit.isValid() || unit.flag >= 0d || unit.flag != (int) unit.flag) return null;
+        Unit owner = Groups.unit.getByID((int) -(unit.flag + 1d));
+        return owner instanceof ProbeEntity factory && factory.isValid() && factory.factory && factory.team == unit.team
+                ? factory : null;
+    }
+
     private static boolean restoreFactoryExit(Unit unit) {
-        if (!unit.isValid() || unit.flag >= 0d || unit.flag != (int) unit.flag) return false;
-        Unit owner = Groups.unit.getByID((int) -unit.flag - 1);
-        if (!(owner instanceof ProbeEntity factory) || !factory.isValid() || !factory.factory || factory.team != unit.team) return false;
-        if (!(unit.controller() instanceof ProbeFactoryExitAI) && !unit.isPlayer()) unit.controller(new ProbeFactoryExitAI(factory));
+        ProbeEntity factory = exitFactory(unit);
+        if (factory == null) return false;
+        if (!(unit.controller() instanceof ProbeFactoryExitAI) && !unit.isPlayer()
+                && !(unit.controller() instanceof LogicAI)) unit.controller(new ProbeFactoryExitAI(factory));
         return true;
     }
 
@@ -451,26 +532,39 @@ public final class ProbeColonyManager {
             unit.controller(new ProbeAI());
             invalidateRoles();
         } else {
-            rtsTeam(unit.team).add(unit);
+            AncientAdvancedAttackFramework.onFactoryExitFinished(unit, factoryId);
         }
     }
 
     static boolean canExitAt(Unit unit, float x, float y) {
-        float margin = unit.hitSize / 2f + Vars.tilesize;
+        return canExitAt(unit, x, y, -1);
+    }
+
+    static boolean canExitAt(Unit unit, float x, float y, int factoryId) {
+        return canExitAt(unit.type, x, y, factoryId);
+    }
+
+    static boolean canExitAt(UnitType type, float x, float y, int factoryId) {
+        float margin = type.hitSize / 2f + Vars.tilesize;
+        Unit owner = Groups.unit.getByID(factoryId);
+        int networkId = owner instanceof ProbeEntity ? AncientAdvancedAttackFramework.networkId(owner) : 0;
+        if (networkId > 0 && !AncientAdvancedAttackFramework.containsPoint(networkId, x, y, margin)) return false;
         for (ProbeEntity factory : probes) {
             if (!factory.isValid() || !factory.factory || ProbeFactoryLayout.moving(factory)) continue;
-            float extent = factory.factoryRadius * 2f;
-            if (x >= factory.x - margin && x <= factory.x + extent + margin
-                    && y >= factory.y - margin && y <= factory.y + extent + margin) return false;
+            if (ProbeFactoryLayout.blocksExit(x, y, margin, factory.factoryRadius, factory.x, factory.y)) return false;
         }
         return true;
     }
 
     private static void updateScanner(ProbeEntity factory) {
         Seq<ProbeEntity> group = teams.get(factory.team.id);
-        int total = group == null ? 1 : group.size;
+        int networkId = AncientAdvancedAttackFramework.networkId(factory);
+        int total = group == null ? 1 : group.count(probe -> AncientAdvancedAttackFramework.networkId(probe) == networkId);
         int active = 0;
-        for (ProbeScannerEntity scanner : scanners) if (scanner.isValid() && scanner.team == factory.team) active++;
+        for (ProbeScannerEntity scanner : scanners) {
+            if (scanner.isValid() && scanner.team == factory.team
+                    && AncientAdvancedAttackFramework.networkForProbeOwner(scanner.ownerId) == networkId) active++;
+        }
         int max = Math.max(1, total / 10);
         if (active >= max || factory.scannerChildren > 0 || Time.time < factory.scannerCooldownUntil) return;
 
@@ -491,8 +585,11 @@ public final class ProbeColonyManager {
         Team enemy = enemyTeam(factory.team);
         if (enemy == null) return null;
         factory.targetTeam = enemy;
+        int networkId = AncientAdvancedAttackFramework.networkId(factory);
         return Vars.indexer.findTile(enemy, factory.x, factory.y, factory.scanRange,
-                building -> building.block.priority >= TargetPriority.base);
+                building -> building.block.priority >= TargetPriority.base
+                        && (networkId <= 0 || AncientAdvancedAttackFramework.containsPoint(networkId, building.x, building.y,
+                        building.block.size * Vars.tilesize * 0.5f + factory.hitSize)));
     }
 
     private static void updateEconomy(float elapsed) {
@@ -509,12 +606,13 @@ public final class ProbeColonyManager {
             if (!probe.isValid()) continue;
             if (probe.factoryCandidate) {
                 updateFactoryCandidate(probe);
-                continue;
+            } else if (probe.factory && updateFactoryPlacement(probe)) {
+                updateProduction(probe, elapsed);
             }
-            if (probe.factory) {
-                if (updateFactoryPlacement(probe)) updateProduction(probe, elapsed);
-                continue;
-            }
+        }
+
+        for (ProbeEntity probe : probes) {
+            if (!probe.isValid() || probe.factory || probe.factoryCandidate) continue;
             ProbeEntity factory = findFactory(probe);
             if (factory != null) updateMiningProbe(probe, factory, elapsed);
         }
@@ -556,6 +654,7 @@ public final class ProbeColonyManager {
     private static boolean readyToProduce(ProbeEntity factory) {
         return factory != null && factory.isValid() && factory.factory && factory.selectedProduction != null
                 && factory.productionRequirement > 0f && factory.productionContribution >= factory.productionRequirement
+                && factory.factoryRadius >= ProbeProductionPlan.factoryRadius(factory.selectedProduction)
                 && !ProbeFactoryLayout.moving(factory) && ProbeFactoryParts.stationary(factory);
     }
 
@@ -646,7 +745,8 @@ public final class ProbeColonyManager {
         boolean diverse = !deployment && Mathf.randomSeed(seed * 523L) < DIVERSE_MINER_CHANCE;
         float preferredValue = Mathf.randomSeed(seed * 953L, 1f, 3f);
         targetScores.clear();
-        IntSet used = reservations(factory.team);
+        int networkId = AncientAdvancedAttackFramework.networkId(factory);
+        IntSet used = reservations(factory.team, networkId);
         Team enemy = enemyTeam(factory.team);
         Building enemyCore = enemy == null ? null : enemy.core();
         int limit = Math.min(deployment ? MAX_DEPLOYMENT_CANDIDATES : MAX_CANDIDATES, candidates.size);
@@ -655,6 +755,7 @@ public final class ProbeColonyManager {
         for (int checked = 0; checked < limit; checked++) {
             Tile candidate = candidates.get((int) ((start + (long) checked * candidates.size / limit) % candidates.size));
             if (!validCandidate(candidate) || used.contains(candidate.array())) continue;
+            if (deployment && !canUseMine(factory, candidate)) continue;
             if (!deployment && !canHarvest(miner, candidate)) continue;
             Item item = candidate.build != null ? null : deployment
                     ? (candidate.drop() != null ? candidate.drop() : candidate.wallDrop()) : miner.getMineResult(candidate);
@@ -683,22 +784,31 @@ public final class ProbeColonyManager {
         return selected.array();
     }
 
-    private static IntSet reservations(Team team) {
-        IntSet used = reservedTargets.get(team.id);
+    private static IntSet reservations(Team team, int networkId) {
+        int key = reservationKey(team, networkId);
+        IntSet used = reservedTargets.get(key);
         if (used == null) {
             used = new IntSet();
-            reservedTargets.put(team.id, used);
+            reservedTargets.put(key, used);
         }
         return used;
+    }
+
+    private static int reservationKey(Team team, int networkId) {
+        return networkId > 0 ? networkId : -team.id - 1;
     }
 
     private static void rebuildReservations() {
         for (IntMap.Entry<IntSet> entry : reservedTargets) entry.value.clear();
         for (ProbeEntity probe : probes) {
-            if (probe.isValid() && !probe.factory && probe.miningTargetTile >= 0) reservations(probe.team).add(probe.miningTargetTile);
+            if (probe.isValid() && !probe.factory && probe.miningTargetTile >= 0) {
+                reservations(probe.team, AncientAdvancedAttackFramework.networkId(probe)).add(probe.miningTargetTile);
+            }
         }
         for (ProbeMiningEntity miner : miners) {
-            if (miner.isValid() && miner.targetTile >= 0) reservations(miner.team).add(miner.targetTile);
+            if (miner.isValid() && miner.targetTile >= 0) {
+                reservations(miner.team, AncientAdvancedAttackFramework.networkForProbeOwner(miner.ownerId)).add(miner.targetTile);
+            }
         }
     }
 
@@ -711,13 +821,36 @@ public final class ProbeColonyManager {
     }
 
     public static boolean canHarvest(Unit miner, Tile tile) {
-        return validCandidate(tile) && miner.canMine() && (tile.build != null || miner.validMine(tile, false));
+        if (!validCandidate(tile) || !miner.canMine() || tile.build == null && !miner.validMine(tile, false)) return false;
+        int networkId = networkId(miner);
+        if (networkId <= 0) return true;
+
+        float margin = Math.max(miningMinimumRange(miner), miner.hitSize * 0.5f) + Vars.tilesize;
+        float x = tile.worldx(), y = tile.worldy();
+        return x >= margin && y >= margin && x <= world.unitWidth() - margin && y <= world.unitHeight() - margin
+                && AncientAdvancedAttackFramework.containsMiningPoint(networkId, x, y, 0f);
+    }
+
+    public static boolean canUseMine(ProbeEntity factory, Tile tile) {
+        if (factory == null || tile == null) return false;
+        int networkId = AncientAdvancedAttackFramework.networkId(factory);
+        return networkId <= 0 || AncientAdvancedAttackFramework.containsPoint(networkId, tile.worldx(), tile.worldy(),
+                Math.max(MINING_STANDOFF, factory.hitSize * 0.5f));
+    }
+
+    private static int networkId(Unit unit) {
+        if (unit instanceof ProbeEntity) return AncientAdvancedAttackFramework.networkId(unit);
+        if (unit instanceof ProbeMiningEntity miner) return AncientAdvancedAttackFramework.networkForProbeOwner(miner.ownerId);
+        if (unit instanceof ProbeScannerEntity scanner) return AncientAdvancedAttackFramework.networkForProbeOwner(scanner.ownerId);
+        return 0;
     }
 
     public static boolean withinMiningRange(Unit miner, Tile tile) {
         if (tile == null || !miner.within(tile.worldx(), tile.worldy(), miner.type.mineRange)) return false;
         float minimum = miningMinimumRange(miner);
-        return miner.dst2(tile.worldx(), tile.worldy()) >= minimum * minimum;
+        if (miner.dst2(tile.worldx(), tile.worldy()) < minimum * minimum) return false;
+        int networkId = networkId(miner);
+        return networkId <= 0 || canStandToMine(miner, networkId, miner.x, miner.y);
     }
 
     private static float miningMinimumRange(Unit miner) {
@@ -730,7 +863,12 @@ public final class ProbeColonyManager {
         } else {
             float minimum = miningMinimumRange(miner);
             float distance = (minimum + miner.type.mineRange) / 2f;
-            if (miner.dst2(tile.worldx(), tile.worldy()) < minimum * minimum) {
+            int networkId = networkId(miner);
+            if (networkId > 0) {
+                Vec2 position = miningPosition(miner, tile, networkId, distance);
+                if (position == null) miner.vel.setZero();
+                else controller.moveTo(position, 0f, 8f, false, null);
+            } else if (miner.dst2(tile.worldx(), tile.worldy()) < minimum * minimum) {
                 Tmp.v1.set(miner.x - tile.worldx(), miner.y - tile.worldy());
                 if (Tmp.v1.isZero()) Tmp.v1.trns(Mathf.randomSeed(miner.id(), 360f), 1f);
                 Tmp.v1.setLength(distance).add(tile.worldx(), tile.worldy());
@@ -740,6 +878,28 @@ public final class ProbeColonyManager {
             }
         }
         miner.lookAt(tile.worldx(), tile.worldy());
+    }
+
+    private static boolean canStandToMine(Unit miner, int networkId, float x, float y) {
+        float margin = miner.hitSize * 0.5f + Vars.tilesize;
+        return AncientAdvancedAttackFramework.containsMiningPoint(networkId, x, y, margin);
+    }
+
+    private static Vec2 miningPosition(Unit miner, Tile tile, int networkId, float distance) {
+        float x = tile.worldx(), y = tile.worldy();
+        Vec2 position = Tmp.v1.set(miner.x - x, miner.y - y);
+        if (position.isZero()) position.trns(Mathf.randomSeed(miner.id(), 360f), 1f);
+        position.setLength(distance).add(x, y);
+        if (canStandToMine(miner, networkId, position.x, position.y)) return position;
+
+        var node = AncientAdvancedAttackFramework.nearestNode(networkId, x, y);
+        if (node == null) return null;
+        float inward = Mathf.angle(node.x - x, node.y - y);
+        for (int i = 0; i < 8; i++) {
+            position.trns(inward + i * 45f, distance).add(x, y);
+            if (canStandToMine(miner, networkId, position.x, position.y)) return position;
+        }
+        return null;
     }
 
     public static float deliveryRange(Unit miner, ProbeEntity factory) {
@@ -932,7 +1092,6 @@ public final class ProbeColonyManager {
         miners.clear();
         scanners.clear();
         reservedTargets.clear();
-        rtsTeams.clear();
         candidates.clear();
         resourceValues.clear();
         targetScores.clear();
