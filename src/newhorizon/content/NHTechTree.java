@@ -120,7 +120,6 @@ public class NHTechTree {
                 TurretBlock.thermo,
                 TurretBlock.beam,
                 CraftingBlock.particleActivator,
-                PowerBlock.neutralizationGenerator,
                 SpecialBlock.standardStorage,
                 DefenseBlock.standardRegenProjector,
                 PowerBlock.armorBattery,

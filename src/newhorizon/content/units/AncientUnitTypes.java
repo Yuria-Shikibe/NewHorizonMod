@@ -65,8 +65,10 @@ import newhorizon.expand.units.probe.ProbeScannerAI;
 import newhorizon.expand.units.probe.ProbeScannerEntity;
 import newhorizon.expand.units.unitType.AncientUnitType;
 import newhorizon.expand.units.unitType.NHUnitType;
+import newhorizon.expand.units.unitEntity.SynapticClusterEntity;
 import newhorizon.expand.units.unitType.ProbePhantomUnitType;
 import newhorizon.expand.units.unitType.ProbeUnitType;
+import newhorizon.expand.units.unitType.SynapticClusterUnitType;
 import newhorizon.util.func.NHPixmap;
 import newhorizon.util.game.PosLightning;
 import newhorizon.util.graphic.DrawFunc;
@@ -120,6 +122,7 @@ public class AncientUnitTypes {
             macrophage, lymph,
             laugra, pester, nucleoid, ancientProbe;
     public static ProbePhantomUnitType probeMiningPhantom, probeScannerPhantom;
+    public static SynapticClusterUnitType synapticCluster;
 
     static {
         EntityMapping.nameMap.put(NewHorizon.name("pester"), PesterEntity::new);
@@ -129,6 +132,7 @@ public class AncientUnitTypes {
         EntityMapping.nameMap.put(NewHorizon.name("histone"), EntityMapping.idMap[24]);
         EntityMapping.nameMap.put(NewHorizon.name("lymph"), EntityMapping.idMap[24]);
         EntityMapping.nameMap.put(NewHorizon.name("ancient-probe"), ProbeEntity::new);
+        EntityMapping.nameMap.put(NewHorizon.name("synaptic-cluster"), SynapticClusterEntity::new);
     }
 
     public static void load() {
@@ -705,7 +709,8 @@ public class AncientUnitTypes {
                     inaccuracy = 1.3f;
                     shootSound = NHSounds.shootFlak1;
 
-                    bullet = UnitBullets.veil_laugra;
+                    bullet = UnitBullets.veil_laugra.copy();
+                    bullet.hitSound = Sounds.explosionQuad;
 
                     parts.add(
                             new RegionPart("-panel") {{
@@ -1261,7 +1266,7 @@ public class AncientUnitTypes {
                             width = 9f;
                             height = 30f;
 
-                            hitSound = Sounds.beamPlasma;
+                            hitSound = Sounds.explosionQuad;
                             despawnShake = hitShake = 18f;
 
                             pierceArmor = true;
@@ -1395,7 +1400,7 @@ public class AncientUnitTypes {
                                     homingRange = 300f;
                                     homingDelay = 5f;
 
-                                    hitSound = Sounds.beamPlasma;
+                                    hitSound = Sounds.explosionQuad;
                                     despawnShake = hitShake = 18f;
 
                                     status = NHStatusEffects.entangled;
@@ -1478,7 +1483,7 @@ public class AncientUnitTypes {
                                 }});
 
                 velocityRnd = 0.05f;
-                shootSound = NHSounds.launch;
+                shootSound = NHSounds.shootMissile4;
 
                 bullet =
                         new NHBasicBulletType(9.2f, 500f) {
@@ -1750,6 +1755,8 @@ public class AncientUnitTypes {
             createScorch = false;
             weapons.addAll(ancientProbe.weapons);
         }};
+
+        synapticCluster = new SynapticClusterUnitType("synaptic-cluster");
 
         /*veil = new AncientUnitType("veil") {{
             lowAltitude = true;

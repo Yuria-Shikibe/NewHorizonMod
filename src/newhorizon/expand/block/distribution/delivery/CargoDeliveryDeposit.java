@@ -71,6 +71,7 @@ import static mindustry.Vars.tilesize;
 import static mindustry.Vars.world;
 
 public class CargoDeliveryDeposit extends Block {
+    public TextureRegion configRegion;
     public float range = 80f;
     public float requestInterval = 12f;
     public Effect receiveEffect = (FxBuilder.cargoTransfer(true));
@@ -106,6 +107,7 @@ public class CargoDeliveryDeposit extends Block {
     @Override
     public void load() {
         super.load();
+        configRegion = Core.atlas.find(name + "-config");
         selectable.clear();
         for (Item item : content.items()) selectable.add(item);
         for (Liquid liquid : content.liquids()) selectable.add(liquid);
@@ -236,6 +238,15 @@ public class CargoDeliveryDeposit extends Block {
             Draw.rect(region, x, y);
             drawTeamTop();
             CargoDeliveryDraw.drawNodeLinks(this);
+
+            if (filter != null) {
+                float oldZ = Draw.z();
+                Draw.z(Layer.blockOver);
+                Draw.color(filter instanceof Item item ? item.color : ((Liquid)filter).color);
+                Draw.rect(configRegion, x, y);
+                Draw.color();
+                Draw.z(oldZ);
+            }
         }
 
         @Override

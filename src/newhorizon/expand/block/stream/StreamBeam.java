@@ -8,16 +8,16 @@ import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.gen.Building;
 import mindustry.gen.Icon;
-import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
-import newhorizon.content.NHContent;
+import newhorizon.expand.block.drawer.DrawParticleFlow;
 import newhorizon.expand.type.ParticleStream;
-import newhorizon.util.func.MathUtil;
 
 import static mindustry.Vars.world;
 
 public class StreamBeam {
+    private static final DrawParticleFlow flowDrawer = new DrawParticleFlow();
+
     public float lastStrokeScale, lastOutput;
     public Color lastColor = Color.clear.cpy();
 
@@ -105,6 +105,7 @@ public class StreamBeam {
     public void draw() {
         if (source == null) return;
 
+        float previousZ = Draw.z();
         Draw.z(Layer.blockOver);
 
         if (clog) {
@@ -113,21 +114,20 @@ public class StreamBeam {
         }
 
         float length = Math.max(0f, distance) * 8f;
-        float scale = MathUtil.timeValue(0.75f, 1f, 2f) * lastStrokeScale;
+        float scale = lastStrokeScale;
 
         Tmp.v1.setZero().add(4f, 0f).rotate(getRotation() * 90).add(source);
         Tmp.v2.setZero().add(4f + length, 0f).rotate(getRotation() * 90).add(source);
 
-        Draw.alpha(1f);
-        Draw.color(lastColor);
-        Drawf.laser(NHContent.beamLaser, NHContent.beamLaserEnd, Tmp.v1.x, Tmp.v1.y, Tmp.v2.x, Tmp.v2.y, scale);
-        Draw.color();
-        Drawf.laser(NHContent.beamLaserInner, NHContent.beamLaserInnerEnd, Tmp.v1.x, Tmp.v1.y, Tmp.v2.x, Tmp.v2.y, scale);
+        flowDrawer.drawFlow(Tmp.v1.x, Tmp.v1.y, Tmp.v2.x, Tmp.v2.y, lastColor, scale,
+                source.id * 31 + getRotation());
+        Draw.reset();
+        Draw.z(previousZ);
     }
 
     public float beamStrokeScale() {
         if (source == null || currentStream == null || Time.delta <= 0f) return 0f;
         float value = Mathf.clamp(lastOutput / (0.5f * Time.delta));
-        return value < 0.01f ? 0f : Mathf.sqrt(value);
+        return value <= 0f ? 0f : Mathf.lerp(0.65f, 1f, Mathf.sqrt(value));
     }
 }

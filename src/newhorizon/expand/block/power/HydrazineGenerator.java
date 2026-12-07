@@ -28,7 +28,6 @@ public class HydrazineGenerator extends ConsumeGenerator {
 
     public HydrazineGenerator(String name) {
         super(name);
-        buildType = () -> new HydrazineGeneratorBuild();
     }
 
     @Override

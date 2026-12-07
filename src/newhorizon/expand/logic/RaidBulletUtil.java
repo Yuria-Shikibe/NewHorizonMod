@@ -11,11 +11,13 @@ import newhorizon.expand.bullets.behavior.basic.*;
 import newhorizon.expand.bullets.behavior.laser.*;
 import newhorizon.expand.bullets.behavior.point.*;
 import newhorizon.expand.bullets.behavior.common.*;
+import arc.audio.Sound;
 import arc.graphics.Color;
 import arc.math.Mathf;
 import mindustry.entities.bullet.BasicBulletType;
 import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
+import mindustry.gen.Sounds;
 import newhorizon.NewHorizon;
 import newhorizon.expand.net.NHCall;
 import newhorizon.content.FxBuilder;
@@ -112,20 +114,23 @@ public class RaidBulletUtil {
 
     public static BulletType prepareForRaid(BulletType type) {
         if (type == null) return null;
-        if (LightningLinkerPreset.find(type) != null) {
-            BulletType copy = type.copy();
+        BulletType copy = type.copy();
+        copy.collideFloor = false;
+        copy.shootSound = raidSound(copy.shootSound);
+        copy.hitSound = raidSound(copy.hitSound);
+        copy.despawnSound = raidSound(copy.despawnSound);
+        copy.healSound = raidSound(copy.healSound);
+
+        LightningLinkerPreset preset = LightningLinkerPreset.find(copy);
+        if (preset != null) {
+            preset.randomGenerateSound = raidSound(preset.randomGenerateSound);
             copy.collidesTiles = false;
-            copy.collideFloor = false;
             copy.drag = 0f;
             copy.scaleLife = false;
             return copy;
         }
 
-        BulletType copy = type.copy();
-        copy.collideFloor = false;
-        if (LightningLinkerPreset.find(copy) == null) {
-            copy.scaleLife = true;
-        }
+        copy.scaleLife = true;
         AccelBehavior accelModule = AccelBehavior.find(copy);
         if (accelModule != null) {
             if (accelModule.velocityIncrease > 0.001f) {
@@ -137,6 +142,10 @@ public class RaidBulletUtil {
             }
         }
         return copy;
+    }
+
+    private static Sound raidSound(Sound sound) {
+        return sound == Sounds.beamPlasma ? Sounds.explosionQuad : sound;
     }
 
     public static void spawn(BulletType type, Team team, float x, float y, float angle, float damage, float velocityScl, float dst, float aimX, float aimY) {

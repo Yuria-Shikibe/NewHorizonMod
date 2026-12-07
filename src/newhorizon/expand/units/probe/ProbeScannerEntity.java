@@ -19,6 +19,7 @@ import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.world.Tile;
+import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.entities.EntityRegister;
 import newhorizon.expand.units.AdaptedTimedKillUnit;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
@@ -99,6 +100,13 @@ public class ProbeScannerEntity extends AdaptedTimedKillUnit {
         if (triggered) return;
 
         Building target = targetBuilding();
+        int networkId = AncientAdvancedAttackFramework.networkForProbeOwner(ownerId);
+        if (networkId > 0 && target != null
+                && !AncientAdvancedAttackFramework.containsPoint(networkId, target.x, target.y,
+                target.block.size * Vars.tilesize * 0.5f + hitSize)) {
+            targetTile = -1;
+            target = null;
+        }
         if (target == null || !target.isValid() || target.team == team) {
             scanProgress = Mathf.approachDelta(scanProgress, 0f, SCAN_PROGRESS_SPEED * 5f);
             scanWarmup = Mathf.lerpDelta(scanWarmup, 0f, SCAN_COOL_SPEED);
@@ -133,7 +141,15 @@ public class ProbeScannerEntity extends AdaptedTimedKillUnit {
     private void updateDeparture() {
         exitProgress = Mathf.clamp(exitProgress + Time.delta / 36f);
         float speed = type.speed * (1f + exitProgress * 0.8f);
-        vel.trns(exitAngle, speed);
+        int networkId = AncientAdvancedAttackFramework.networkForProbeOwner(ownerId);
+        float nextX = x + Mathf.cosDeg(exitAngle) * speed * Time.delta;
+        float nextY = y + Mathf.sinDeg(exitAngle) * speed * Time.delta;
+        if (networkId > 0 && !AncientAdvancedAttackFramework.containsPoint(networkId, nextX, nextY, hitSize * 0.5f)) {
+            vel.setZero();
+            exitProgress = 1f;
+        } else {
+            vel.trns(exitAngle, speed);
+        }
         elevation = Mathf.lerp(elevation, 1f, 0.08f);
         if (exitProgress < 1f) return;
 

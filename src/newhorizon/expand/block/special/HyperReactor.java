@@ -26,12 +26,10 @@ import static mindustry.Vars.state;
 import arc.Core;
 import arc.audio.Sound;
 import arc.func.Cons;
-import arc.graphics.Blending;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
-import arc.graphics.g2d.TextureRegion;
 import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.geom.Vec2;
@@ -88,11 +86,8 @@ public class HyperReactor extends PowerGenerator {
         }
         Drawf.light(e.x, e.y, e.fout() * 80f, e.color, 0.7f);
     });
-    private static final float minWarmup = 0.075f;
+    public static final float minWarmup = 0.075f;
 
-    public TextureRegion bottomRegion, armorRegion, gateRegion;
-    public TextureRegion[] plasmaRegions;
-    public TextureRegion[] gateRegions = new TextureRegion[8];
     public float warmupSpeed = 0.0015f;
     public float disabledSpeed = 0.015f;
     public float itemDuration = 360f;
@@ -124,7 +119,6 @@ public class HyperReactor extends PowerGenerator {
     public float maxVelScl = 1.25f, minVelScl = 0.75f;
     public float maxTimeScl = 1.25f, minTimeScl = 0.75f;
 
-    public float plasmaScl = 0.975f;
     public float gateSize = 5f;
     public float effectCircleSize = -1;
     public float triWidth = 6f;
@@ -142,7 +136,7 @@ public class HyperReactor extends PowerGenerator {
     public Color effectColor = Color.white;
 
     public float workShake = 8f;
-    public Sound workSound = Sounds.beamPlasma;
+    public Sound workSound = Sounds.explosionQuad;
     public float attract = 8f;
     protected BulletType destroyed;
 
@@ -179,11 +173,6 @@ public class HyperReactor extends PowerGenerator {
         stats.add(Stat.abilities, StatValues.statusEffects(toApplyStatus));
         stats.add(Stat.abilities, statusRange / tilesize, StatUnit.blocks);
         stats.add(Stat.abilities, statusDuration / 6f, StatUnit.seconds);
-    }
-
-    @Override
-    public TextureRegion[] icons() {
-        return this.teamRegion.found() && this.minfo.mod == null ? new TextureRegion[]{this.bottomRegion, this.region, this.teamRegions[Team.sharded.id], armorRegion} : new TextureRegion[]{this.bottomRegion, this.region, armorRegion};
     }
 
     @Override
@@ -304,27 +293,6 @@ public class HyperReactor extends PowerGenerator {
     }
 
 
-    @Override
-    public void load() {
-        super.load();
-        bottomRegion = Core.atlas.find(name + "-bottom");
-        armorRegion = Core.atlas.find(name + "-armor");
-        gateRegion = Core.atlas.find(name + "-gate");
-        plasmaRegions = new TextureRegion[4];
-
-        for (int index = 0; index < 4; ++index) {
-            plasmaRegions[index] = Core.atlas.find(name + "-plasma-" + index);
-        }
-
-        for (int index = 0; index < 4; index++) {
-            for (int sign = 0; sign < 2; sign++) {
-                TextureRegion region = new TextureRegion(gateRegion);
-                region.flip(sign == 1, sign == 1);
-                gateRegions[index * 2 + sign] = region;
-            }
-        }
-    }
-
     public class HyperGeneratorBuild extends GeneratorBuild {
         public float progress;
         public float warmup;
@@ -403,57 +371,8 @@ public class HyperReactor extends PowerGenerator {
         }
 
         @Override
-        public void draw() {
-            super.draw();
-            Color drawColor = Tmp.c1.set(effectColor).lerp(Color.white, Mathf.absin(Time.time * 1.3f, 1.0F, 0.08F));
-
-            Draw.rect(bottomRegion, x, y);
-
-            for (int i = 0; i < plasmaRegions.length; ++i) {
-                float r = (size * Vars.tilesize - 3.0F + Mathf.absin(Time.time, 2.0F + i, 5.0F - i * 0.5F)) * plasmaScl;
-                Draw.color(effectColor, drawColor, (float) (i / plasmaRegions.length));
-                Draw.alpha((0.25F + Mathf.absin(Time.time, 2.0F + i * 2.0F, 0.3F + i * 0.05F)) * warmup);
-                Draw.blend(Blending.additive);
-                Draw.rect(plasmaRegions[i], x, y, r, r, Time.time * (12.0F + i * 6.0F) * warmup);
-                Draw.blend();
-            }
-            Draw.color();
-
-            for (int i = 0; i < 4; i++) {
-                for (int j : Mathf.signs) {
-                    Tmp.v1.trns(90 * i + 45, -(1 - j) * size * Vars.tilesize * Draw.scl * Mathf.sqrt2);
-                    Tmp.v2.trns(90 * i - 45, -gateSize * j * warmup).add(Tmp.v1);
-                    Draw.rect(gateRegions[i * 2 + (j < 0 ? 1 : 0)], x + Tmp.v2.x, y + Tmp.v2.y, i * 90);
-                }
-            }
-
-            Draw.rect(region, x, y);
-            Draw.rect(armorRegion, x, y);
-
-            if (warmup > minWarmup) {
-                float drawSin = (1 + Mathf.absin(progress, effectSinScl * 2f, effectSinMag * 1.1f)) * warmup;
-                float drawSin2 = (1 + Mathf.absin(progress, effectSinScl, effectSinMag)) * warmup;
-                float drawSin3 = (1 + Mathf.absin(progress + effectSinScl / 2, effectSinScl, effectSinMag)) * warmup;
-
-                Draw.z(Layer.effect - 1f);
-                Draw.color(drawColor);
-
-
-                Fill.circle(x, y, effectCircleSize * drawSin);
-                for (int i : Mathf.signs) {
-                    Drawf.tri(x, y, triWidth * warmup, triLength * drawSin2, (i + 1) * 90 + progress);
-                    Drawf.tri(x, y, triWidth * warmup * 0.8f, triLength * drawSin3 * 0.8f, (i + 1) * 90 - progress * 1.1f + 90);
-                }
-
-                Lines.stroke(warmup * triWidth * 0.55f);
-                DrawFunc.circlePercentFlip(x, y, size * tilesize * 0.85f * (1 + Mathf.absin(progress * 2f, 24f, 0.125f)) * warmup, progress * 0.85f, 30f);
-
-                Lines.stroke(warmup * triWidth * 0.35f);
-                DrawFunc.circlePercentFlip(x, y, size * tilesize * 1.1f * (1 + Mathf.absin(progress * 1.25f, 24f, 0.125f)) * warmup, progress * 0.95f + 5f, 45f);
-            }
-            Draw.reset();
-
-            Drawf.light(tile, size * tilesize * 4 * warmup, effectColor, 0.95f);
+        public float warmup() {
+            return warmup;
         }
 
         @Override
@@ -498,11 +417,6 @@ public class HyperReactor extends PowerGenerator {
 
         public float ambientVolume() {
             return this.warmup;
-        }
-
-        @Override
-        public void drawLight() {
-            Drawf.light(this.x, this.y, (110.0F + Mathf.absin(5.0F, 5.0F)) * this.warmup, effectColor, 0.8F * this.warmup);
         }
 
         @Override

@@ -36,7 +36,6 @@ import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
 import newhorizon.NHSetting;
 import newhorizon.content.NHColor;
-import newhorizon.expand.interfaces.Linkablec;
 import newhorizon.util.game.PosLightning;
 import newhorizon.util.graphic.DrawFunc;
 
@@ -65,7 +64,7 @@ public class LaserWallBlock extends Block {
 
     public LaserWallBlock(String name) {
         super(name);
-        config(Integer.class, (Cons2<LaserWallBuild, Integer>)Linkablec::linkPos);
+        config(Integer.class, (Cons2<LaserWallBuild, Integer>)LaserWallBuild::linkPos);
 
         update = true;
         configurable = true;
@@ -139,7 +138,7 @@ public class LaserWallBlock extends Block {
         Draw.reset();
     }
 
-    public class LaserWallBuild extends Building implements Linkablec {
+    public class LaserWallBuild extends Building {
         protected transient LaserWallBuild target;
         protected int linkPos = -1;
         protected Bullet shooter;
@@ -229,7 +228,10 @@ public class LaserWallBlock extends Block {
             write.f(warmup);
         }
 
-        @Override
+        public boolean linkValid() {
+            return linkValid(link());
+        }
+
         public boolean linkValid(Building building) {
             return building instanceof LaserWallBuild && building.team == team && building.isValid()
                     && ((LaserWallBuild)building).link() != this;
@@ -239,22 +241,18 @@ public class LaserWallBlock extends Block {
             return target != null;
         }
 
-        @Override
         public float range() {
             return range;
         }
 
-        @Override
         public Building link() {
             return target;
         }
 
-        @Override
         public int linkPos() {
             return linkPos;
         }
 
-        @Override
         public void linkPos(int value) {
             linkPos = value;
             if (linkValid(Vars.world.build(linkPos))) target = (LaserWallBuild)Vars.world.build(linkPos);
@@ -264,7 +262,6 @@ public class LaserWallBlock extends Block {
             }
         }
 
-        @Override
         public Color getLinkColor() {
             return team.color;
         }

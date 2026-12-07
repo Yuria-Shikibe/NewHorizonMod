@@ -8,13 +8,16 @@ import mindustry.ai.types.CommandAI;
 import mindustry.gen.Groups;
 import mindustry.gen.Teamc;
 import mindustry.gen.Unit;
-import mindustry.world.Tile;
+import mindustry.type.UnitType;
+import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 
 import static mindustry.Vars.tilesize;
 import static mindustry.Vars.world;
 
 public final class ProbeFactoryExitAI extends CommandAI {
+    private static final float[] exitClearances = {8f * tilesize, 2f * tilesize};
+    private static final Vec2 exitPosition = new Vec2();
     private final int factoryId;
     private float anchorX;
     private float anchorY;
@@ -41,10 +44,19 @@ public final class ProbeFactoryExitAI extends CommandAI {
     }
 
     @Override
+    public void removed(Unit unit) {
+        super.removed(unit);
+        AncientAdvancedAttackFramework.onFactoryExitLost(unit);
+    }
+
+    @Override
     public void updateUnit() {
         Unit owner = Groups.unit.getByID(factoryId);
-        if (owner instanceof ProbeEntity factory && factory.isValid() && factory.factory && factory.team == unit.team
-                && !ProbeFactoryLayout.moving(factory)
+        if (!(owner instanceof ProbeEntity factory) || !factory.isValid() || !factory.factory || factory.team != unit.team) {
+            ProbeColonyManager.finishFactoryExit(unit, factoryId);
+            return;
+        }
+        if (!ProbeFactoryLayout.moving(factory)
                 && (anchorX != factory.x || anchorY != factory.y || extent != factory.factoryRadius * 2f)) {
             anchorX = factory.x;
             anchorY = factory.y;
@@ -55,11 +67,15 @@ public final class ProbeFactoryExitAI extends CommandAI {
         float margin = unit.hitSize / 2f + tilesize;
         if ((unit.x < anchorX - margin || unit.x > anchorX + extent + margin
                 || unit.y < anchorY - margin || unit.y > anchorY + extent + margin)
-                && ProbeColonyManager.canExitAt(unit, unit.x, unit.y)) {
+                && ProbeColonyManager.canExitAt(unit, unit.x, unit.y, factoryId)) {
             ProbeColonyManager.finishFactoryExit(unit, factoryId);
             return;
         }
         command = UnitCommand.moveCommand;
+        if (targetPos != null && !ProbeColonyManager.canExitAt(unit, targetPos.x, targetPos.y, factoryId)) {
+            clearCommands();
+            nextRetry = 0f;
+        }
         if (targetPos == null && Time.time >= nextRetry) {
             chooseExit();
             nextRetry = Time.time + 120f;
@@ -69,21 +85,50 @@ public final class ProbeFactoryExitAI extends CommandAI {
     }
 
     private void chooseExit() {
-        float margin = unit.hitSize / 2f + tilesize;
-        float centerX = anchorX + extent / 2f;
-        float centerY = anchorY + extent / 2f;
-        for (int attempt = 0; attempt < 8; attempt++) {
-            float angle = (unit.id() + exitAttempt++) * 45f;
-            float directionX = Mathf.cosDeg(angle);
-            float directionY = Mathf.sinDeg(angle);
-            float distance = (extent / 2f + margin + tilesize * 8f) / Math.max(Math.abs(directionX), Math.abs(directionY));
-            float x = centerX + directionX * distance;
-            float y = centerY + directionY * distance;
-            if (x < margin || y < margin || x > world.unitWidth() - margin || y > world.unitHeight() - margin) continue;
-            Tile tile = world.tileWorld(x, y);
-            if (tile == null || !unit.canPass(tile.x, tile.y) || !ProbeColonyManager.canExitAt(unit, x, y)) continue;
-            commandPosition(new Vec2(x, y));
-            return;
+        if (findExit(unit.type, unit.team.id, anchorX, anchorY, extent, unit.id() + exitAttempt++,
+                (x, y, margin) -> ProbeColonyManager.canExitAt(unit, x, y, factoryId))) {
+            commandPosition(exitPosition);
         }
+    }
+
+    static boolean hasExit(ProbeEntity factory, UnitType type) {
+        return findExit(type, factory.team.id, factory.x, factory.y, factory.factoryRadius * 2f, 0,
+                (x, y, margin) -> ProbeColonyManager.canExitAt(type, x, y, factory.id()));
+    }
+
+    static boolean hasExit(ProbeEntity factory, UnitType type, float radius, float x, float y, ExitClearance clearance) {
+        int networkId = AncientAdvancedAttackFramework.networkId(factory);
+        return findExit(type, factory.team.id, x, y, radius * 2f, 0,
+                (exitX, exitY, margin) -> (networkId == 0
+                        || AncientAdvancedAttackFramework.containsPoint(networkId, exitX, exitY, margin))
+                        && clearance.clear(exitX, exitY, margin));
+    }
+
+    private static boolean findExit(UnitType type, int teamId, float x, float y, float extent, int offset,
+                                    ExitClearance clearanceCheck) {
+        float margin = type.hitSize / 2f + tilesize;
+        float centerX = x + extent / 2f;
+        float centerY = y + extent / 2f;
+        if (!ProbeFactoryLayout.clearProductionArea(type, teamId, centerX, centerY)) return false;
+        for (float clearance : exitClearances) {
+            for (int attempt = 0; attempt < 8; attempt++) {
+                float angle = ((offset + attempt) & 7) * 45f;
+                float directionX = Mathf.cosDeg(angle);
+                float directionY = Mathf.sinDeg(angle);
+                float distance = (extent / 2f + margin + clearance) / Math.max(Math.abs(directionX), Math.abs(directionY));
+                float targetX = centerX + directionX * distance;
+                float targetY = centerY + directionY * distance;
+                if (targetX < margin || targetY < margin || targetX > world.unitWidth() - margin || targetY > world.unitHeight() - margin) continue;
+                if ((!type.flying && !ProbeFactoryLayout.clearProductionArea(type, teamId, targetX, targetY))
+                        || !clearanceCheck.clear(targetX, targetY, margin)) continue;
+                exitPosition.set(targetX, targetY);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    interface ExitClearance {
+        boolean clear(float x, float y, float margin);
     }
 }

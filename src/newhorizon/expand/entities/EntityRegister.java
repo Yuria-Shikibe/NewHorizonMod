@@ -14,6 +14,7 @@ import newhorizon.expand.units.EnergyUnitII;
 import newhorizon.expand.units.unitEntity.NucleoidEntity;
 import newhorizon.expand.units.unitEntity.PesterEntity;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
+import newhorizon.expand.units.unitEntity.SynapticClusterEntity;
 import newhorizon.expand.units.probe.ProbeMiningEntity;
 import newhorizon.expand.units.probe.ProbeScannerEntity;
 
@@ -37,6 +38,7 @@ public class EntityRegister {
         put(AdaptedTimedKillUnit.class, AdaptedTimedKillUnit::new);
         put(NucleoidEntity.class, NucleoidEntity::new);
         put(ProbeEntity.class, ProbeEntity::new);
+        put(SynapticClusterEntity.class, SynapticClusterEntity::new);
         put(ProbeMiningEntity.class, ProbeMiningEntity::new);
         put(ProbeScannerEntity.class, ProbeScannerEntity::new);
 

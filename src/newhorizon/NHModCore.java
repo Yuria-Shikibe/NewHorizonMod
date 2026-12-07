@@ -6,6 +6,7 @@ import newhorizon.expand.game.DefaultIntervention;
 import newhorizon.expand.game.DefaultRaid;
 import newhorizon.expand.game.DefaultSpecialEvent;
 import newhorizon.expand.game.SignalEvent;
+import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.units.probe.ProbeColonyManager;
 
 import static newhorizon.NHVars.cutscene;
@@ -23,6 +24,7 @@ public class NHModCore implements ApplicationListener {
             DefaultIntervention.update();
             DefaultSpecialEvent.update();
             SignalEvent.updateAll();
+            AncientAdvancedAttackFramework.update();
             ProbeColonyManager.update();
             NHGroups.update();
             if (!Vars.headless) {

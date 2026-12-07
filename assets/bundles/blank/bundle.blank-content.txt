@@ -1175,6 +1175,9 @@ unit.new-horizon-ancient-probe-miner.description =
 unit.new-horizon-ancient-probe-scanner.name = 
 unit.new-horizon-ancient-probe-scanner.description = 
 #unit.new-horizon-ancient-probe-scanner.detail = 
+unit.new-horizon-synaptic-cluster.name = 
+unit.new-horizon-synaptic-cluster.description = 
+#unit.new-horizon-synaptic-cluster.detail = 
 
 
 #[[REGION STATUS]]

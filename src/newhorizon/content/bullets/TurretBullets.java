@@ -80,6 +80,8 @@ import mindustry.entities.Lightning;
 import mindustry.gen.Bullet;
 import mindustry.gen.Hitboxc;
 import static arc.graphics.g2d.Lines.lineAngle;
+import static newhorizon.content.NHColor.zetaBulletBack;
+import static newhorizon.content.NHColor.zetaBulletFront;
 
 public class TurretBullets {
     private static final Rand rand = new Rand();
@@ -378,8 +380,8 @@ public class TurretBullets {
             trailWidth = 1.7f;
             trailLength = 9;
 
-            trailColor = backColor = hitColor = lightColor = lightningColor = Items.phaseFabric.color;
-            frontColor = (Items.phaseFabric.color).cpy().lerp(Color.white, 0.35f);
+            trailColor = backColor = hitColor = lightColor = lightningColor = zetaBulletBack;
+            frontColor = zetaBulletFront;
 
             shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
             smokeEffect = Fx.shootBigSmoke;
@@ -931,7 +933,7 @@ public class TurretBullets {
 
                 trailInterp = Interp.pow10Out;
 
-                despawnSound = Sounds.beamPlasma;
+                despawnSound = Sounds.explosionQuad;
                 hitSound = Sounds.explosion;
                 hitShake = 60;
                 despawnShake = 100;

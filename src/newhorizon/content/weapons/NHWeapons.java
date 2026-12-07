@@ -562,7 +562,7 @@ public class NHWeapons {
                 trailEffect = FxPresets.trailToGray;
 
                 hitShake = 3f;
-                hitSound = Sounds.beamPlasma;
+                hitSound = Sounds.explosionQuad;
             }};
         }
         };

@@ -47,9 +47,9 @@ public class LightningLinkerPreset implements BulletBehavior {
     public Effect slopeEffect, liHitEffect, spreadEffect;
 
     private NHPointBulletType strikeFrag;
-    private final IntervalFragBehavior intervalFrag;
-    private final RandomFragBehavior randomFrag;
-    private final DespawnFragBehavior despawnFrag;
+    private FragIntervalBehavior intervalFrag;
+    private FragIntervalBehavior randomFrag;
+    private FragHitBehavior despawnFrag;
 
     public LightningLinkerPreset() {
         liHitEffect = FxPresets.lightningHitSmall;
@@ -69,20 +69,33 @@ public class LightningLinkerPreset implements BulletBehavior {
             pointTarget = true;
         }});
 
-        intervalFrag = new IntervalFragBehavior();
+        intervalFrag = new FragIntervalBehavior();
         intervalFrag.fragBullet = strikeFrag;
+        intervalFrag.interval = 10f;
 
-        randomFrag = new RandomFragBehavior();
+        randomFrag = new FragIntervalBehavior();
         randomFrag.fragBullet = strikeFrag;
+        randomFrag.interval = 0f;
+        randomFrag.chance = 0.03f;
+        randomFrag.targetMode = FragBehavior.TargetMode.RANDOM;
+        randomFrag.randomRange = 200f;
 
-        despawnFrag = new DespawnFragBehavior();
+        despawnFrag = new FragHitBehavior();
         despawnFrag.fragBullet = strikeFrag;
+        despawnFrag.fragOnHit = false;
+        despawnFrag.fragOnDespawn = true;
         despawnFrag.targetMode = FragBehavior.TargetMode.RANDOM;
+        despawnFrag.fragBullets = 1;
+        despawnFrag.fragRandomSpread = 0f;
+        despawnFrag.fragOffsetMin = 0f;
+        despawnFrag.fragOffsetMax = 0f;
+        despawnFrag.fragVelocityMin = 1f;
+        despawnFrag.fragVelocityMax = 1f;
     }
 
     public static LightningLinkerPreset apply(NHBasicBulletType type) {
         LightningLinkerPreset preset = new LightningLinkerPreset();
-        type.behavior(preset, preset.intervalFrag, preset.randomFrag, preset.despawnFrag);
+        type.behavior(preset);
         type.drawer = new LightningLinkerDrawer();
         return preset;
     }
@@ -117,6 +130,12 @@ public class LightningLinkerPreset implements BulletBehavior {
         copy.liHitEffect = liHitEffect;
         copy.spreadEffect = spreadEffect;
         copy.strikeFrag = (NHPointBulletType) strikeFrag.copy();
+        copy.intervalFrag = (FragIntervalBehavior) intervalFrag.copy();
+        copy.randomFrag = (FragIntervalBehavior) randomFrag.copy();
+        copy.despawnFrag = (FragHitBehavior) despawnFrag.copy();
+        copy.intervalFrag.fragBullet = copy.strikeFrag;
+        copy.randomFrag.fragBullet = copy.strikeFrag;
+        copy.despawnFrag.fragBullet = copy.strikeFrag;
         return copy;
     }
 
@@ -164,6 +183,14 @@ public class LightningLinkerPreset implements BulletBehavior {
                 FxPresets.lightningHitSmall.at(target.x, target.y, 20f, ((BasicBulletType) type).backColor);
             }
         }
+
+        intervalFrag.update(type, b);
+        randomFrag.update(type, b);
+    }
+
+    @Override
+    public void despawned(BulletType type, Bullet b) {
+        despawnFrag.despawned(type, b);
     }
 
     private void configure(BulletType type) {
@@ -183,32 +210,23 @@ public class LightningLinkerPreset implements BulletBehavior {
             lightning.hitModifier = hitModifier;
         }
 
-        IntervalFragBehavior interval = type instanceof BehaviorHolder holder ? holder.findBehavior(IntervalFragBehavior.class) : null;
-        if (interval != null) {
-            interval.interval = hitSpacing;
-            interval.targetMode = FragBehavior.TargetMode.RANGE;
-            interval.targetRange = linkRange;
-            interval.maxTargets = maxHit;
-            interval.fragDamage = directDamage;
-            interval.fragBullet = strikeFrag;
-        }
+        intervalFrag.interval = hitSpacing;
+        intervalFrag.targetMode = FragBehavior.TargetMode.RANGE;
+        intervalFrag.targetRange = linkRange;
+        intervalFrag.maxTargets = maxHit;
+        intervalFrag.fragDamage = directDamage;
+        intervalFrag.fragBullet = strikeFrag;
 
-        RandomFragBehavior random = type instanceof BehaviorHolder holder ? holder.findBehavior(RandomFragBehavior.class) : null;
-        if (random != null) {
-            random.chance = randomGenerateRange > 0f ? randomGenerateChance : 0f;
-            random.targetMode = FragBehavior.TargetMode.RANDOM;
-            random.randomRange = randomGenerateRange;
-            random.fragDamage = directDamage;
-            random.fragBullet = randomGenerateRange > 0f ? strikeFrag : null;
-        }
+        randomFrag.chance = randomGenerateRange > 0f ? randomGenerateChance : 0f;
+        randomFrag.targetMode = FragBehavior.TargetMode.RANDOM;
+        randomFrag.randomRange = randomGenerateRange;
+        randomFrag.fragDamage = directDamage;
+        randomFrag.fragBullet = randomGenerateRange > 0f ? strikeFrag : null;
 
-        DespawnFragBehavior despawn = type instanceof BehaviorHolder holder ? holder.findBehavior(DespawnFragBehavior.class) : null;
-        if (despawn != null) {
-            despawn.targetMode = FragBehavior.TargetMode.RANDOM;
-            despawn.randomRange = randomGenerateRange;
-            despawn.fragDamage = type.splashDamage > 0f ? type.splashDamage : directDamage;
-            despawn.fragBullet = randomGenerateRange > 0f ? strikeFrag : null;
-        }
+        despawnFrag.targetMode = FragBehavior.TargetMode.RANDOM;
+        despawnFrag.randomRange = randomGenerateRange;
+        despawnFrag.fragDamage = type.splashDamage > 0f ? type.splashDamage : directDamage;
+        despawnFrag.fragBullet = randomGenerateRange > 0f ? strikeFrag : null;
     }
 }
 

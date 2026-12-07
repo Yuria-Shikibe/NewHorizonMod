@@ -60,6 +60,8 @@ import mindustry.world.meta.BuildVisibility;
 import mindustry.world.meta.Stat;
 import newhorizon.content.*;
 import newhorizon.expand.block.drawer.DrawBaseRegion;
+import newhorizon.expand.block.drawer.DrawHyperFx;
+import newhorizon.expand.block.drawer.DrawHyperGate;
 import newhorizon.expand.block.drawer.DrawRotation;
 import newhorizon.expand.block.power.GravityWell;
 import newhorizon.expand.block.power.HydrazineGenerator;
@@ -645,6 +647,17 @@ public class PowerBlock {
             powerProduction = 4000f;
             updateLightning = updateLightningRand = 3;
             effectColor = NHColor.thermoPst;
+            drawer = new DrawMulti(
+                    new DrawRegion("-bottom"),
+                    new DrawPlasma() {{
+                        plasma1 = effectColor;
+                        plasma2 = effectColor.cpy().lerp(Color.white, 0.08f);
+                    }},
+                    new DrawHyperGate(),
+                    new DrawDefault(),
+                    new DrawRegion("-armor"),
+                    new DrawHyperFx()
+            );
             itemCapacity = 40;
             itemDuration = 180f;
             //ambientSound = Sounds.pulse;

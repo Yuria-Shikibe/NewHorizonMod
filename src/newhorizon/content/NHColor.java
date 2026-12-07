@@ -13,6 +13,8 @@ public class NHColor {
             ancientLightMid = ancient.cpy().lerp(Color.white, 0.4f),
             ancientDark = ancient.cpy().lerp(Color.black, 0.995f),
             ancientHeat = Color.red.cpy().mul(1.075f),
+            zetaBulletFront = Color.valueOf("ffb380").lerp(Color.white, 0.35f),
+            zetaBulletBack = Color.valueOf("ffb380"),
             bulletFrontColor = Color.valueOf("94b3fa"),
             bulletBackColor = Color.valueOf("c3d4fc"),
             ally = new Color(0, 0, 1, 0.15f),

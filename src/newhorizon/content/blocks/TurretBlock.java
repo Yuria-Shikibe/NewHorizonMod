@@ -96,7 +96,6 @@ import newhorizon.expand.block.drawer.DrawArrowSequence;
 import newhorizon.expand.block.drawer.FlipRegionPart;
 import newhorizon.expand.block.turrets.ContinuousOverheatTurret;
 import newhorizon.expand.block.turrets.MultTractorBeamTurret;
-import newhorizon.expand.block.turrets.ShootMatchTurret;
 import newhorizon.expand.block.turrets.SpeedupTurret;
 import newhorizon.expand.block.turrets.Webber;
 import newhorizon.expand.block.turrets.AdaptedShootHelix;
@@ -328,6 +327,57 @@ public class TurretBlock {
                         trailLength = 5;
                     }},
                     NHItems.zeta, new NHBasicBulletType() {{
+                        behavior(new FragHitBehavior() {{
+                            fragBullets = 4;
+                            fragBullet = new NHBasicBulletType() {{
+
+                                MultiTrailBehavior trail = new MultiTrailBehavior();
+                                TracerTrailType tracer = trail.tracer();
+                                tracer.randRange = 3f;
+                                tracer.updateSpacing = 0.2f;
+
+                                behavior(trail);
+
+                                speed = 6.5f;
+                                damage = 20f;
+                                lifetime = 10f;
+
+                                width = 4f;
+                                height = 9f;
+                                drawSize = 40f;
+                                shrinkX = 0;
+                                shrinkY = 0;
+
+                                trailWidth = 1.15f;
+                                trailLength = 10;
+                                trailParam = 1f;
+                                trailChance = 0.1f;
+
+                                homingPower = 0.02f;
+                                homingRange = 120f;
+                                homingDelay = 5f;
+                                knockback = 0.75f;
+                                statusDuration = 30f;
+
+                                keepVelocity = false;
+
+                                hitColor = NHColor.zetaBulletFront;
+                                lightColor = NHColor.zetaBulletFront;
+                                trailColor = NHColor.zetaBulletBack;
+
+                                frontColor = NHColor.zetaBulletFront;
+                                backColor = NHColor.zetaBulletBack;
+
+                                status = StatusEffects.shocked;
+
+                                trailEffect = FxPresets.trailToGray;
+                                despawnEffect = FxBuilder.square(backColor, 18f, 3, 12f, 3);
+                                hitEffect = FxBuilder.hitSpark(backColor, 45f, 8, 15, 1, 4);
+
+                                buildingDamageMultiplier = 0.01f;
+                            }};
+                        }});
+
                         damage = 100;
                         splashDamage = 100;
                         splashDamageRadius = 32;
@@ -341,12 +391,16 @@ public class TurretBlock {
                         status = StatusEffects.shocked;
                         statusDuration = 60f;
 
-                        lightningColor = hitColor = backColor = lightColor = trailColor = Items.pyratite.color.cpy().lerp(Color.white, 0.1f);
-                        frontColor = backColor.cpy().lerp(Color.white, 0.35f);
-                        hitEffect = FxBuilder.crossBlast(hitColor, height + width);
-                        shootEffect = despawnEffect = FxBuilder.square(hitColor, 20f, 3, 20f, 2f);
+                        lightningColor = hitColor = lightColor = trailColor = NHColor.zetaBulletFront;
+                        frontColor = NHColor.zetaBulletFront;
+                        backColor = NHColor.zetaBulletBack;
+                        hitEffect = shootEffect = despawnEffect = FxBuilder.square(hitColor, 40f, 4, 32f, 3.5f);
 
                         trailLength = 5;
+                        shootPattern = new ShootPattern() {{
+                            shots = 3;
+                            shotDelay = 5f;
+                        }};
                     }}
             );
             shoot = new ShootPattern() {{
@@ -1013,7 +1067,7 @@ public class TurretBlock {
             consumePower(12f);
         }};
 
-        bombard = new ShootMatchTurret("bombard") {{
+        bombard = new ItemTurret("bombard") {{
             requirements(Category.turret, with(
                     NHItems.surgeAlloy, 150,
                     NHItems.phaseFabric, 120,
@@ -1230,53 +1284,51 @@ public class TurretBlock {
                         );
                     }}
             );
-            shooter(
-                    NHItems.metalOxhydrigen, new ShootMulti(new ShootBarrel() {{
-                        barrels = new float[]{
-                                5f, -3f, 0,
-                                -5f, -3f, 0,
-                                11f, -2f, 0,
-                                -11f, -2f, 0
-                        };
-                        shots = 4;
-                    }}, new ShootPattern() {{
-                        shots = 3;
-                        shotDelay = 12f;
-                    }}),
-                    NHItems.carbide, new ShootMulti(new ShootBarrel() {{
-                        barrels = new float[]{
-                                5.5f, -3f, 0,
-                                -5.5f, -3f, 0,
-                                0, -3, 0,
-                                11f, -2f, 0,
-                                -11f, -2f, 0
-                        };
-                        shots = 5;
-                    }}, new ShootPattern() {{
-                        shots = 2;
-                        shotDelay = 20f;
-                    }}),
-                    NHItems.fusionEnergy, new ShootBarrel() {{
-                        barrels = new float[]{
-                                -5f, -2f, 0,
-                                11f, -3f, 0,
-                                -11f, -3f, 0,
-                                5f, -2f, 0,
-                        };
-                        shots = 8;
-                        shotDelay = 5f;
-                    }},
-                    NHItems.thermoCoreNegative, new ShootBarrel() {{
-                        barrels = new float[]{
-                                -5f, -2f, 0,
-                                11f, -3f, 0,
-                                -11f, -3f, 0,
-                                5f, -2f, 0,
-                        };
-                        shots = 4;
-                        shotDelay = 9f;
-                    }}
-            );
+            ammoTypes.get(NHItems.metalOxhydrigen).shootPattern = new ShootMulti(new ShootBarrel() {{
+                barrels = new float[]{
+                        5f, -3f, 0,
+                        -5f, -3f, 0,
+                        11f, -2f, 0,
+                        -11f, -2f, 0
+                };
+                shots = 4;
+            }}, new ShootPattern() {{
+                shots = 3;
+                shotDelay = 12f;
+            }});
+            ammoTypes.get(NHItems.carbide).shootPattern = new ShootMulti(new ShootBarrel() {{
+                barrels = new float[]{
+                        5.5f, -3f, 0,
+                        -5.5f, -3f, 0,
+                        0, -3, 0,
+                        11f, -2f, 0,
+                        -11f, -2f, 0
+                };
+                shots = 5;
+            }}, new ShootPattern() {{
+                shots = 2;
+                shotDelay = 20f;
+            }});
+            ammoTypes.get(NHItems.fusionEnergy).shootPattern = new ShootBarrel() {{
+                barrels = new float[]{
+                        -5f, -2f, 0,
+                        11f, -3f, 0,
+                        -11f, -3f, 0,
+                        5f, -2f, 0,
+                };
+                shots = 8;
+                shotDelay = 5f;
+            }};
+            ammoTypes.get(NHItems.thermoCoreNegative).shootPattern = new ShootBarrel() {{
+                barrels = new float[]{
+                        -5f, -2f, 0,
+                        11f, -3f, 0,
+                        -11f, -3f, 0,
+                        5f, -2f, 0,
+                };
+                shots = 4;
+                shotDelay = 9f;
+            }};
             shoot = new ShootBarrel() {{
                 barrels = new float[]{
                         5f, -3f, 0,
@@ -1290,7 +1342,7 @@ public class TurretBlock {
             coolant = new ConsumeCoolant(0.6f);
         }};
 
-        dendrite = new ShootMatchTurret("dendrite") {{
+        dendrite = new ItemTurret("dendrite") {{
             health = 6000;
             armor = 15;
             range = 360f;
@@ -1406,14 +1458,15 @@ public class TurretBlock {
                     }}
             );
 
-            shooter(NHItems.ancimembrane, new ShootSpread() {{
+            ammoTypes.get(NHItems.ancimembrane).shootPattern = new ShootSpread() {{
                 shots = 15;
                 spread = 8;
-            }}, NHItems.setonAlloy, new ShootAlternate() {{
+            }};
+            ammoTypes.get(NHItems.setonAlloy).shootPattern = new ShootAlternate() {{
                 shots = 3;
                 shotDelay = 5;
                 spread = 11f;
-            }});
+            }};
 
             shootCone = 35f;
             ammoPerShot = 6;
@@ -1633,7 +1686,7 @@ public class TurretBlock {
             limitRange(-5f);
         }};
 
-        hive = new ShootMatchTurret("hive") {{
+        hive = new ItemTurret("hive") {{
             size = 4;
             health = 3200;
             armor = 10;
@@ -1794,7 +1847,8 @@ public class TurretBlock {
             shootS.mag /= 2;
             shootS.scl *= 2;
             shootS.offset = shootS.scl * Mathf.PI2;
-            shooter(NHItems.juniorProcessor, shoot, NHItems.seniorProcessor, shootS);
+            ammoTypes.get(NHItems.juniorProcessor).shootPattern = shoot;
+            ammoTypes.get(NHItems.seniorProcessor).shootPattern = shootS;
 
             float mainMoveX = 2.5f;
             drawer = new DrawTurret("reinforced-") {{
@@ -2116,7 +2170,7 @@ public class TurretBlock {
             }
         };
 
-        vortex = new ShootMatchTurret("vortex") {{
+        vortex = new ItemTurret("vortex") {{
             requirements(Category.turret, with(
                     NHItems.multipleSteel, 120,
                     NHItems.seniorProcessor, 80,
@@ -2254,7 +2308,7 @@ public class TurretBlock {
                         backColor = hitColor = lightColor = trailColor = NHItems.irayrondPanel.color;
                     }}
             );
-            shooter(NHItems.multipleSteel, new ShootHelix() {
+            ammoTypes.get(NHItems.multipleSteel).shootPattern = new ShootHelix() {
                 {
                     mag = 2f;
                     scl = 3f;
@@ -2271,7 +2325,8 @@ public class TurretBlock {
                         }
                     }
                 }
-            }, NHItems.phaseFabric, new ShootHelix() {
+            };
+            ammoTypes.get(NHItems.phaseFabric).shootPattern = new ShootHelix() {
                 {
                     mag = 2f;
                     scl = 3f;
@@ -2289,7 +2344,8 @@ public class TurretBlock {
                         }
                     }
                 }
-            }, NHItems.irayrondPanel, new ShootHelix() {
+            };
+            ammoTypes.get(NHItems.irayrondPanel).shootPattern = new ShootHelix() {
                 {
                     mag = 2f;
                     scl = 2f;
@@ -2308,7 +2364,7 @@ public class TurretBlock {
                         }
                     }
                 }
-            });
+            };
 
             coolant = new ConsumeCoolant(0.6f);
         }};
@@ -2328,8 +2384,8 @@ public class TurretBlock {
             rotateSpeed = 3f;
             firingMoveFract = 0.15f;
             shootDuration = 200f;
-            //shootSound = Sounds.shootLaser;
-            //loopSound = Sounds.loopBio;
+            shootSound = Sounds.shootMeltdown;
+            loopSound = NHSounds.loopLaser3;
             loopSoundVolume = 2f;
             shootType = TurretBullets.atomSeparator_beam;
 
@@ -2345,7 +2401,7 @@ public class TurretBlock {
             ));
         }};
 
-        bloodStar = new ShootMatchTurret("blood-star") {{
+        bloodStar = new ItemTurret("blood-star") {{
             size = 5;
             coolant = consumeCoolant(0.2f);
             requirements(Category.turret, BuildVisibility.shown, with(
@@ -2358,7 +2414,7 @@ public class TurretBlock {
             reload = 150f;
             range = 520f;
             unitSort = (u, x, y) -> -u.hitSize();
-            shootSound = Sounds.shootLaser;
+            shootSound = NHSounds.shootFlak1;
             inaccuracy = 0f;
             //shoot = new ShootPattern() {{
             //    firstShotDelay = FxPresets.darkEnergyChargeBegin.lifetime;
@@ -2406,7 +2462,7 @@ public class TurretBlock {
                             trailWidth = 2.5f;
                             lifetime = 140f;
                             shrinkX = shrinkY = 0;
-                            //hitSound = Sounds.explosionbig;
+                            hitSound = Sounds.blockExplodeExplosiveAlt;
                             drawSize = 60f;
                             hitShake = despawnShake = 6f;
                             shootEffect = FxBuilder.instShoot(backColor, frontColor);
@@ -2450,14 +2506,12 @@ public class TurretBlock {
                         }
                     }
             );
-            shooter(
-                    NHItems.thermoCorePositive, new ShootSpread() {{
-                        firstShotDelay = 90f;
-                        shots = 3;
-                        shootCone = 30f;
-                        shotDelay = 15f;
-                    }}
-            );
+            ammoTypes.get(NHItems.thermoCorePositive).shootPattern = new ShootSpread() {{
+                firstShotDelay = 90f;
+                shots = 3;
+                shootCone = 30f;
+                shotDelay = 15f;
+            }};
         }};
 
         concentration = new ContinuousOverheatTurret("concentration") {{
@@ -2702,7 +2756,7 @@ public class TurretBlock {
                 rotateSpeed = 0.325f;
                 canOverdrive = false;
                 ammo(NHItems.fusionEnergy, TurretBullets.ancientArtillery_fusionEnergy);
-                shooter(NHItems.fusionEnergy, new ShootPattern());
+                ammoTypes.get(NHItems.fusionEnergy).shootPattern = new ShootPattern();
 
                 ammoPerShot = 12;
                 maxAmmo = 180;
@@ -2886,7 +2940,7 @@ public class TurretBlock {
             }
         };
 
-        endOfEra = new ShootMatchTurret("end-of-era") {{
+        endOfEra = new ItemTurret("end-of-era") {{
             recoil = 5f;
             armor = 15;
 
@@ -2980,7 +3034,7 @@ public class TurretBlock {
                         });
                     }}
             );
-            shooter(NHItems.nodexPlate, new ShootBarrel() {{
+            ammoTypes.get(NHItems.nodexPlate).shootPattern = new ShootBarrel() {{
                 barrels = new float[]{
                         22, -12, 25,
                         -22, -12, -25,
@@ -2989,7 +3043,7 @@ public class TurretBlock {
                 firstShotDelay = FxPresets.darkEnergyChargeBegin.lifetime;
                 shots = 3;
                 shotDelay = 12f;
-            }});
+            }};
 
             shootCone = 12f;
             rotateSpeed = 0.75f;
@@ -3005,7 +3059,7 @@ public class TurretBlock {
             range = 800f;
             trackingRange = range * 1.4f;
             inaccuracy = 0f;
-            //shootSound = Sounds.laserbig;
+            shootSound = Sounds.shootMeltdown;
         }};
 
         eternity = new ItemTurret("eternity") {{
@@ -3277,7 +3331,7 @@ public class TurretBlock {
 
             recoil = 18f;
             shake = 80f;
-            //shootSound = Sounds.laserblast;
+            shootSound = Sounds.shootCorvus;
             health = 800000;
             shootCone = 5f;
             maxAmmo = 80;

@@ -328,6 +328,8 @@ public class NewHorizon extends Mod {
         // Recipes.
         RecipeRegister.load();
         UnitRecipeRegister.load();
+        // Append the Eternity fragment variant after the existing bullets so saved raid bullet IDs stay valid.
+        NHBullets.loadArc9000Variant();
 
         Log.info("New Horizon Loaded Complete: " + MOD.meta.version + " | Cost Time: " + (Time.elapsed() / Time.toSeconds) + " sec.");
     }

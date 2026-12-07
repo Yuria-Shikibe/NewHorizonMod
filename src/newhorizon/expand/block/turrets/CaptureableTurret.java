@@ -47,11 +47,12 @@ import mindustry.entities.Effect;
 import mindustry.game.Team;
 import mindustry.type.Item;
 import mindustry.world.Tile;
+import mindustry.world.blocks.defense.turrets.ItemTurret;
 import newhorizon.content.FxPresets;
 
 import static mindustry.Vars.*;
 
-public class CaptureableTurret extends ShootMatchTurret {
+public class CaptureableTurret extends ItemTurret {
     private static final Effect chargeSquare_captureableTurret = new Effect(90f, e -> {
         Draw.color(e.color, Color.white, e.fin() * 0.6f);
         randLenVectors(e.id, 12, 60 * e.fout(Interp.pow4Out), (x, y) -> {
@@ -100,7 +101,7 @@ public class CaptureableTurret extends ShootMatchTurret {
         return state.rules.editor || state.rules.infiniteResources;
     }
 
-    public class CaptureableTurretBuild extends ShootMatchTurretBuild {
+    public class CaptureableTurretBuild extends ItemTurretBuild {
         public Team lastDamage = Team.derelict;
         public float iframes = -1f;
 
