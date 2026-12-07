@@ -2,6 +2,7 @@ package newhorizon.expand.game;
 
 import arc.Core;
 import arc.Events;
+import arc.func.Boolf;
 import arc.func.Prov;
 import arc.math.Mathf;
 import arc.math.Rand;
@@ -311,7 +312,7 @@ public class DefaultIntervention {
         if (target == null) target = pickTargetCore(wave, player, seed + 1, false);
         float tileX = target == null ? world.width() / 2f : target.tileX();
         float tileY = target == null ? world.height() / 2f : target.tileY();
-        Tile spawn = findNearestEnemySpawn(wave, tileX, tileY);
+        Tile spawn = findNearestEnemySpawn(wave, tileX, tileY, tile -> isTargetAvailable(tile.x, tile.y));
         return spawn == null ? null : new float[]{spawn.x, spawn.y};
     }
 
@@ -325,10 +326,9 @@ public class DefaultIntervention {
             float distance = random.random(4f, 12f);
             float tileX = core.tileX() + Mathf.cosDeg(angle) * distance;
             float tileY = core.tileY() + Mathf.sinDeg(angle) * distance;
-            if (isTargetAvailable(tileX, tileY)) return new float[]{tileX, tileY};
+            if (inMap(tileX, tileY)) return new float[]{tileX, tileY};
         }
-        Tile spawn = findNearestEnemySpawn(state.rules.waveTeam, core.tileX(), core.tileY());
-        return spawn == null ? null : new float[]{spawn.x, spawn.y};
+        return new float[]{core.tileX(), core.tileY()};
     }
 
     private static Building pickTarget(Team wave, Team player, int seed, boolean avoidGravity) {
@@ -378,11 +378,15 @@ public class DefaultIntervention {
     }
 
     public static Tile findNearestEnemySpawn(Team wave, float tileX, float tileY) {
+        return findNearestEnemySpawn(wave, tileX, tileY, tile -> inMap(tile.x, tile.y));
+    }
+
+    private static Tile findNearestEnemySpawn(Team wave, float tileX, float tileY, Boolf<Tile> available) {
         Tile closest = null;
         float closestDistance = Float.MAX_VALUE;
         if (spawner != null) {
             for (Tile spawn : spawner.getSpawns()) {
-                if (!inMap(spawn.x, spawn.y)) continue;
+                if (!available.get(spawn)) continue;
                 float distance = Mathf.dst2(tileX, tileY, spawn.x, spawn.y);
                 if (distance < closestDistance) {
                     closest = spawn;
@@ -393,7 +397,7 @@ public class DefaultIntervention {
         if (closest != null) return closest;
 
         Building core = wave == null ? null : Geometry.findClosest(tileX * tilesize, tileY * tilesize, wave.cores(),
-                building -> inMap(building.tileX(), building.tileY()));
+                building -> available.get(building.tile));
         return core == null ? null : core.tile;
     }
 
