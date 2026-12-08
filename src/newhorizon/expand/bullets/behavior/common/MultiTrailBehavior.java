@@ -83,6 +83,15 @@ public class MultiTrailBehavior extends BulletDataBehavior {
     }
 
     @Override
+    public boolean replaceTrailEffects() {
+        if (!replaceVanilla) return false;
+        for (TrailType type : trails) {
+            if (type.enabled(bulletType) && type.ownsTrailEffects()) return true;
+        }
+        return false;
+    }
+
+    @Override
     public void init(BulletType bulletType, Bullet b) {
         clear(b);
         if (Vars.headless || trails.isEmpty()) return;
@@ -101,6 +110,9 @@ public class MultiTrailBehavior extends BulletDataBehavior {
         if (!(data instanceof TrailType.State[] states)) return;
         for (TrailType.State state : states) {
             if (state != null) state.update(b);
+        }
+        for (TrailType.State state : states) {
+            if (state != null) state.updateEffects(b);
         }
     }
 

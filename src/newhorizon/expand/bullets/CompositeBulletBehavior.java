@@ -47,9 +47,25 @@ public final class CompositeBulletBehavior implements BulletBehavior {
     }
 
     @Override
+    public boolean replaceTrailEffects() {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.replaceTrailEffects()) return true;
+        }
+        return false;
+    }
+
+    @Override
     public boolean replaceUpdate() {
         for (BulletBehavior behavior : behaviors) {
             if (behavior.replaceUpdate()) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean replaceDraw() {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.replaceDraw()) return true;
         }
         return false;
     }

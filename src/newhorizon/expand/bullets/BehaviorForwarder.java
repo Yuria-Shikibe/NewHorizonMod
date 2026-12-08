@@ -19,6 +19,16 @@ public final class BehaviorForwarder {
         return this;
     }
 
+    public BehaviorForwarder add(BulletBehavior... behaviors) {
+        if (behaviors == null || behaviors.length == 0) return this;
+        if (behavior == BulletBehavior.NONE) return set(behaviors);
+
+        BulletBehavior[] combined = new BulletBehavior[behaviors.length + 1];
+        combined[0] = behavior;
+        System.arraycopy(behaviors, 0, combined, 1, behaviors.length);
+        return set(combined);
+    }
+
     public BulletBehavior behavior() {
         return behavior;
     }
@@ -61,8 +71,16 @@ public final class BehaviorForwarder {
         return behavior.replaceTrail();
     }
 
+    public boolean replaceTrailEffects() {
+        return behavior.replaceTrailEffects();
+    }
+
     public boolean replaceUpdate() {
         return behavior.replaceUpdate();
+    }
+
+    public boolean replaceDraw() {
+        return behavior.replaceDraw();
     }
 
     public boolean replaceInit() {

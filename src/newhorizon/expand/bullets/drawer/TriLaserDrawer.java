@@ -12,12 +12,12 @@ import mindustry.gen.Bullet;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import newhorizon.expand.bullets.BehaviorHolder;
-import newhorizon.expand.bullets.BulletDrawer;
+import newhorizon.expand.bullets.BulletBehavior;
 import newhorizon.expand.bullets.behavior.laser.AimedLaserBehavior;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.graphic.DrawFunc;
 
-public class TriLaserDrawer implements BulletDrawer {
+public class TriLaserDrawer implements BulletBehavior {
     public float lerpWhiteSine = 0.3f;
     public float sideTriRootLength = 20f;
     public float sideTriLength = 50f;
@@ -25,7 +25,7 @@ public class TriLaserDrawer implements BulletDrawer {
     public float sideLengthDifference = 10f;
 
     @Override
-    public boolean replace() {
+    public boolean replaceDraw() {
         return true;
     }
 

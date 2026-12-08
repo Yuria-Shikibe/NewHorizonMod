@@ -34,7 +34,7 @@ public class RepulsionWaveAbility extends ActiveAbility {
             status = NHStatusEffects.emp2;
             sparkFx = FxPresets.triSpark1;
         }});
-        drawer = new DamageFieldDrawer();
+        behavior(new DamageFieldDrawer());
     }};
 
     @Override

@@ -3,7 +3,10 @@ package newhorizon.expand.bullets.trail;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.math.Angles;
+import arc.math.Mathf;
+import arc.util.Time;
 import mindustry.content.Fx;
+import mindustry.entities.Effect;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
 import newhorizon.util.graphic.SmoothTrail;
@@ -16,9 +19,18 @@ public abstract class TrailType {
     public boolean teamColor;
     public boolean replaceVanilla = true;
     public float offsetX, offsetY;
+    public Effect effect;
+    public float chance = -1e-4f;
+    public float interval = 0f;
+    public float param = 2f;
+    public boolean rotation = false;
 
     public boolean enabled(BulletType bulletType) {
         return true;
+    }
+
+    public boolean ownsTrailEffects() {
+        return effect != null;
     }
 
     public Color resolveColor(BulletType bulletType, Bullet b) {
@@ -48,6 +60,11 @@ public abstract class TrailType {
         copy.replaceVanilla = replaceVanilla;
         copy.offsetX = offsetX;
         copy.offsetY = offsetY;
+        copy.effect = effect;
+        copy.chance = chance;
+        copy.interval = interval;
+        copy.param = param;
+        copy.rotation = rotation;
         return copy;
     }
 
@@ -58,6 +75,7 @@ public abstract class TrailType {
         protected final float width;
         protected final int length;
         protected final int count;
+        private float effectIntervalCounter;
 
         protected State(TrailType type, BulletType bulletType, Bullet b) {
             this.type = type;
@@ -71,6 +89,26 @@ public abstract class TrailType {
         public abstract void update(Bullet b);
 
         public abstract void draw(Bullet b);
+
+        public void updateEffects(Bullet b) {
+            if (type.effect == null) return;
+
+            float ox = offsetX(b), oy = offsetY(b);
+            float ex = b.x + ox, ey = b.y + oy;
+            float angle = type.rotation ? b.rotation() : type.param;
+
+            if (Mathf.chanceDelta(type.chance)) {
+                type.effect.at(ex, ey, angle, color);
+            }
+
+            if (type.interval > 0f) {
+                effectIntervalCounter += Time.delta;
+                if (effectIntervalCounter >= type.interval) {
+                    effectIntervalCounter -= type.interval;
+                    type.effect.at(ex, ey, angle, color);
+                }
+            }
+        }
 
         protected float offsetX(Bullet b) {
             return Angles.trnsx(b.rotation(), type.offsetX, type.offsetY);

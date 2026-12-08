@@ -57,7 +57,8 @@
    - 用户可见文案（UI、提示、单位 / 方块描述）走 `Core.bundle.get/format`，禁止硬编码中文或英文串；bundle 键必须加入 `assets/bundles/bundle.properties`（及需要的语言文件）。
 7. **异步文档补齐**
    - 发现 API 文档缺失或过期时，**严禁立即打断**当前核心 Java 编码；列入「待补齐清单」，在**任务收尾**统一生成 / 更新（见 `Docs/DOC_AGENTS.md`）。
-8. **领域专项规范门禁（按需触发加载并输出对应回执）**
+   - 默认只处理**本次改动相关**的类型 / 文档；未触及的既有文档漂移不主动修复，全量文档治理仅在用户明确要求时执行。
+8. **领域专项规范加载（按需触发并输出对应回执）**
    - 内容 / 物品 / 液体 / 科技树 / 配方：必读 `Docs/CONTENT_AGENTS.md` → 输出 `[Content Standard Document Loaded]`。
    - 方块 / 炮塔 / 工厂 / 物流 / 电力 / 防御建筑：必读 `Docs/BLOCK_AGENTS.md` → 输出 `[Block Standard Document Loaded]`。
    - 单位 / 实体 / 能力 / 武器 / 探测器：必读 `Docs/UNIT_AGENTS.md` → 输出 `[Unit Standard Document Loaded]`。
@@ -95,25 +96,25 @@
 
 ### 第三步：API 文档同步 (Documenting — 任务收尾)
 
-核心代码完成后处理「待补齐清单」（详见 `Docs/DOC_AGENTS.md`）：
+核心代码完成后处理「待补齐清单」中与本次改动相关的条目（详见 `Docs/DOC_AGENTS.md`）。默认采用**增量策略**：只同步本次新增 / 修改的类型与文档，不要求全库文档通过。
 
 - **新建 API 文档**：`Tools/docgen-run.ps1 new <java路径|类名>` 生成骨架 → 补全职责 / 字段 / 依赖 / 禁忌叙述 → `Tools/update-source-hash.ps1 <doc>` → `Tools/check-doc.ps1 <doc>`（确认返回 `0`）→ `Tools/verify-doc-format.ps1 <doc>`。
 - **更新已有 API 文档**：同步叙述后跑 `Tools/update-source-hash.ps1 <doc>`（严禁手填 `source_hash`）。
 - 架构级变更时同步更新本文件 Part B 与对应 `Docs/*_AGENTS.md`。
+- **全量文档治理 / 全库漂移清零**：仅在用户明确要求时执行（见 `Docs/DOC_AGENTS.md` §7 与 `full-doc-governance` 技能）。
 
 ### 第四步：验证与汇报 (Verify)
 
 1. **编译验证（必须）**：`.\gradlew.bat compileJava`；需要打 jar 时 `.\gradlew.bat jar`。
    - 不使用 `deploy` / `debugDesktop` / `debugMobile` / `debugBE` 代替用户验收；需要时先说明并等待用户确认。
    - Gradle 首次运行会下载依赖；网络失败时停止重试并记录到「流程问题」。
-2. **文档验证（涉及文档 / 公共 API 时）**：
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File Tools/verify-doc-freshness.ps1
-   powershell -ExecutionPolicy Bypass -File Tools/verify-doc-format.ps1
-   powershell -ExecutionPolicy Bypass -File Tools/verify-arch-rules.ps1
-   ```
+2. **文档验证（默认增量，不强制全库通过）**：
+   - 仅对本次新增 / 修改的文档执行 `Tools/update-source-hash.ps1 <doc>` → `Tools/check-doc.ps1 <doc>` → `Tools/verify-doc-format.ps1 <doc>`。
+   - **不要**默认运行全库 `verify-doc-freshness.ps1` / `verify-doc-format.ps1`；既有文档漂移不阻塞本次任务，记录到「流程问题」即可。
+   - 全库 freshness / format 扫描与漂移修复，仅在用户明确要求“全量处理文档 / 文档治理”时执行。
+   - `Tools/verify-arch-rules.ps1` 在涉及架构 / 依赖变更时按需执行。
 3. **游戏内验收**：需要进游戏、联机、专用服务器或无头验证时，**不要自动启动客户端 / 服务器 / UI 自动化**；在汇报中列出待验收步骤，交由用户手动执行，并读取用户回报或日志。
-4. **简要汇报**：修改脚本路径、新增 / 更新的 `Docs/API/*.md`、编译与文档门禁结果；并追加 **「流程问题」** 小节：任何脚本缺失、非预期结果、需用户人工介入的等待 / 门禁，必须列出（没有则写“无”）。
+4. **简要汇报**：修改脚本路径、新增 / 更新的 `Docs/API/*.md`、编译与本次触及文档的校验结果；并追加 **「流程问题」** 小节：任何脚本缺失、非预期结果、需用户人工介入的等待 / 检查，必须列出（没有则写“无”）。
 
 ---
 
@@ -298,7 +299,7 @@ UnitRecipeRegister.load()
 - **禁止**在 `loadContent()` 中新建平行加载器、静态单例塔或重复注册内容。
 - **禁止**在代码注释 / 日志中写中文，或硬编码用户可见文案。
 - **禁止**未确认就运行 `deploy` / `debugDesktop` / `debugMobile` / `debugBE`，或用 UI 自动化操作游戏。
-- **禁止**手填 `Docs/API/*.md` 的 `source_hash`，或删除文档逃避门禁。
+- **禁止**手填 `Docs/API/*.md` 的 `source_hash`，或删除文档逃避检查。
 
 ## 9. 构建、运行与排障
 

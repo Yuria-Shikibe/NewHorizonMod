@@ -12,13 +12,13 @@ import mindustry.entities.bullet.BulletType;
 import mindustry.entities.bullet.LaserBulletType;
 import mindustry.gen.Bullet;
 import mindustry.graphics.Drawf;
-import newhorizon.expand.bullets.BulletDrawer;
+import newhorizon.expand.bullets.BulletBehavior;
 
-public class AdaptLaserDrawer implements BulletDrawer {
+public class AdaptLaserDrawer implements BulletBehavior {
     public boolean drawLightning = false;
 
     @Override
-    public boolean replace() {
+    public boolean replaceDraw() {
         return true;
     }
 

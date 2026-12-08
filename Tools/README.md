@@ -52,12 +52,12 @@ $env:GRADLE_USER_HOME = "E:\project\gradle"
 
 - `Tools/docgen/doc-policy.json` 是 `ownerMap`、`hardGateSourcePrefixes`、`requireDocsTypes`、`archRules` 的唯一来源。
 - 新增 / 修改公共 Java 类型必须建档；历史存量按 `coverage` 分批推进。
-- 文档门禁是本地门禁：`Docs/` 不提交，CI 不执行这些脚本。
-- `gradlew compileJava` 是代码编译门禁；文档门禁不能替代编译。
+- 文档检查是本地检查：`Docs/` 不提交，CI 不执行这些脚本；默认只检查本次改动相关文档。
+- `gradlew compileJava` 是代码编译门禁；文档检查不能替代编译。
 - `Docs/reference/**` 是外部源码快照：由 `reference-docgen.ps1` 生成，`source_hash` / `source_rev` / `source_commit` 都在生成时写入，不参与活动 freshness。
 
 ## 约束
 
 - 不手填 `source_hash`；本地源码档只由 `update-source-hash.ps1` 写入，外部参考档只由 `reference-docgen.ps1` 写入。
-- 不删除文档逃避门禁；过期先复核，再重算 hash。
+- 不删除文档逃避检查；过期先复核，再重算 hash。
 - 代码注释 / 日志英文；用户可见文案走 `Core.bundle`。

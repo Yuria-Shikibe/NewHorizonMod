@@ -10,10 +10,10 @@ import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
-import newhorizon.expand.bullets.BulletDrawer;
+import newhorizon.expand.bullets.BulletBehavior;
 import newhorizon.util.func.NHPixmap;
 
-public class SpriteBulletDrawer implements BulletDrawer {
+public class SpriteBulletDrawer implements BulletBehavior {
     public String sprite;
     public String suffix = NHPixmap.PCD_SUFFIX;
     public boolean shadow = true;
@@ -53,7 +53,7 @@ public class SpriteBulletDrawer implements BulletDrawer {
     }
 
     @Override
-    public boolean replace() {
+    public boolean replaceDraw() {
         return true;
     }
 

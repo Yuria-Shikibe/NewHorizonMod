@@ -28,7 +28,7 @@ import mindustry.world.Block;
 import mindustry.world.meta.BlockGroup;
 import newhorizon.content.NHColor;
 import newhorizon.content.FxPresets;
-import newhorizon.expand.bullets.BulletDrawer;
+import newhorizon.expand.bullets.BulletBehavior;
 import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.expand.bullets.behavior.laser.SapLaserBehavior;
 import newhorizon.util.game.PosLightning;
@@ -65,7 +65,7 @@ public class ChargeWall extends Block {
             onDestroyedEffect = Fx.none;
 
     public BulletType releaseType = new NHBasicBulletType(0f, shootDamage) {{
-        drawer = BulletDrawer.NONE;
+        behavior(BulletBehavior.EMPTY_RENDER);
         SapLaserBehavior sap = new SapLaserBehavior();
         sap.length = range;
         sap.sapStrength = 0.45f;

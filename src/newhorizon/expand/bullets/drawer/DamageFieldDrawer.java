@@ -11,14 +11,14 @@ import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
 import mindustry.graphics.Drawf;
 import newhorizon.expand.bullets.BehaviorHolder;
-import newhorizon.expand.bullets.BulletDrawer;
+import newhorizon.expand.bullets.BulletBehavior;
 import newhorizon.expand.bullets.behavior.common.DamageFieldBehavior;
 
 import static arc.graphics.g2d.Lines.circleVertices;
 
-public class DamageFieldDrawer implements BulletDrawer {
+public class DamageFieldDrawer implements BulletBehavior {
     @Override
-    public boolean replace() {
+    public boolean replaceDraw() {
         return true;
     }
 

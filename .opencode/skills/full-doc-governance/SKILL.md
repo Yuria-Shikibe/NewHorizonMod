@@ -1,11 +1,12 @@
 ---
 name: full-doc-governance
-description: Use when running a full New Horizon documentation governance pass (文档全量治理 / 文档漂移审计) after a batch of Java changes or at a DOC milestone: reconcile Docs/AGENTS/API/ledgers with code, run the local gates, and update the audit baseline.
+description: Use ONLY when the user explicitly requests a full New Horizon documentation governance pass (文档全量治理 / 文档漂移审计): reconcile Docs/AGENTS/API/ledgers with code, run the local gates, and update the audit baseline. Not for routine tasks; default workflows only maintain their own docs.
 ---
 
 # Full Documentation Governance（全量文档治理）
 
-> 适用：一批源码 / 测试改动完工后、发布前、或用户指定的 DOC milestone 之后。
+> 触发条件：仅当用户明确要求“全量处理文档 / 全量文档治理 / 文档漂移审计”时使用；日常任务默认只处理本次改动相关文档。
+> 适用：用户指定的 DOC milestone 之后，或明确要求全库清账时。
 > 目标：把“文档声称 ≠ 代码现实”一次性清账，并留下可复用的治理基线。
 > `Docs/` 是本地文档库（`.gitignore`），本技能不涉及提交、CI 或远端同步。
 
@@ -172,6 +173,6 @@ known_exceptions: <覆盖 backlog / 历史裸词 / 其他显式例外>
 
 - 不主动 commit；不重写 `Docs/archived/**`、`Docs/history/**`；
 - 不手填 `source_hash`；不绕过 `check-doc`；
-- 不为绿灯改生产代码；不删除文档逃避门禁；
+- 不为绿灯改生产代码；不删除文档逃避检查；
 - 不在源码 WIP / 并发编辑期间追 hash（先冻结，再治理）；
 - 代码注释 / 日志英文；用户可见文案走 `Core.bundle`。

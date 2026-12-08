@@ -2,8 +2,6 @@ package newhorizon.expand.bullets.type;
 
 import newhorizon.expand.bullets.*;
 
-import newhorizon.expand.bullets.drawer.*;
-
 import newhorizon.expand.bullets.behavior.basic.*;
 import newhorizon.expand.bullets.behavior.laser.*;
 import newhorizon.expand.bullets.behavior.point.*;
@@ -15,10 +13,14 @@ import mindustry.gen.Hitboxc;
 
 public class NHPointBulletType extends PointLaserBulletType implements BehaviorHolder {
     private BehaviorForwarder forwarder = new BehaviorForwarder();
-    public BulletDrawer drawer;
 
     public NHPointBulletType() {
         super();
+    }
+
+    public NHPointBulletType(BulletBehavior... behaviors) {
+        this();
+        if (behaviors != null) behavior(behaviors);
     }
 
     public NHPointBulletType behavior(BulletBehavior... behaviors) {
@@ -27,7 +29,7 @@ public class NHPointBulletType extends PointLaserBulletType implements BehaviorH
                 if (behavior != null) behavior.attach(this);
             }
         }
-        forwarder.set(behaviors);
+        forwarder.add(behaviors);
         return this;
     }
 
@@ -39,7 +41,6 @@ public class NHPointBulletType extends PointLaserBulletType implements BehaviorH
     @Override
     public void load() {
         super.load();
-        if (drawer != null) drawer.load(this);
         forwarder.load(this);
     }
 
@@ -47,7 +48,6 @@ public class NHPointBulletType extends PointLaserBulletType implements BehaviorH
     public NHPointBulletType copy() {
         NHPointBulletType copy = (NHPointBulletType) super.copy();
         copy.forwarder = forwarder.copy();
-        copy.drawer = drawer == null ? null : drawer.copy();
         return copy;
     }
 
@@ -66,10 +66,7 @@ public class NHPointBulletType extends PointLaserBulletType implements BehaviorH
 
     @Override
     public void draw(Bullet b) {
-        if (!instantDisappear) {
-            if (drawer == null || !drawer.replace()) super.draw(b);
-            if (drawer != null) drawer.draw(this, b);
-        }
+        if (!instantDisappear && !forwarder.replaceDraw()) super.draw(b);
         forwarder.draw(this, b);
     }
 
@@ -83,6 +80,11 @@ public class NHPointBulletType extends PointLaserBulletType implements BehaviorH
     public void drawTrail(Bullet b) {
         if (!forwarder.replaceTrail()) super.drawTrail(b);
         forwarder.drawTrail(this, b);
+    }
+
+    @Override
+    public void updateTrailEffects(Bullet b) {
+        if (!forwarder.replaceTrailEffects()) super.updateTrailEffects(b);
     }
 
     @Override

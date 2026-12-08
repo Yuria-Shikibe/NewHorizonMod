@@ -49,6 +49,7 @@ import newhorizon.expand.bullets.behavior.basic.*;
 import newhorizon.expand.bullets.behavior.laser.*;
 import newhorizon.expand.bullets.behavior.point.*;
 import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.config.*;
 import newhorizon.expand.bullets.drawer.*;
 import newhorizon.expand.bullets.trail.*;
 import newhorizon.expand.bullets.type.*;
@@ -116,182 +117,324 @@ public class TurretBullets {
             LightningLinkerPreset preset = LightningLinkerPreset.apply(this);
 
             preset.effectLightningChance = 0.15f;
-            damage = 220;
-            backColor = trailColor = lightColor = lightningColor = hitColor = NHColor.thermoPst;
+            behavior(new DamageConfig() {{
+                damage = 220f;
+            }});
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                backColor = NHColor.thermoPst;
+                frontColor = NHColor.thermoPst.cpy().lerp(Color.white, 0.25f);
+            }});
+            lightColor = lightningColor = NHColor.thermoPst;
             preset.size = 8f;
-            frontColor = NHColor.thermoPst.cpy().lerp(Color.white, 0.25f);
             preset.range = 200f;
 
-            trailWidth = 8f;
-            trailLength = 20;
+            behavior(new TrailConfig() {{
+                trailColor = NHColor.thermoPst;
+                trailWidth = 8f;
+                trailLength = 20;
+            }});
 
-            speed = 5f;
+            behavior(new MotionConfig() {{
+                speed = 5f;
+                drag = 0.085f;
+            }});
 
             preset.linkRange = 280f;
 
             preset.maxHit = 8;
-            drag = 0.085f;
             //hitSound = Sounds.explosionbig;
-            splashDamageRadius = 120f;
-            splashDamage = lightningDamage = damage / 4f;
-            lifetime = 50f;
+            behavior(new SplashConfig() {{
+                splashDamage = damage / 4f;
+                splashDamageRadius = 120f;
+            }});
+            lightningDamage = damage / 4f;
+            behavior(new LifetimeConfig() {{
+                lifetime = 50f;
+                scaleLife = false;
+            }});
 
-            scaleLife = false;
-
-            despawnEffect = FxBuilder.lightningHitLarge(hitColor);
-            hitEffect = new OptionalMultiEffect(
-                    FxBuilder.hitSpark(backColor, 65f, 22, splashDamageRadius, 4, 16),
-                    FxBuilder.blast(backColor, splashDamageRadius / 2f)
-            );
-            shootEffect = FxBuilder.hitSpark(backColor, 45f, 12, 60, 3, 8);
-            smokeEffect = FxPresets.hugeSmokeGray;
+            behavior(new EffectConfig() {{
+                hitColor = NHColor.thermoPst;
+                despawnEffect = FxBuilder.lightningHitLarge(hitColor);
+                hitEffect = new OptionalMultiEffect(
+                        FxBuilder.hitSpark(backColor, 65f, 22, splashDamageRadius, 4, 16),
+                        FxBuilder.blast(backColor, splashDamageRadius / 2f)
+                );
+                shootEffect = FxBuilder.hitSpark(backColor, 45f, 12, 60, 3, 8);
+                smokeEffect = FxPresets.hugeSmokeGray;
+            }});
         }};
 
         hyperBlast = new NHBasicBulletType(3.3f, 400) {{
-            lifetime = 60;
+            behavior(new LifetimeConfig() {{
+                lifetime = 60f;
+            }});
 
-            trailLength = 15;
+            behavior(new TrailConfig() {{
+                trailColor = NHItems.thermoCorePositive.color;
+                trailLength = 15;
+                trailChance = 0.6f;
+                trailEffect = FxPresets.trailToGray;
+            }});
             drawSize = 250f;
 
-            drag = 0.0075f;
+            behavior(new MotionConfig() {{
+                speed = 3.3f;
+                drag = 0.0075f;
+            }});
 
-            despawnEffect = hitEffect = FxBuilder.lightningHitLarge(NHItems.thermoCorePositive.color);
-            knockback = 12f;
-            width = 15f;
-            height = 37f;
-            splashDamageRadius = 40f;
-            splashDamage = lightningDamage = damage * 0.75f;
-            backColor = lightColor = lightningColor = trailColor = NHItems.thermoCorePositive.color;
-            frontColor = Color.white;
-            lightning = 3;
-            lightningLength = 8;
-            smokeEffect = Fx.shootBigSmoke2;
-            trailChance = 0.6f;
-            trailEffect = FxPresets.trailToGray;
-            hitShake = 3f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                backColor = NHItems.thermoCorePositive.color;
+                frontColor = Color.white;
+                width = 15f;
+                height = 37f;
+            }});
+            behavior(new LightningConfig() {{
+                lightningColor = NHItems.thermoCorePositive.color;
+                lightning = 3;
+                lightningLength = 8;
+            }});
+            lightColor = NHItems.thermoCorePositive.color;
+
+            behavior(new SplashConfig() {{
+                splashDamage = damage * 0.75f;
+                splashDamageRadius = 40f;
+            }});
+            lightningDamage = damage * 0.75f;
+
+            behavior(new ImpactConfig() {{
+                knockback = 12f;
+                hitShake = 3f;
+            }});
+
+            behavior(new EffectConfig() {{
+                despawnEffect = hitEffect = FxBuilder.lightningHitLarge(NHItems.thermoCorePositive.color);
+                smokeEffect = Fx.shootBigSmoke2;
+            }});
             //hitSound = Sounds.beamPlasma;
         }};
 
         multipleLauncher_titanium = new NHBasicBulletType(4.2f, 20f) {{
-            width = height = 8f;
-            shrinkY = 0f;
-            drag = -0.01f;
-            ammoMultiplier = 3f;
-            lifetime = 58f;
-            inaccuracy = 0f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = height = 8f;
+                shrinkY = 0f;
+                backColor = Items.titanium.color.cpy().lerp(Color.white, 0.2f);
+                frontColor = Items.titanium.color.cpy().lerp(Color.white, 0.2f).cpy().lerp(Color.white, 0.7f);
+            }});
+            behavior(new MotionConfig() {{
+                speed = 4.2f;
+                drag = -0.01f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 3f;
+                inaccuracy = 0f;
+            }});
+            behavior(new LifetimeConfig() {{
+                lifetime = 58f;
+            }});
 
-            backColor = trailColor = lightColor = Items.titanium.color.cpy().lerp(Color.white, 0.2f);
-            frontColor = Items.titanium.color.cpy().lerp(Color.white, 0.2f).cpy().lerp(Color.white, 0.7f);
-            hitEffect = FxBuilder.lightningHitSmall(backColor);
-            despawnEffect = FxBuilder.shootCircleSmall(backColor);
+            trailColor = Items.titanium.color.cpy().lerp(Color.white, 0.2f);
+            lightColor = Items.titanium.color.cpy().lerp(Color.white, 0.2f);
+
+            behavior(new EffectConfig() {{
+                hitEffect = FxBuilder.lightningHitSmall(backColor);
+                despawnEffect = FxBuilder.shootCircleSmall(backColor);
+            }});
 
             if (NHSetting.enableDetails()) {
-                trailColor = NHColor.trail;
-                trailWidth = 1f;
-                trailLength = 12;
+                behavior(new TrailConfig() {{
+                    trailColor = NHColor.trail;
+                    trailWidth = 1f;
+                    trailLength = 12;
+                }});
             }
-            pierceCap = 1;
-            splashDamageRadius = 6f;
-            splashDamage = damage / 4f;
+            behavior(new PierceConfig() {{
+                pierceCap = 1;
+            }});
+            behavior(new SplashConfig() {{
+                splashDamage = damage / 4f;
+                splashDamageRadius = 6f;
+            }});
         }};
 
         multipleLauncher_thorium = new NHBasicBulletType(4.2f, 34f) {{
-            width = height = 8f;
-            shrinkY = 0f;
-            drag = -0.01f;
-            ammoMultiplier = 3f;
-            lifetime = 58f;
-            inaccuracy = 0f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = height = 8f;
+                shrinkY = 0f;
+                backColor = Items.thorium.color.cpy().lerp(Color.white, 0.2f);
+                frontColor = Items.thorium.color.cpy().lerp(Color.white, 0.2f).cpy().lerp(Color.white, 0.7f);
+            }});
+            behavior(new MotionConfig() {{
+                speed = 4.2f;
+                drag = -0.01f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 3f;
+                inaccuracy = 0f;
+            }});
+            behavior(new LifetimeConfig() {{
+                lifetime = 58f;
+            }});
 
-            backColor = trailColor = lightColor = Items.thorium.color.cpy().lerp(Color.white, 0.2f);
-            frontColor = Items.thorium.color.cpy().lerp(Color.white, 0.2f).cpy().lerp(Color.white, 0.7f);
-            hitEffect = FxBuilder.lightningHitSmall(backColor);
-            despawnEffect = FxBuilder.shootCircleSmall(backColor);
+            trailColor = Items.thorium.color.cpy().lerp(Color.white, 0.2f);
+            lightColor = Items.thorium.color.cpy().lerp(Color.white, 0.2f);
+
+            behavior(new EffectConfig() {{
+                hitEffect = FxBuilder.instHit(backColor, 2, 30f);
+                despawnEffect = FxBuilder.shootCircleSmall(backColor);
+            }});
 
             if (NHSetting.enableDetails()) {
-                trailColor = NHColor.trail;
-                trailWidth = 1f;
-                trailLength = 12;
+                behavior(new TrailConfig() {{
+                    trailColor = NHColor.trail;
+                    trailWidth = 1f;
+                    trailLength = 12;
+                }});
             }
-            pierceCap = 2;
-            knockback = 8f;
-            homingPower = 0.08f;
-            hitEffect = FxBuilder.instHit(backColor, 2, 30f);
+            behavior(new PierceConfig() {{
+                pierceCap = 2;
+            }});
+            behavior(new ImpactConfig() {{
+                knockback = 8f;
+            }});
+            behavior(new HomingConfig() {{
+                homingPower = 0.08f;
+            }});
         }};
 
         multipleLauncher_zeta = new NHBasicBulletType(4.2f, 36f) {{
-            width = height = 8f;
-            shrinkY = 0f;
-            drag = -0.01f;
-            ammoMultiplier = 3f;
-            lifetime = 58f;
-            inaccuracy = 0f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = height = 8f;
+                shrinkY = 0f;
+                backColor = NHItems.zeta.color.cpy().lerp(Color.white, 0.2f);
+                frontColor = NHItems.zeta.color.cpy().lerp(Color.white, 0.2f).cpy().lerp(Color.white, 0.7f);
+            }});
+            behavior(new MotionConfig() {{
+                speed = 4.2f;
+                drag = -0.01f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 3f;
+                inaccuracy = 0f;
+            }});
+            behavior(new LifetimeConfig() {{
+                lifetime = 58f;
+            }});
 
-            backColor = trailColor = lightColor = NHItems.zeta.color.cpy().lerp(Color.white, 0.2f);
-            frontColor = NHItems.zeta.color.cpy().lerp(Color.white, 0.2f).cpy().lerp(Color.white, 0.7f);
-            hitEffect = FxBuilder.lightningHitSmall(backColor);
-            despawnEffect = FxBuilder.shootCircleSmall(backColor);
+            lightColor = NHItems.zeta.color.cpy().lerp(Color.white, 0.2f);
 
             if (NHSetting.enableDetails()) {
-                trailColor = NHColor.trail;
-                trailWidth = 1f;
-                trailLength = 12;
+                behavior(new TrailConfig() {{
+                    trailColor = NHColor.trail;
+                    trailWidth = 1f;
+                    trailLength = 12;
+                }});
             }
-            splashDamageRadius = 4f;
-            splashDamage = damage / 3f;
-            despawnEffect = Fx.smoke;
-            hitEffect = FxPresets.hitSpark;
-            lightningDamage = damage / 2f;
-            lightning = 2;
-            lightningLength = 10;
-            lightningColor = hitColor = backColor;
+            behavior(new SplashConfig() {{
+                splashDamage = damage / 3f;
+                splashDamageRadius = 4f;
+            }});
+            behavior(new EffectConfig() {{
+                hitColor = backColor;
+                despawnEffect = Fx.smoke;
+                hitEffect = FxPresets.hitSpark;
+            }});
+            behavior(new LightningConfig() {{
+                lightningColor = backColor;
+                lightning = 2;
+                lightningLength = 10;
+                lightningDamage = damage / 2f;
+            }});
         }};
 
         multipleLauncher_graphite = new NHBasicBulletType(4.2f, 12f) {{
-            width = height = 8f;
-            shrinkY = 0f;
-            drag = -0.01f;
-            ammoMultiplier = 3f;
-            lifetime = 58f;
-            inaccuracy = 0f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = height = 8f;
+                shrinkY = 0f;
+            }});
+            behavior(new MotionConfig() {{
+                speed = 4.2f;
+                drag = -0.01f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 3f;
+                inaccuracy = 0f;
+            }});
+            behavior(new LifetimeConfig() {{
+                lifetime = 58f;
+            }});
 
             if (NHSetting.enableDetails()) {
-                trailColor = NHColor.trail;
-                trailWidth = 1f;
-                trailLength = 12;
+                behavior(new TrailConfig() {{
+                    trailColor = NHColor.trail;
+                    trailWidth = 1f;
+                    trailLength = 12;
+                }});
             }
-            splashDamageRadius = 8f;
-            splashDamage = damage / 2f;
-            hitEffect = Fx.flakExplosion;
-            despawnEffect = Fx.flakExplosion;
+            behavior(new SplashConfig() {{
+                splashDamage = damage / 2f;
+                splashDamageRadius = 8f;
+            }});
+            behavior(new EffectConfig() {{
+                hitEffect = Fx.flakExplosion;
+                despawnEffect = Fx.flakExplosion;
+            }});
         }};
 
         multipleLauncher_presstanium = new NHBasicBulletType(4.2f, 18f) {
             {
-                width = height = 8f;
-                shrinkY = 0f;
-                drag = -0.01f;
-                ammoMultiplier = 3f;
-                lifetime = 58f;
-                inaccuracy = 0f;
+                behavior(new DrawConfig() {{
+                    sprite = "bullet";
+                    width = height = 8f;
+                    shrinkY = 0f;
+                    backColor = NHItems.presstanium.color.cpy().lerp(Color.white, 0.3f);
+                    frontColor = backColor.cpy().lerp(Color.white, 0.7f);
+                }});
+                behavior(new MotionConfig() {{
+                    speed = 4.2f;
+                    drag = -0.01f;
+                }});
+                behavior(new ShootConfig() {{
+                    ammoMultiplier = 10f;
+                    inaccuracy = 0f;
+                }});
+                behavior(new LifetimeConfig() {{
+                    lifetime = 58f;
+                }});
 
-                backColor = trailColor = lightColor = NHItems.presstanium.color.cpy().lerp(Color.white, 0.3f);
-                frontColor = backColor.cpy().lerp(Color.white, 0.7f);
-                hitEffect = FxBuilder.lightningHitSmall(backColor);
-                despawnEffect = FxBuilder.shootCircleSmall(backColor);
+                trailColor = NHItems.presstanium.color.cpy().lerp(Color.white, 0.3f);
+                lightColor = NHItems.presstanium.color.cpy().lerp(Color.white, 0.3f);
+
+                behavior(new EffectConfig() {{
+                    hitEffect = FxBuilder.lightningHitSmall(backColor);
+                    despawnEffect = FxBuilder.shootCircleSmall(backColor);
+                }});
 
                 if (NHSetting.enableDetails()) {
-                    trailColor = NHColor.trail;
-                    trailWidth = 1f;
-                    trailLength = 12;
+                    behavior(new TrailConfig() {{
+                        trailColor = NHColor.trail;
+                        trailWidth = 1f;
+                        trailLength = 12;
+                    }});
                 }
 
-                pierceCap = 6;
-                homingPower = 0.125f;
-                homingRange = 120f;
-                splashDamageRadius = 6f;
-                splashDamage = damage / 8f;
-                ammoMultiplier = 10f;
+                behavior(new PierceConfig() {{
+                    pierceCap = 6;
+                }});
+                behavior(new HomingConfig() {{
+                    homingPower = 0.125f;
+                    homingRange = 120f;
+                }});
+                behavior(new SplashConfig() {{
+                    splashDamage = damage / 8f;
+                    splashDamageRadius = 6f;
+                }});
             }
 
             @Override
@@ -312,273 +455,419 @@ public class TurretBullets {
         };
 
         synchro_titanium = new NHBasicBulletType(8f, 60f) {{
-            lifetime = 35f;
-            shieldDamageMultiplier = 0.5f;
+            behavior(new LifetimeConfig() {{
+                lifetime = 35f;
+            }});
+            behavior(new DamageConfig() {{
+                damage = 60f;
+                shieldDamageMultiplier = 0.5f;
+                buildingDamageMultiplier = 1f;
+            }});
 
-            buildingDamageMultiplier = 1f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = 8f;
+                height = 42f;
+                shrinkX = 0f;
+                backColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
+                frontColor = (NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f)).cpy().lerp(Color.white, 0.35f);
+            }});
 
-            width = 8f;
-            height = 42f;
-            shrinkX = 0f;
+            behavior(new TrailConfig() {{
+                trailColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
+                trailWidth = 1.7f;
+                trailLength = 9;
+            }});
 
-            trailWidth = 1.7f;
-            trailLength = 9;
+            lightColor = lightningColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
 
-            trailColor = backColor = hitColor = lightColor = lightningColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
-            frontColor = (NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f)).cpy().lerp(Color.white, 0.35f);
+            behavior(new EffectConfig() {{
+                hitColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
+                shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
+                smokeEffect = Fx.shootBigSmoke;
+                despawnEffect = FxBuilder.square(backColor, 85f, 5, 52, 5);
+                hitEffect = FxPresets.hitSparkLarge;
+            }});
 
-            shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
-            smokeEffect = Fx.shootBigSmoke;
-
-            despawnEffect = FxBuilder.square(backColor, 85f, 5, 52, 5);
-            hitEffect = FxPresets.hitSparkLarge;
-
-            pierceCap = 3;
-            ammoMultiplier = 4f;
+            behavior(new PierceConfig() {{
+                pierceCap = 3;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 4f;
+            }});
         }};
 
         synchro_tungsten = new NHBasicBulletType(7f, 80f) {{
-            lifetime = 44f;
-            shieldDamageMultiplier = 0.5f;
+            behavior(new LifetimeConfig() {{
+                lifetime = 44f;
+            }});
+            behavior(new DamageConfig() {{
+                damage = 80f;
+                shieldDamageMultiplier = 0.5f;
+                buildingDamageMultiplier = 1f;
+            }});
 
-            buildingDamageMultiplier = 1f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = 8f;
+                height = 42f;
+                shrinkX = 0f;
+                backColor = Items.tungsten.color;
+                frontColor = (Items.tungsten.color).cpy().lerp(Color.white, 0.35f);
+            }});
 
-            width = 8f;
-            height = 42f;
-            shrinkX = 0f;
+            behavior(new TrailConfig() {{
+                trailColor = Items.tungsten.color;
+                trailWidth = 1.7f;
+                trailLength = 9;
+            }});
 
-            trailWidth = 1.7f;
-            trailLength = 9;
+            lightColor = lightningColor = Items.tungsten.color;
 
-            trailColor = backColor = hitColor = lightColor = lightningColor = Items.tungsten.color;
-            frontColor = (Items.tungsten.color).cpy().lerp(Color.white, 0.35f);
+            behavior(new EffectConfig() {{
+                hitColor = Items.tungsten.color;
+                shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
+                smokeEffect = Fx.shootBigSmoke;
+                despawnEffect = FxBuilder.square(backColor, 85f, 5, 52, 5);
+                hitEffect = FxPresets.hitSparkLarge;
+            }});
 
-            shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
-            smokeEffect = Fx.shootBigSmoke;
-
-            despawnEffect = FxBuilder.square(backColor, 85f, 5, 52, 5);
-            hitEffect = FxPresets.hitSparkLarge;
-
-            pierceCap = 3;
-            ammoMultiplier = 4f;
-            reloadMultiplier = 0.75f;
-            rangeChange = 40f;
-            pierceCap = 4;
-            ammoMultiplier = 6f;
+            behavior(new PierceConfig() {{
+                pierceCap = 4;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 6f;
+                reloadMultiplier = 0.75f;
+            }});
+            behavior(new RangeConfig() {{
+                rangeChange = 40f;
+            }});
         }};
 
         synchro_zeta = new NHBasicBulletType(8f, 120f) {{
-            lifetime = 35f;
-            shieldDamageMultiplier = 0.7f;
+            behavior(new LifetimeConfig() {{
+                lifetime = 35f;
+            }});
+            behavior(new DamageConfig() {{
+                damage = 120f;
+                shieldDamageMultiplier = 0.7f;
+                buildingDamageMultiplier = 1f;
+            }});
 
-            buildingDamageMultiplier = 1f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = 8f;
+                height = 42f;
+                shrinkX = 0f;
+                backColor = zetaBulletBack;
+                frontColor = zetaBulletFront;
+            }});
 
-            width = 8f;
-            height = 42f;
-            shrinkX = 0f;
+            behavior(new TrailConfig() {{
+                trailColor = zetaBulletBack;
+                trailWidth = 1.7f;
+                trailLength = 9;
+            }});
 
-            trailWidth = 1.7f;
-            trailLength = 9;
+            lightColor = lightningColor = zetaBulletBack;
 
-            trailColor = backColor = hitColor = lightColor = lightningColor = zetaBulletBack;
-            frontColor = zetaBulletFront;
+            behavior(new EffectConfig() {{
+                hitColor = zetaBulletBack;
+                shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
+                smokeEffect = Fx.shootBigSmoke;
+                despawnEffect = hitEffect = FxBuilder.square(backColor, 85f, 5, 52, 5);
+            }});
 
-            shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
-            smokeEffect = Fx.shootBigSmoke;
-
-            despawnEffect = FxBuilder.square(backColor, 85f, 5, 52, 5);
-            hitEffect = FxPresets.hitSparkLarge;
-
-            pierceCap = 3;
-            ammoMultiplier = 4f;
-            despawnEffect = hitEffect = FxBuilder.square(backColor, 85f, 5, 52, 5);
-            status = NHStatusEffects.emp2;
-            statusDuration = 180f;
-            pierceCap = 6;
-            ammoMultiplier = 6f;
+            behavior(new PierceConfig() {{
+                pierceCap = 6;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 6f;
+            }});
+            behavior(new StatusConfig() {{
+                status = NHStatusEffects.emp2;
+                statusDuration = 180f;
+            }});
         }};
 
         synchro_fusionEnergy = new NHBasicBulletType(7f, 180f) {{
-            lifetime = 43f;
-            shieldDamageMultiplier = 0.8f;
+            behavior(new LifetimeConfig() {{
+                lifetime = 43f;
+            }});
+            behavior(new DamageConfig() {{
+                damage = 180f;
+                shieldDamageMultiplier = 0.8f;
+                buildingDamageMultiplier = 1f;
+            }});
 
-            buildingDamageMultiplier = 1f;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = 8f;
+                height = 42f;
+                shrinkX = 0f;
+                backColor = NHItems.fusionEnergy.color;
+                frontColor = Color.white;
+            }});
 
-            width = 8f;
-            height = 42f;
-            shrinkX = 0f;
+            behavior(new TrailConfig() {{
+                trailColor = NHItems.fusionEnergy.color;
+                trailWidth = 1.7f;
+                trailLength = 9;
+            }});
 
-            trailWidth = 1.7f;
-            trailLength = 9;
+            lightColor = lightningColor = NHItems.fusionEnergy.color;
 
-            trailColor = backColor = hitColor = lightColor = lightningColor = NHItems.fusionEnergy.color;
-            frontColor = (NHItems.fusionEnergy.color).cpy().lerp(Color.white, 0.35f);
-
-            shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
-            smokeEffect = Fx.shootBigSmoke;
-
-            despawnEffect = FxBuilder.square(backColor, 85f, 5, 52, 5);
-            hitEffect = FxPresets.hitSparkLarge;
-
-            pierceCap = 3;
-            ammoMultiplier = 4f;
-            frontColor = Color.white;
-            splashDamage = 75f;
-            splashDamageRadius = 32f;
-            despawnEffect = hitEffect =
-                new OptionalMultiEffect(FxBuilder.circleOut(backColor, splashDamageRadius * 1.25f), FxPresets.hitSparkLarge);
-            ammoMultiplier = 4f;
-            reloadMultiplier = 0.75f;
-            rangeChange = 40f;
-            status = StatusEffects.melting;
-            statusDuration = 180f;
+            behavior(new PierceConfig() {{
+                pierceCap = 3;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 4f;
+                reloadMultiplier = 0.75f;
+            }});
+            behavior(new RangeConfig() {{
+                rangeChange = 40f;
+            }});
+            behavior(new SplashConfig() {{
+                splashDamage = 75f;
+                splashDamageRadius = 32f;
+            }});
+            behavior(new EffectConfig() {{
+                hitColor = NHItems.fusionEnergy.color;
+                shootEffect = FxBuilder.square(backColor, 45f, 5, 38, 4);
+                smokeEffect = Fx.shootBigSmoke;
+                despawnEffect = hitEffect =
+                    new OptionalMultiEffect(FxBuilder.circleOut(backColor, splashDamageRadius * 1.25f), FxPresets.hitSparkLarge);
+            }});
+            behavior(new StatusConfig() {{
+                status = StatusEffects.melting;
+                statusDuration = 180f;
+            }});
             makeFire = true;
         }};
 
         railGun_irayrondPanel = new NHBasicBulletType(35f, 1750f) {{
-            width = 12f;
-            height = 36f;
-            trailLength = 20;
-            shieldDamageMultiplier = 0.1f;
-            pierceCap = 3;
-            rangeChange = 0f;
+            behavior(new DamageConfig() {{
+                damage = 1750f;
+                shieldDamageMultiplier = 0.1f;
+                buildingDamageMultiplier = 0.5f;
+                pierceArmor = true;
+            }});
+            behavior(new PierceConfig() {{
+                pierce = true;
+                pierceBuilding = true;
+                pierceCap = 3;
+            }});
+            behavior(new RangeConfig() {{
+                rangeChange = 0f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 1f;
+            }});
 
-            trailWidth = 2f;
-            trailInterval = 1f;
-            trailRotation = true;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = 12f;
+                height = 36f;
+                backColor = NHItems.irayrondPanel.color;
+                frontColor = NHItems.irayrondPanel.color;
+            }});
 
-            pierceArmor = pierce = pierceBuilding = true;
-            ammoMultiplier = 1f;
+            behavior(new TrailConfig() {{
+                trailColor = NHItems.irayrondPanel.color;
+                trailLength = 20;
+                trailWidth = 2f;
+                trailInterval = 1f;
+                trailRotation = true;
+                trailEffect = FxBuilder.instTrail(NHItems.irayrondPanel.color, 60, true);
+            }});
 
-            lightningColor = hitColor = backColor = trailColor = lightColor = NHItems.irayrondPanel.color;
-            frontColor = NHItems.irayrondPanel.color;
-            chargeEffect = FxBuilder.railShoot(NHItems.irayrondPanel.color, 620 + rangeChange + 20, 10, 90, 25);
+            lightColor = NHItems.irayrondPanel.color;
 
-            lightning = 4;
-            lightningLength = 6;
-            lightningLengthRand = 10;
+            behavior(new LightningConfig() {{
+                lightningColor = NHItems.irayrondPanel.color;
+                lightning = 4;
+                lightningLength = 6;
+                lightningLengthRand = 10;
+                lightningDamage = damage / 8f;
+            }});
 
-            shootEffect = FxBuilder.instShoot(lightningColor, lightningColor.cpy().lerp(Color.white, 0.2f));
-            hitEffect = FxBuilder.instHit(lightningColor);
-            smokeEffect = Fx.smokeCloud;
-            trailEffect = FxBuilder.instTrail(lightningColor, 60, true);
-            despawnEffect = new OptionalMultiEffect(FxBuilder.instBomb(lightningColor), FxPresets.hitSparkLarge, FxPresets.square45_6_45);
+            behavior(new EffectConfig() {{
+                hitColor = NHItems.irayrondPanel.color;
+                chargeEffect = FxBuilder.railShoot(NHItems.irayrondPanel.color, 620 + rangeChange + 20, 10, 90, 25);
+                shootEffect = FxBuilder.instShoot(lightningColor, lightningColor.cpy().lerp(Color.white, 0.2f));
+                hitEffect = FxBuilder.instHit(lightningColor);
+                smokeEffect = Fx.smokeCloud;
+                despawnEffect = new OptionalMultiEffect(FxBuilder.instBomb(lightningColor), FxPresets.hitSparkLarge, FxPresets.square45_6_45);
+            }});
 
-            lightningDamage = damage / 8f;
-            buildingDamageMultiplier = 0.5f;
-            hitShake = 8f;
-            knockback = 14f;
+            behavior(new ImpactConfig() {{
+                hitShake = 8f;
+                knockback = 14f;
+            }});
 
-            hitSound = Sounds.explosion;
-            despawnSound = Sounds.explosion;
+            behavior(new SoundConfig() {{
+                hitSound = Sounds.explosion;
+                despawnSound = Sounds.explosion;
+            }});
         }};
 
         railGun_setonAlloy = new NHBasicBulletType(45f, 500f) {{
-            width = 16f;
-            height = 50f;
-            trailLength = 18;
-            shieldDamageMultiplier = 0.2f;
-            pierceCap = 6;
-            rangeChange = 60f;
+            behavior(new DamageConfig() {{
+                damage = 500f;
+                shieldDamageMultiplier = 0.2f;
+                buildingDamageMultiplier = 0.5f;
+                pierceArmor = true;
+            }});
+            behavior(new PierceConfig() {{
+                pierce = true;
+                pierceBuilding = true;
+                pierceCap = 6;
+            }});
+            behavior(new RangeConfig() {{
+                rangeChange = 60f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 1f;
+            }});
 
-            trailWidth = 2f;
-            trailInterval = 1f;
-            trailRotation = true;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = 16f;
+                height = 50f;
+                backColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.deeperBlue, 0.4f);
+                frontColor = NHItems.irayrondPanel.color;
+            }});
 
-            pierceArmor = pierce = pierceBuilding = true;
-            ammoMultiplier = 1f;
+            behavior(new TrailConfig() {{
+                trailColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.deeperBlue, 0.4f);
+                trailLength = 18;
+                trailWidth = 2f;
+                trailInterval = 1f;
+                trailRotation = true;
+                trailChance = 0.4f;
+                trailEffect = FxBuilder.instTrail(NHItems.irayrondPanel.color.cpy().lerp(NHColor.deeperBlue, 0.4f), 40, true);
+            }});
 
-            lightningColor = hitColor = backColor = trailColor = lightColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.deeperBlue, 0.4f);
-            frontColor = NHItems.irayrondPanel.color;
-            chargeEffect = FxBuilder.railShoot(NHItems.irayrondPanel.color, 620 + rangeChange + 20, 10, 90, 25);
+            lightColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.deeperBlue, 0.4f);
 
-            lightning = 4;
-            lightningLength = 6;
-            lightningLengthRand = 10;
+            behavior(new LightningConfig() {{
+                lightningColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.deeperBlue, 0.4f);
+                lightning = 4;
+                lightningLength = 6;
+                lightningLengthRand = 10;
+                lightningDamage = damage / 7.5f;
+            }});
 
-            shootEffect = FxBuilder.instShoot(lightningColor, lightningColor.cpy().lerp(Color.white, 0.2f));
-            hitEffect = FxBuilder.instHit(lightningColor);
-            smokeEffect = Fx.smokeCloud;
-            trailEffect = FxBuilder.instTrail(lightningColor, 60, true);
-            despawnEffect = new OptionalMultiEffect(FxBuilder.instBomb(lightningColor), FxPresets.hitSparkLarge, FxPresets.square45_6_45);
+            behavior(new SplashConfig() {{
+                splashDamage = 2000f;
+                splashDamageRadius = 80f;
+            }});
 
-            lightningDamage = damage / 8f;
-            buildingDamageMultiplier = 0.5f;
-            hitShake = 8f;
-            knockback = 14f;
+            behavior(new EffectConfig() {{
+                hitColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.deeperBlue, 0.4f);
+                chargeEffect = FxBuilder.railShoot(NHItems.irayrondPanel.color, 620 + rangeChange + 20, 10, 90, 25);
+                shootEffect = FxBuilder.instShoot(lightningColor, lightningColor.cpy().lerp(Color.white, 0.2f));
+                hitEffect = FxBuilder.instHit(lightningColor, 6, 120);
+                smokeEffect = FxPresets.hugeSmokeGray;
+                despawnEffect = new OptionalMultiEffect(FxBuilder.instBomb(lightningColor), FxPresets.hitSparkHuge, FxPresets.square45_8_45);
+            }});
 
-            hitSound = Sounds.explosion;
-            despawnSound = Sounds.explosion;
-            trailChance = 0.4f;
-            splashDamage = 2000f;
-            splashDamageRadius = 80f;
-            hitEffect = FxBuilder.instHit(lightningColor, 6, 120);
-            smokeEffect = FxPresets.hugeSmokeGray;
-            trailEffect = FxBuilder.instTrail(lightningColor, 40, true);
-            despawnEffect = new OptionalMultiEffect(FxBuilder.instBomb(lightningColor), FxPresets.hitSparkHuge, FxPresets.square45_8_45);
-            lightningDamage = damage / 7.5f;
-            hitShake = 12f;
-            knockback = 22f;
+            behavior(new ImpactConfig() {{
+                hitShake = 12f;
+                knockback = 22f;
+            }});
+
+            behavior(new SoundConfig() {{
+                hitSound = Sounds.explosion;
+                despawnSound = Sounds.explosion;
+            }});
         }};
 
         railGun_nodexPlate = new NHBasicBulletType(60f, 3250f) {{
-            width = 16f;
-            height = 50f;
-            trailLength = 18;
-            shieldDamageMultiplier = 0.5f;
-            pierceCap = 2;
-            rangeChange = 120f;
+            behavior(new DamageConfig() {{
+                damage = 3250f;
+                shieldDamageMultiplier = 0.5f;
+                buildingDamageMultiplier = 0.75f;
+                pierceArmor = true;
+            }});
+            behavior(new PierceConfig() {{
+                pierce = true;
+                pierceBuilding = true;
+                pierceCap = 2;
+            }});
+            behavior(new RangeConfig() {{
+                rangeChange = 120f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 1f;
+            }});
 
-            trailWidth = 2f;
-            trailInterval = 1f;
-            trailRotation = true;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                width = 16f;
+                height = 50f;
+                backColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+                frontColor = NHItems.irayrondPanel.color;
+            }});
 
-            pierceArmor = pierce = pierceBuilding = true;
-            ammoMultiplier = 1f;
+            behavior(new TrailConfig() {{
+                trailColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+                trailLength = 18;
+                trailWidth = 2f;
+                trailInterval = 1f;
+                trailRotation = true;
+                trailChance = 0.4f;
+                trailEffect = FxBuilder.instTrail(NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f), 40, true);
+            }});
 
-            lightningColor = hitColor = backColor = trailColor = lightColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
-            frontColor = NHItems.irayrondPanel.color;
-            chargeEffect = FxBuilder.railShoot(NHItems.darkEnergy.color, 620 + rangeChange + 20, 10, 90, 25);
+            lightColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
 
-            lightning = 4;
-            lightningLength = 6;
-            lightningLengthRand = 10;
+            behavior(new LightningConfig() {{
+                lightningColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+                lightning = 6;
+                lightningLength = 12;
+                lightningLengthRand = 20;
+                lightningDamage = damage / 7f;
+            }});
 
-            shootEffect = FxBuilder.instShoot(lightningColor, lightningColor.cpy().lerp(Color.white, 0.2f));
-            hitEffect = FxBuilder.instHit(lightningColor);
-            smokeEffect = Fx.smokeCloud;
-            trailEffect = FxBuilder.instTrail(lightningColor, 60, true);
-            despawnEffect = new OptionalMultiEffect(FxBuilder.instBomb(lightningColor), FxPresets.hitSparkLarge, FxPresets.square45_6_45);
+            behavior(new SplashConfig() {{
+                splashDamage = 2000f;
+                splashDamageRadius = 80f;
+            }});
 
-            lightningDamage = damage / 8f;
-            buildingDamageMultiplier = 0.5f;
-            hitShake = 8f;
-            knockback = 14f;
+            behavior(new EffectConfig() {{
+                hitColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+                chargeEffect = FxBuilder.railShoot(NHItems.darkEnergy.color, 620 + rangeChange + 20, 10, 90, 25);
+                shootEffect = FxBuilder.instShoot(lightningColor, lightningColor.cpy().lerp(Color.white, 0.2f));
+                hitEffect = FxBuilder.instHit(lightningColor);
+                smokeEffect = FxPresets.hugeSmoke;
+                despawnEffect = new OptionalMultiEffect(FxBuilder.instBomb(lightningColor), FxBuilder.sharpBlast(backColor, frontColor, 50f, 90f));
+            }});
 
-            hitSound = Sounds.explosion;
-            despawnSound = Sounds.explosion;
-            trailChance = 0.4f;
-            lightning = 6;
-            lightningLength = 12;
-            lightningLengthRand = 20;
-            smokeEffect = FxPresets.hugeSmoke;
-            trailEffect = FxBuilder.instTrail(lightningColor, 40, true);
-            despawnEffect = new OptionalMultiEffect(FxBuilder.instBomb(lightningColor), FxBuilder.sharpBlast(backColor, frontColor, 50f, 90f));
-            lightningDamage = damage / 7f;
-            splashDamage = 2000f;
-            splashDamageRadius = 80f;
             intervalBullets = 2;
             bulletInterval = 5f;
             intervalBullet = new NHPointBulletType() {{
                 behavior(new LightningBehavior());
-                lightningColor = trailColor = hitColor = lightColor = NHColor.darkEnrColor;
-                lightningLength = 4;
-                lightningLengthRand = 15;
-                damage = 200;
+                behavior(new LightningConfig() {{
+                    lightningColor = NHColor.darkEnrColor;
+                    lightningLength = 4;
+                    lightningLengthRand = 15;
+                }});
+                trailColor = hitColor = lightColor = NHColor.darkEnrColor;
+                behavior(new DamageConfig() {{
+                    damage = 200f;
+                }});
             }};
-            buildingDamageMultiplier = 0.75f;
-            hitShake = 22f;
-            knockback = 32f;
+
+            behavior(new ImpactConfig() {{
+                hitShake = 22f;
+                knockback = 32f;
+            }});
+
+            behavior(new SoundConfig() {{
+                hitSound = Sounds.explosion;
+                despawnSound = Sounds.explosion;
+            }});
         }};
 
         atomSeparator_beam = new ContinuousFlameBulletType(300) {
@@ -633,159 +922,245 @@ public class TurretBullets {
         };
 
         executor_thermoCorePositive = new NHBasicBulletType(0.85f, 280f, NHBullets.CIRCLE_BOLT) {{
-            frontColor = Color.white;
-            backColor = lightningColor = trailColor = lightColor = NHItems.thermoCorePositive.color.cpy().lerp(Color.white, 0.15f);
+            behavior(new DrawConfig() {{
+                sprite = NHBullets.CIRCLE_BOLT;
+                backColor = NHItems.thermoCorePositive.color.cpy().lerp(Color.white, 0.15f);
+                frontColor = Color.white;
+                shrinkX = shrinkY = 0f;
+                width = height = 9f;
+            }});
 
-            lightningCone = 360f;
-            lightningLength = 4;
-            lightningLengthRand = 12;
+            behavior(new LightningConfig() {{
+                lightningColor = NHItems.thermoCorePositive.color.cpy().lerp(Color.white, 0.15f);
+                lightningCone = 360f;
+                lightningLength = 4;
+                lightningLengthRand = 12;
+                lightning = 3;
+                lightningDamage = damage * 0.65f;
+            }});
 
-            shrinkX = shrinkY = 0f;
-
-            hitShake = despawnShake = 2f;
-            shootEffect = FxBuilder.shootCircleSmall(backColor);
-            smokeEffect = Fx.none;
-            trailEffect = Fx.none;
-            trailChance = 0f;
-            lightRadius = 45f;
-            lightOpacity = 0.55f;
-
-            trailLength = 15;
-            trailWidth = 2.2f;
-            drawSize = 300f;
+            behavior(new ImpactConfig() {{
+                hitShake = despawnShake = 2f;
+            }});
+            behavior(new EffectConfig() {{
+                shootEffect = FxBuilder.shootCircleSmall(backColor);
+                smokeEffect = Fx.none;
+                hitEffect = FxBuilder.crossBlast(backColor);
+                despawnEffect = FxBuilder.hyperBlast(backColor);
+            }});
+            behavior(new TrailConfig() {{
+                trailColor = NHItems.thermoCorePositive.color.cpy().lerp(Color.white, 0.15f);
+                trailEffect = Fx.none;
+                trailChance = 0f;
+                trailLength = 15;
+                trailWidth = 2.2f;
+            }});
+            behavior(new LightRenderConfig() {{
+                lightColor = NHItems.thermoCorePositive.color.cpy().lerp(Color.white, 0.15f);
+                lightRadius = 45f;
+                lightOpacity = 0.55f;
+                drawSize = 300f;
+            }});
 
             behavior(new AccelBehavior(0.1f, 14f, 0.1f, 0.85f));
-            lifetime = 64f;
-            ammoMultiplier = 4f;
-            lightning = 3;
-            homingPower = 0.165f;
-            homingRange = 600f;
-            homingDelay = 33;
-            width = height = 9f;
-            splashDamageRadius = 30f;
-            lightningDamage = damage * 0.65f;
-            splashDamage = 0.65f * damage;
-            hitEffect = FxBuilder.crossBlast(backColor);
-            despawnEffect = FxBuilder.hyperBlast(backColor);
+            behavior(new LifetimeConfig() {{
+                lifetime = 64f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 4f;
+            }});
+            behavior(new HomingConfig() {{
+                homingPower = 0.165f;
+                homingRange = 600f;
+                homingDelay = 33f;
+            }});
+            behavior(new SplashConfig() {{
+                splashDamageRadius = 30f;
+                splashDamage = 0.65f * damage;
+            }});
         }};
 
         executor_thermoCoreNegative = new NHBasicBulletType(3.85f, 200f, "bullet") {{
-            frontColor = Color.white;
-            backColor = lightningColor = trailColor = lightColor = NHItems.thermoCoreNegative.color;
+            behavior(new DrawConfig() {{
+                sprite = "bullet";
+                backColor = NHItems.thermoCoreNegative.color;
+                frontColor = Color.white;
+                shrinkX = shrinkY = 0f;
+                width = 11f;
+                height = 46f;
+            }});
 
-            lightningCone = 360f;
-            lightningLength = 4;
-            lightningLengthRand = 12;
+            behavior(new LightningConfig() {{
+                lightningColor = NHItems.thermoCoreNegative.color;
+                lightningCone = 360f;
+                lightningLength = 4;
+                lightningLengthRand = 12;
+                lightning = 3;
+                lightningDamage = damage * 0.85f;
+            }});
 
-            shrinkX = shrinkY = 0f;
-
-            hitShake = despawnShake = 2f;
-            shootEffect = FxBuilder.shootCircleSmall(backColor);
-            smokeEffect = Fx.none;
-            trailEffect = Fx.none;
-            trailChance = 0f;
-            lightRadius = 45f;
-            lightOpacity = 0.55f;
-
-            trailLength = 15;
-            trailWidth = 2.2f;
-            drawSize = 300f;
+            behavior(new ImpactConfig() {{
+                knockback = 4f;
+                hitShake = despawnShake = 5f;
+            }});
+            behavior(new EffectConfig() {{
+                shootEffect = FxBuilder.shootCircleSmall(backColor);
+                smokeEffect = Fx.none;
+                hitEffect = FxBuilder.lightningHitLarge(backColor);
+                despawnEffect = FxBuilder.crossBlast(backColor);
+            }});
+            behavior(new TrailConfig() {{
+                trailColor = NHItems.thermoCoreNegative.color;
+                trailEffect = Fx.none;
+                trailChance = 0f;
+                trailLength = 15;
+                trailWidth = 1.5f;
+            }});
+            behavior(new LightRenderConfig() {{
+                lightColor = NHItems.thermoCoreNegative.color;
+                lightRadius = 45f;
+                lightOpacity = 0.55f;
+                drawSize = 300f;
+            }});
 
             behavior(new AccelBehavior(0.1f, 18f, 0.1f, 0.85f));
-            lifetime = 60f;
-            knockback = 4f;
-            rangeChange = 120f;
-            ammoMultiplier = 8f;
-            hitShake = despawnShake = 5f;
-            lightning = 3;
-            width = 11f;
-            height = 46f;
-            pierceCap = 4;
-            splashDamageRadius = 120f;
-            lightningDamage = damage * 0.85f;
-            splashDamage = 0.85f * damage;
-            hitEffect = FxBuilder.lightningHitLarge(backColor);
-            despawnEffect = FxBuilder.crossBlast(backColor);
-            reloadMultiplier = 1.25f;
-            trailWidth = 1.5f;
+            behavior(new LifetimeConfig() {{
+                lifetime = 60f;
+            }});
+            behavior(new RangeConfig() {{
+                rangeChange = 120f;
+            }});
+            behavior(new ShootConfig() {{
+                ammoMultiplier = 8f;
+                reloadMultiplier = 1.25f;
+            }});
+            behavior(new PierceConfig() {{
+                pierceCap = 4;
+            }});
+            behavior(new SplashConfig() {{
+                splashDamageRadius = 120f;
+                splashDamage = 0.85f * damage;
+            }});
         }};
 
         ancientArtillery_fusionEnergy = new NHBasicBulletType(7f, 6000f, NHBullets.MISSILE_LARGE) {{
-            shieldDamageMultiplier = 7000f / 6000f;
-            backColor = trailColor = lightColor = lightningColor = hitColor = NHColor.ancientLightMid;
-            frontColor = NHColor.ancientLight;
-            trailEffect = FxPresets.hugeTrail;
-            trailParam = 6f;
-            trailChance = 0.2f;
-            trailInterval = 3;
+            behavior(new DamageConfig() {{
+                damage = 6000f;
+                shieldDamageMultiplier = 7000f / 6000f;
+            }});
+            behavior(new DrawConfig() {{
+                sprite = NHBullets.MISSILE_LARGE;
+                backColor = NHColor.ancientLightMid;
+                frontColor = NHColor.ancientLight;
+                shrinkY = shrinkX = 0.33f;
+                width = 17f;
+                height = 55f;
+            }});
 
-            lifetime = 200f;
-            scaleLife = true;
+            behavior(new TrailConfig() {{
+                trailColor = NHColor.ancientLightMid;
+                trailEffect = FxPresets.hugeTrail;
+                trailParam = 6f;
+                trailChance = 0.2f;
+                trailInterval = 3;
+                trailWidth = 5f;
+                trailLength = 55;
+                trailInterp = Interp.slope;
+            }});
 
-            trailWidth = 5f;
-            trailLength = 55;
-            trailInterp = Interp.slope;
+            lightColor = NHColor.ancientLightMid;
 
-            lightning = 6;
-            lightningLength = lightningLengthRand = 22;
-            splashDamage = damage;
-            lightningDamage = damage / 15;
-            splashDamageRadius = 120;
-            scaledSplashDamage = true;
-            despawnHit = true;
-            collides = false;
+            behavior(new LifetimeConfig() {{
+                lifetime = 200f;
+                scaleLife = true;
+            }});
 
-            shrinkY = shrinkX = 0.33f;
-            width = 17f;
-            height = 55f;
+            behavior(new LightningConfig() {{
+                lightningColor = NHColor.ancientLightMid;
+                lightning = 6;
+                lightningLength = lightningLengthRand = 22;
+                lightningDamage = damage / 15f;
+            }});
 
-            despawnShake = hitShake = 12f;
+            behavior(new SplashConfig() {{
+                splashDamage = damage;
+                splashDamageRadius = 120f;
+                scaledSplashDamage = true;
+            }});
 
-            hitEffect = new MultiEffect(
-                    FxBuilder.square(hitColor, 200, 20, splashDamageRadius + 80, 10),
-                    FxPresets.lightningHitLarge,
-                    FxBuilder.hitSpark(hitColor, 130, 85, splashDamageRadius * 1.5f, 2.2f, 10f),
-                    FxBuilder.subEffect(140, splashDamageRadius + 12, 33, 34f, Interp.pow2Out, (i, x, y, rot, fin) -> {
-                        float fout = Interp.pow2Out.apply(1 - fin);
-                        for (int s : Mathf.signs) {
-                            Drawf.tri(x, y, 12 * fout, 45 * Mathf.curve(fin, 0, 0.1f) * FxBuilder.fout(fin, 0.25f), rot + s * 90);
-                        }
-                    })
-            );
-            despawnEffect = FxBuilder.circleOut(145f, splashDamageRadius + 15f, 3f);
+            behavior(new CollideConfig() {{
+                despawnHit = true;
+                collides = false;
+            }});
 
-            shootEffect = EffectWrapper.wrap(FxPresets.missileShoot, hitColor);//FxBuilder.blast(hitColor, 45f);
-            smokeEffect = FxBuilder.instShoot(hitColor, frontColor);
+            behavior(new ImpactConfig() {{
+                despawnShake = hitShake = 12f;
+            }});
 
-            despawnSound = hitSound = Sounds.explosion;
+            behavior(new EffectConfig() {{
+                hitColor = NHColor.ancientLightMid;
+                hitEffect = new MultiEffect(
+                        FxBuilder.square(hitColor, 200, 20, splashDamageRadius + 80, 10),
+                        FxPresets.lightningHitLarge,
+                        FxBuilder.hitSpark(hitColor, 130, 85, splashDamageRadius * 1.5f, 2.2f, 10f),
+                        FxBuilder.subEffect(140, splashDamageRadius + 12, 33, 34f, Interp.pow2Out, (i, x, y, rot, fin) -> {
+                            float fout = Interp.pow2Out.apply(1 - fin);
+                            for (int s : Mathf.signs) {
+                                Drawf.tri(x, y, 12 * fout, 45 * Mathf.curve(fin, 0, 0.1f) * FxBuilder.fout(fin, 0.25f), rot + s * 90);
+                            }
+                        })
+                );
+                despawnEffect = FxBuilder.circleOut(145f, splashDamageRadius + 15f, 3f);
+                shootEffect = EffectWrapper.wrap(FxPresets.missileShoot, hitColor);//FxBuilder.blast(hitColor, 45f);
+                smokeEffect = FxBuilder.instShoot(hitColor, frontColor);
+            }});
+
+            behavior(new SoundConfig() {{
+                despawnSound = hitSound = Sounds.explosion;
+            }});
 
             fragBullets = 22;
             fragBullet = new NHBasicBulletType(2f, 300, NHBullets.CIRCLE_BOLT) {{
-                width = height = 10f;
-                shrinkY = shrinkX = 0.7f;
-                backColor = trailColor = lightColor = lightningColor = hitColor = NHColor.ancientLightMid;
-                frontColor = NHColor.ancientLight;
-                trailEffect = Fx.missileTrail;
-                trailParam = 3.5f;
-                splashDamage = 80;
-                splashDamageRadius = 40;
-
-                lifetime = 18f;
-
-                lightning = 2;
-                lightningLength = lightningLengthRand = 4;
-                lightningDamage = 30;
-
-                hitSoundVolume /= 2.2f;
-                despawnShake = hitShake = 4f;
-                despawnSound = hitSound = Sounds.explosionDull;
-
-                trailWidth = 5f;
-                trailLength = 35;
-                trailInterp = Interp.slope;
-
-                despawnEffect = FxBuilder.blast(hitColor, 40f);
-                hitEffect = FxPresets.hitSparkHuge;
+                behavior(new DrawConfig() {{
+                    sprite = NHBullets.CIRCLE_BOLT;
+                    width = height = 10f;
+                    shrinkY = shrinkX = 0.7f;
+                    backColor = NHColor.ancientLightMid;
+                    frontColor = NHColor.ancientLight;
+                }});
+                behavior(new TrailConfig() {{
+                    trailColor = NHColor.ancientLightMid;
+                    trailEffect = Fx.missileTrail;
+                    trailParam = 3.5f;
+                    trailWidth = 5f;
+                    trailLength = 35;
+                    trailInterp = Interp.slope;
+                }});
+                behavior(new SplashConfig() {{
+                    splashDamage = 80f;
+                    splashDamageRadius = 40f;
+                }});
+                behavior(new LifetimeConfig() {{
+                    lifetime = 18f;
+                }});
+                behavior(new LightningConfig() {{
+                    lightningColor = NHColor.ancientLightMid;
+                    lightning = 2;
+                    lightningLength = lightningLengthRand = 4;
+                    lightningDamage = 30f;
+                }});
+                behavior(new ImpactConfig() {{
+                    despawnShake = hitShake = 4f;
+                }});
+                behavior(new SoundConfig() {{
+                    hitSoundVolume = 1f / 2.2f;
+                    despawnSound = hitSound = Sounds.explosionDull;
+                }});
+                behavior(new EffectConfig() {{
+                    hitColor = NHColor.ancientLightMid;
+                    despawnEffect = FxBuilder.blast(hitColor, 40f);
+                    hitEffect = FxPresets.hitSparkHuge;
+                }});
             }};
 
             fragLifeMax = 5f;
@@ -797,40 +1172,69 @@ public class TurretBullets {
         endOfEra_darkEnergy_frag = new NHBasicBulletType(3.75f, 200, "shell") {{
             behavior(new FlakBehavior());
 
-            trailColor = lightColor = lightningColor = hitColor = NHColor.darkEnrColor;
-            backColor = NHColor.darkEnrColor;
-            frontColor = NHColor.darkEnrFront;
+            behavior(new DrawConfig() {{
+                sprite = "shell";
+                backColor = NHColor.darkEnrColor;
+                frontColor = NHColor.darkEnrFront;
+                width = 17f;
+                height = 42f;
+            }});
 
-            trailLength = 14;
-            trailWidth = 2.7f;
-            trailRotation = true;
-            trailInterval = 3;
+            behavior(new TrailConfig() {{
+                trailColor = NHColor.darkEnrColor;
+                trailLength = 14;
+                trailWidth = 2.7f;
+                trailRotation = true;
+                trailInterval = 3;
+                trailEffect = FxBuilder.polyTrail(4.65f, 22f);
+                trailChance = 0f;
+            }});
 
-            trailEffect = FxBuilder.polyTrail(4.65f, 22f);
-            trailChance = 0f;
-            despawnEffect = hitEffect = FxPresets.darkErnExplosion;
-            knockback = 12f;
-            lifetime = 90f;
-            width = 17f;
-            height = 42f;
-            collidesTiles = false;
-            splashDamageRadius = 60f;
-            splashDamage = damage * 0.6f;
-            lightning = 3;
-            lightningLength = 8;
-            smokeEffect = Fx.shootBigSmoke2;
-            hitShake = 8f;
-            status = StatusEffects.sapped;
+            lightColor = NHColor.darkEnrColor;
 
-            statusDuration = 60f * 10;
+            behavior(new EffectConfig() {{
+                hitColor = NHColor.darkEnrColor;
+                despawnEffect = hitEffect = FxPresets.darkErnExplosion;
+                smokeEffect = Fx.shootBigSmoke2;
+            }});
+
+            behavior(new ImpactConfig() {{
+                knockback = 12f;
+                hitShake = 8f;
+            }});
+            behavior(new LifetimeConfig() {{
+                lifetime = 90f;
+            }});
+            behavior(new CollideConfig() {{
+                collidesGround = false;
+                collidesTiles = false;
+            }});
+            behavior(new SplashConfig() {{
+                splashDamage = damage * 0.6f;
+                splashDamageRadius = 60f;
+            }});
+            behavior(new LightningConfig() {{
+                lightningColor = NHColor.darkEnrColor;
+                lightning = 3;
+                lightningLength = 8;
+            }});
+            behavior(new StatusConfig() {{
+                status = StatusEffects.sapped;
+                statusDuration = 60f * 10f;
+            }});
         }};
 
         endOfEra_darkEnergy = new NHBasicBulletType(2.75f, 200) {
             LightningLinkerPreset preset = LightningLinkerPreset.apply(this);
 
             {
-                trailWidth = 4.5f;
-                trailLength = 66;
+                behavior(new TrailConfig() {{
+                    trailColor = NHColor.darkEnrColor;
+                    trailWidth = 4.5f;
+                    trailLength = 66;
+                    trailEffect = FxPresets.hitSparkHuge;
+                    trailInterval = 5;
+                }});
 
                 chargeEffect = new OptionalMultiEffect(
                         new Effect(130f, e -> {
@@ -855,12 +1259,13 @@ public class TurretBullets {
                         FxPresets.darkEnergyChargeBegin
                 );
 
+                behavior(new DrawConfig() {{
+                    sprite = "bullet";
+                    backColor = NHColor.darkEnrColor;
+                    frontColor = NHColor.darkEnr;
+                }});
+                lightColor = lightningColor = hitColor = NHColor.darkEnrColor;
                 preset.spreadEffect = preset.slopeEffect = Fx.none;
-                trailEffect = FxPresets.hitSparkHuge;
-                trailInterval = 5;
-
-                backColor = trailColor = hitColor = lightColor = lightningColor = NHColor.darkEnrColor;
-                frontColor = NHColor.darkEnr;
                 preset.randomGenerateRange = 340f;
                 preset.randomLightningNum = 3;
                 preset.linkRange = 280f;
@@ -868,20 +1273,33 @@ public class TurretBullets {
 
                 drawSize = 500f;
 
-                drag = 0.0035f;
+                behavior(new MotionConfig() {{
+                    speed = 2.75f;
+                    drag = 0.0035f;
+                }});
                 NHBullets.frag(this, endOfEra_darkEnergy_frag, 14, 0.3f, 1f, 0.3f, 1.25f);
                 intervalBullets = 2;
                 intervalBullet = endOfEra_darkEnergy_frag;
-                hitSound = Sounds.explosion;
-                splashDamageRadius = 120f;
-                splashDamage = 1000;
+                behavior(new SoundConfig() {{
+                    hitSound = Sounds.explosion;
+                }});
+                behavior(new SplashConfig() {{
+                    splashDamage = 1000f;
+                    splashDamageRadius = 120f;
+                }});
                 lightningDamage = 375f;
 
-                collidesTiles = true;
+                behavior(new CollideConfig() {{
+                    collidesTiles = true;
+                    collides = false;
+                }});
                 pierce = false;
-                collides = false;
-                ammoMultiplier = 1f;
-                lifetime = 300;
+                behavior(new ShootConfig() {{
+                    ammoMultiplier = 1f;
+                }});
+                behavior(new LifetimeConfig() {{
+                    lifetime = 300f;
+                }});
                 despawnEffect = FxBuilder.energyCircleOut(splashDamageRadius * 1.5f);
                 hitEffect = FxPresets.largeDarkEnergyHit;
                 shootEffect = FxPresets.darkEnergyShootBig;
@@ -925,25 +1343,44 @@ public class TurretBullets {
                 behavior(new AccelBehavior(6f, -5.9f, 0.1f, 0.75f, Interp.pow2));
 
                 drawSize = 1200f;
-                width = height = shrinkX = shrinkY = 0;
-                collides = false;
-                despawnHit = false;
-                collidesAir = collidesGround = collidesTiles = true;
-                splashDamage = 4000f;
+                behavior(new DrawConfig() {{
+                    sprite = "bullet";
+                    width = height = shrinkX = shrinkY = 0f;
+                }});
+                behavior(new CollideConfig() {{
+                    collides = false;
+                    despawnHit = false;
+                    collidesAir = collidesGround = collidesTiles = true;
+                    hittable = false;
+                }});
 
-                trailInterp = Interp.pow10Out;
+                behavior(new TrailConfig() {{
+                    trailColor = NHColor.darkEnrColor;
+                    trailWidth = 12f;
+                    trailLength = 120;
+                    trailInterp = Interp.pow10Out;
+                }});
 
-                despawnSound = Sounds.explosionQuad;
-                hitSound = Sounds.explosion;
-                hitShake = 60;
-                despawnShake = 100;
-                lightning = 12;
-                lightningDamage = 2000f;
-                lightningLength = 50;
-                lightningLengthRand = 80;
+                behavior(new SoundConfig() {{
+                    despawnSound = Sounds.explosionQuad;
+                    hitSound = Sounds.explosion;
+                }});
+                behavior(new ImpactConfig() {{
+                    hitShake = 60f;
+                    despawnShake = 100f;
+                }});
+                behavior(new LightningConfig() {{
+                    lightningColor = NHColor.darkEnrColor;
+                    lightning = 12;
+                    lightningDamage = 2000f;
+                    lightningLength = 50;
+                    lightningLengthRand = 80;
+                }});
 
-                status = NHStatusEffects.end;
-                statusDuration = 1200f;
+                behavior(new StatusConfig() {{
+                    status = NHStatusEffects.end;
+                    statusDuration = 1200f;
+                }});
                 //					ammoMultiplier = 0.1f;
 
                 NHBullets.frag(this, endOfEra_darkEnergy, 1, 0.5f, 0.7f, 0.4f, 0.6f);
@@ -1087,15 +1524,18 @@ public class TurretBullets {
                 //intervalAngle = 360f;
                 //intervalSpread = 360f;
 
-                trailWidth = 12f;
-                trailLength = 120;
-                ammoMultiplier = 1;
+                behavior(new ShootConfig() {{
+                    ammoMultiplier = 1f;
+                }});
 
-                hittable = false;
-
-                scaleLife = true;
-                splashDamageRadius = 400f;
-                hitColor = lightColor = lightningColor = trailColor = NHColor.darkEnrColor;
+                behavior(new LifetimeConfig() {{
+                    scaleLife = true;
+                }});
+                behavior(new SplashConfig() {{
+                    splashDamage = 4000f;
+                    splashDamageRadius = 400f;
+                }});
+                hitColor = lightColor = NHColor.darkEnrColor;
                 Effect effect = FxBuilder.crossBlast(hitColor, 420f, 45, 180f);
                 despawnEffect = FxBuilder.circleOut(hitColor, splashDamageRadius);
                 hitEffect = new OptionalMultiEffect(

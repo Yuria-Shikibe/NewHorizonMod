@@ -96,7 +96,7 @@ public class LightningLinkerPreset implements BulletBehavior {
     public static LightningLinkerPreset apply(NHBasicBulletType type) {
         LightningLinkerPreset preset = new LightningLinkerPreset();
         type.behavior(preset);
-        type.drawer = new LightningLinkerDrawer();
+        type.behavior(new LightningLinkerDrawer());
         return preset;
     }
 

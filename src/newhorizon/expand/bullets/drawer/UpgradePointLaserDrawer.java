@@ -17,14 +17,14 @@ import newhorizon.NHSetting;
 import newhorizon.content.FxBuilder;
 import newhorizon.content.FxPresets;
 import newhorizon.expand.bullets.BehaviorHolder;
-import newhorizon.expand.bullets.BulletDrawer;
+import newhorizon.expand.bullets.BulletBehavior;
 import newhorizon.expand.bullets.behavior.point.UpgradePointLaserBehavior;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.graphic.DrawFunc;
 
-public class UpgradePointLaserDrawer implements BulletDrawer {
+public class UpgradePointLaserDrawer implements BulletBehavior {
     @Override
-    public boolean replace() {
+    public boolean replaceDraw() {
         return true;
     }
 

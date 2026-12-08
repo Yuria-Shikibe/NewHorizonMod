@@ -1604,7 +1604,7 @@ public class AirUnitTypes {
                             shootSound = NHSounds.launch;
                             bullet =
                                     new NHBasicBulletType(200f, NewHorizon.name("ann-missile")) {{
-                                        drawer = new SpriteBulletDrawer(NewHorizon.name("ann-missile"));
+                                        behavior(new SpriteBulletDrawer(NewHorizon.name("ann-missile")));
                                         absorbable = false;
 
                                         behavior(new AccelBehavior(2f, 12f, 0.1f, 0.6f, Interp.pow2In));

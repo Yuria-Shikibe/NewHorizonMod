@@ -21,6 +21,7 @@ import newhorizon.expand.bullets.behavior.basic.*;
 import newhorizon.expand.bullets.behavior.laser.*;
 import newhorizon.expand.bullets.behavior.point.*;
 import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.config.*;
 import newhorizon.expand.bullets.drawer.*;
 import newhorizon.expand.bullets.trail.*;
 import newhorizon.expand.bullets.type.*;
@@ -42,37 +43,63 @@ public class AirRaidBullets {
 
     public static void load() {
         airRaider_bomb = new NHBasicBulletType(18f, 800f, NHBullets.STRIKE) {{
-            trailLength = 14;
-
-            trailColor = backColor = lightColor = lightningColor = NHColor.darkEnrColor;
-            frontColor = Color.white;
-
-            hitSound = Sounds.explosion;
-            trailChance = 0.075f;
-            trailEffect = FxPresets.polyTrail;
-            trailParam = 6;
-            drawSize = 120f;
-
-            collides = false;
-            scaleLife = true;
-            hitShake = despawnShake = 16f;
-            lightning = 3;
-            lightningCone = 360;
-            lightningLengthRand = lightningLength = 20;
-            shootEffect = FxBuilder.instShoot(backColor, frontColor);
-            smokeEffect = FxBuilder.square(NHColor.darkEnrColor, 50f, 3, 80f, 5f);
-            shrinkX = shrinkY = 0;
-            splashDamageRadius = 100f;
-            splashDamage = lightningDamage = damage;
-            height = 66f;
-            width = 20f;
-            lifetime = 120f;
-
-            despawnEffect = FxBuilder.instHit(backColor, 4, 180f);
-            hitEffect = new OptionalMultiEffect(
-                    FxPresets.largeDarkEnergyHit,
-                    FxBuilder.square(NHColor.darkEnrColor, 100f, 3, 80f, 8f),
-                    FxPresets.largeDarkEnergyHitCircle
+            behavior(
+                    new TrailConfig() {{
+                        trailLength = 14;
+                        trailColor = NHColor.darkEnrColor;
+                        trailChance = 0.075f;
+                        trailEffect = FxPresets.polyTrail;
+                        trailParam = 6;
+                    }},
+                    new DrawConfig() {{
+                        backColor = NHColor.darkEnrColor;
+                        frontColor = Color.white;
+                        width = 20f;
+                        height = 66f;
+                        shrinkX = 0f;
+                        shrinkY = 0f;
+                        sprite = NHBullets.STRIKE;
+                    }},
+                    new LightRenderConfig() {{
+                        drawSize = 120f;
+                        lightColor = NHColor.darkEnrColor;
+                    }},
+                    new LightningConfig() {{
+                        lightningColor = NHColor.darkEnrColor;
+                        lightning = 3;
+                        lightningCone = 360;
+                        lightningLengthRand = 20;
+                        lightningLength = 20;
+                        lightningDamage = 800f;
+                    }},
+                    new SoundConfig() {{
+                        hitSound = Sounds.explosion;
+                    }},
+                    new CollideConfig() {{
+                        collides = false;
+                    }},
+                    new LifetimeConfig() {{
+                        lifetime = 120f;
+                        scaleLife = true;
+                    }},
+                    new ImpactConfig() {{
+                        hitShake = 16f;
+                        despawnShake = 16f;
+                    }},
+                    new SplashConfig() {{
+                        splashDamage = 800f;
+                        splashDamageRadius = 100f;
+                    }},
+                    new EffectConfig() {{
+                        hitEffect = new OptionalMultiEffect(
+                                FxPresets.largeDarkEnergyHit,
+                                FxBuilder.square(NHColor.darkEnrColor, 100f, 3, 80f, 8f),
+                                FxPresets.largeDarkEnergyHitCircle
+                        );
+                        despawnEffect = FxBuilder.instHit(NHColor.darkEnrColor, 4, 180f);
+                        shootEffect = FxBuilder.instShoot(NHColor.darkEnrColor, Color.white);
+                        smokeEffect = FxBuilder.square(NHColor.darkEnrColor, 50f, 3, 80f, 5f);
+                    }}
             );
         }};
 

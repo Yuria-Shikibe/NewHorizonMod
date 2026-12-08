@@ -104,7 +104,7 @@ public class NHWeapons {
             heatColor = NHColor.ancientHeat;
 
             bullet = new NHBasicBulletType(0f, 50f) {{
-                drawer = BulletDrawer.NONE;
+                behavior(BulletBehavior.EMPTY_RENDER);
                 SapLaserBehavior sap = new SapLaserBehavior();
                 sap.length = 320f;
                 sap.sapStrength = 0.35f;
@@ -392,7 +392,7 @@ public class NHWeapons {
             ejectEffect = FxPresets.hugeSmoke;
             shootCone = 20f;
             bullet = new NHLaserBulletType() {{
-                drawer = new AdaptLaserDrawer();
+                behavior(new AdaptLaserDrawer());
                 damage = 800f;
                 hitColor = NHColor.thurmixRed;
                 colors =

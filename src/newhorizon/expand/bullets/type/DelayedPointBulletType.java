@@ -2,8 +2,6 @@ package newhorizon.expand.bullets.type;
 
 import newhorizon.expand.bullets.*;
 
-import newhorizon.expand.bullets.drawer.*;
-
 import newhorizon.expand.bullets.behavior.basic.*;
 import newhorizon.expand.bullets.behavior.laser.*;
 import newhorizon.expand.bullets.behavior.point.*;
@@ -41,7 +39,6 @@ import static mindustry.Vars.world;
 public class DelayedPointBulletType extends BulletType implements BehaviorHolder {
     private static final int DATA_SLOT = BulletData.slot(DelayedPointBulletType.class);
     private BehaviorForwarder forwarder = new BehaviorForwarder();
-    public BulletDrawer drawer;
     protected static float cdist = 0f;
     protected static Position result;
     protected static Color[] colors = {new Color(1, 1, 1, 0f).a(-5f), new Color(1, 1, 1, 1f), new Color(1, 1, 1, 1f)};
@@ -85,8 +82,18 @@ public class DelayedPointBulletType extends BulletType implements BehaviorHolder
         setDefaults = false;
     }
 
+    public DelayedPointBulletType(BulletBehavior... behaviors) {
+        this();
+        if (behaviors != null) behavior(behaviors);
+    }
+
     public DelayedPointBulletType behavior(BulletBehavior... behaviors) {
-        forwarder.set(behaviors);
+        if (behaviors != null) {
+            for (BulletBehavior behavior : behaviors) {
+                if (behavior != null) behavior.attach(this);
+            }
+        }
+        forwarder.add(behaviors);
         return this;
     }
 
@@ -105,7 +112,6 @@ public class DelayedPointBulletType extends BulletType implements BehaviorHolder
     public DelayedPointBulletType copy() {
         DelayedPointBulletType copy = (DelayedPointBulletType) super.copy();
         copy.forwarder = forwarder.copy();
-        copy.drawer = drawer == null ? null : drawer.copy();
         return copy;
     }
 
@@ -171,39 +177,39 @@ public class DelayedPointBulletType extends BulletType implements BehaviorHolder
     }
 
     @Override
+    public void updateTrailEffects(Bullet b) {
+        if (!forwarder.replaceTrailEffects()) super.updateTrailEffects(b);
+    }
+
+    @Override
     public void draw(Bullet b) {
-        if (drawer != null && drawer.replace()) {
-            drawer.draw(this, b);
-            forwarder.draw(this, b);
-            return;
-        }
-
         Position target = BulletData.get(b, DATA_SLOT);
-        if (target == null) return;
+        if (!forwarder.replaceDraw()) {
+            if (target == null) return;
 
-        float tX = target.getX();
-        float tY = target.getY();
-        float cwidth = width / 1.4f * b.fout();
-        float compound = 1f;
+            float tX = target.getX();
+            float tY = target.getY();
+            float cwidth = width / 1.4f * b.fout();
+            float compound = 1f;
 
-        for (int i = 0; i < colors.length; i++) {
-            Draw.color(Tmp.c1.set(hitColor).lerp(colors[i], i * 0.3f + 0.1f));
-            float s = (cwidth *= lengthFalloff) * (b.fout() * 2 + 1) / 3;
-            Lines.stroke(s);
-            Lines.line(b.x, b.y, tX, tY, false);
+            for (int i = 0; i < colors.length; i++) {
+                Draw.color(Tmp.c1.set(hitColor).lerp(colors[i], i * 0.3f + 0.1f));
+                float s = (cwidth *= lengthFalloff) * (b.fout() * 2 + 1) / 3;
+                Lines.stroke(s);
+                Lines.line(b.x, b.y, tX, tY, false);
 
-            Fill.circle(b.x, b.y, 1.5f * s);
-            Fill.circle(tX, tY, 1.5f * s);
+                Fill.circle(b.x, b.y, 1.5f * s);
+                Fill.circle(tX, tY, 1.5f * s);
 
-            Fill.circle(Mathf.lerp(b.x, tX, b.fin()), Mathf.lerp(b.y, tY, b.fin()), 2.25f * (s + width / 5f) * (1 + b.fout()) * 0.5f * b.fin());
+                Fill.circle(Mathf.lerp(b.x, tX, b.fin()), Mathf.lerp(b.y, tY, b.fin()), 2.25f * (s + width / 5f) * (1 + b.fout()) * 0.5f * b.fin());
 
-            compound *= lengthFalloff;
+                compound *= lengthFalloff;
+            }
+            Draw.reset();
+
+            Drawf.light(b.x, b.y, tX, tY, cwidth * 1.4f * b.fout(), colors[0], 0.6f);
+            Draw.reset();
         }
-        Draw.reset();
-
-        Drawf.light(b.x, b.y, tX, tY, cwidth * 1.4f * b.fout(), colors[0], 0.6f);
-        Draw.reset();
-        if (drawer != null) drawer.draw(this, b);
         forwarder.draw(this, b);
     }
 

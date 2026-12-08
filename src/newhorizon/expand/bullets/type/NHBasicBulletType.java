@@ -2,8 +2,6 @@ package newhorizon.expand.bullets.type;
 
 import newhorizon.expand.bullets.*;
 
-import newhorizon.expand.bullets.drawer.*;
-
 import newhorizon.expand.bullets.behavior.basic.*;
 import newhorizon.expand.bullets.behavior.laser.*;
 import newhorizon.expand.bullets.behavior.point.*;
@@ -15,7 +13,6 @@ import mindustry.gen.Hitboxc;
 
 public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder {
     private BehaviorForwarder forwarder = new BehaviorForwarder();
-    public BulletDrawer drawer;
 
     public NHBasicBulletType() {
         super();
@@ -33,21 +30,33 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
         super(1f, damage, sprite);
     }
 
+    public NHBasicBulletType(BulletBehavior... behaviors) {
+        super();
+        if (behaviors != null) behavior(behaviors);
+    }
+
+    public NHBasicBulletType(float speed, float damage, BulletBehavior... behaviors) {
+        super(speed, damage);
+        if (behaviors != null) behavior(behaviors);
+    }
+
+    public NHBasicBulletType(float speed, float damage, String sprite, BulletBehavior... behaviors) {
+        super(speed, damage, sprite);
+        if (behaviors != null) behavior(behaviors);
+    }
+
+    public NHBasicBulletType(float damage, String sprite, BulletBehavior... behaviors) {
+        super(1f, damage, sprite);
+        if (behaviors != null) behavior(behaviors);
+    }
+
     public NHBasicBulletType behavior(BulletBehavior... behaviors) {
         if (behaviors != null) {
             for (BulletBehavior behavior : behaviors) {
                 if (behavior != null) behavior.attach(this);
             }
         }
-        BulletBehavior current = forwarder.behavior();
-        if (current == BulletBehavior.NONE) {
-            forwarder.set(behaviors);
-        } else {
-            BulletBehavior[] combined = new BulletBehavior[behaviors.length + 1];
-            combined[0] = current;
-            System.arraycopy(behaviors, 0, combined, 1, behaviors.length);
-            forwarder.set(combined);
-        }
+        forwarder.add(behaviors);
         return this;
     }
 
@@ -59,7 +68,6 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
     @Override
     public void load() {
         super.load();
-        if (drawer != null) drawer.load(this);
         forwarder.load(this);
     }
 
@@ -67,7 +75,6 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
     public NHBasicBulletType copy() {
         NHBasicBulletType copy = (NHBasicBulletType) super.copy();
         copy.forwarder = forwarder.copy();
-        copy.drawer = drawer == null ? null : drawer.copy();
         return copy;
     }
 
@@ -86,8 +93,7 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
 
     @Override
     public void draw(Bullet b) {
-        if (drawer == null || !drawer.replace()) super.draw(b);
-        if (drawer != null) drawer.draw(this, b);
+        if (!forwarder.replaceDraw()) super.draw(b);
         forwarder.draw(this, b);
     }
 
@@ -105,6 +111,11 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
             super.drawTrail(b);
         }
         forwarder.drawTrail(this, b);
+    }
+
+    @Override
+    public void updateTrailEffects(Bullet b) {
+        if (!forwarder.replaceTrailEffects()) super.updateTrailEffects(b);
     }
 
     @Override

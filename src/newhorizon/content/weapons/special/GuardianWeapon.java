@@ -64,7 +64,7 @@ public class GuardianWeapon extends Weapon {
                         lightningLink = true;
                     }}
             );
-            drawer = new HollowTriLaserDrawer();
+            behavior(new HollowTriLaserDrawer());
         }};
     }
 

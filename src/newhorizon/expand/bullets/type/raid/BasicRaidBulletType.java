@@ -20,11 +20,14 @@ import newhorizon.content.NHBullets;
 import newhorizon.expand.bullets.BehaviorForwarder;
 import newhorizon.expand.bullets.BehaviorHolder;
 import newhorizon.expand.bullets.BulletBehavior;
-import newhorizon.expand.bullets.BulletDrawer;
 
 public class BasicRaidBulletType extends BasicBulletType implements BehaviorHolder {
     private BehaviorForwarder forwarder = new BehaviorForwarder();
-    public BulletDrawer drawer;
+
+    public BasicRaidBulletType(BulletBehavior... behaviors) {
+        this();
+        if (behaviors != null) behavior(behaviors);
+    }
 
     public BasicRaidBulletType() {
         speed = 8f;
@@ -58,15 +61,12 @@ public class BasicRaidBulletType extends BasicBulletType implements BehaviorHold
     }
 
     public BasicRaidBulletType behavior(BulletBehavior... behaviors) {
-        BulletBehavior current = forwarder.behavior();
-        if (current == BulletBehavior.NONE) {
-            forwarder.set(behaviors);
-        } else {
-            BulletBehavior[] combined = new BulletBehavior[behaviors.length + 1];
-            combined[0] = current;
-            System.arraycopy(behaviors, 0, combined, 1, behaviors.length);
-            forwarder.set(combined);
+        if (behaviors != null) {
+            for (BulletBehavior behavior : behaviors) {
+                if (behavior != null) behavior.attach(this);
+            }
         }
+        forwarder.add(behaviors);
         return this;
     }
 
@@ -85,7 +85,6 @@ public class BasicRaidBulletType extends BasicBulletType implements BehaviorHold
     public BasicRaidBulletType copy() {
         BasicRaidBulletType copy = (BasicRaidBulletType) super.copy();
         copy.forwarder = forwarder.copy();
-        copy.drawer = drawer == null ? null : drawer.copy();
         return copy;
     }
 
@@ -110,6 +109,8 @@ public class BasicRaidBulletType extends BasicBulletType implements BehaviorHold
 
     @Override
     public void updateTrailEffects(Bullet b) {
+        if (forwarder.replaceTrailEffects()) return;
+
         if (trailChance > 0) {
             if (Mathf.chanceDelta(trailChance)) {
                 trailEffect.at(b.x, b.y, trailRotation ? b.rotation() : trailParam, b.team.color);
@@ -212,32 +213,29 @@ public class BasicRaidBulletType extends BasicBulletType implements BehaviorHold
 
     @Override
     public void draw(Bullet b) {
-        if (drawer != null && drawer.replace()) {
-            drawer.draw(this, b);
-            return;
+        if (!forwarder.replaceDraw()) {
+            drawTrail(b);
+            drawParts(b);
+
+            float shrink = shrinkInterp.apply(b.fout());
+            float height = this.height * ((1f - shrinkY) + shrinkY * shrink);
+            float width = this.width * ((1f - shrinkX) + shrinkX * shrink);
+            float offset = -90 + (spin != 0 ? Mathf.randomSeed(b.id, 360f) + b.time * spin : 0f) + rotationOffset;
+
+            Color mix = Tmp.c1.set(mixColorFrom).lerp(mixColorTo, b.fin());
+
+            Draw.mixcol(mix, mix.a);
+
+            if (backRegion.found()) {
+                Draw.color(b.team.color);
+                Draw.rect(backRegion, b.x, b.y, width, height, b.rotation() + offset);
+            }
+
+            Draw.color(Color.white);
+            Draw.rect(frontRegion, b.x, b.y, width, height, b.rotation() + offset);
+
+            Draw.reset();
         }
-
-        drawTrail(b);
-        drawParts(b);
-
-        float shrink = shrinkInterp.apply(b.fout());
-        float height = this.height * ((1f - shrinkY) + shrinkY * shrink);
-        float width = this.width * ((1f - shrinkX) + shrinkX * shrink);
-        float offset = -90 + (spin != 0 ? Mathf.randomSeed(b.id, 360f) + b.time * spin : 0f) + rotationOffset;
-
-        Color mix = Tmp.c1.set(mixColorFrom).lerp(mixColorTo, b.fin());
-
-        Draw.mixcol(mix, mix.a);
-
-        if (backRegion.found()) {
-            Draw.color(b.team.color);
-            Draw.rect(backRegion, b.x, b.y, width, height, b.rotation() + offset);
-        }
-
-        Draw.color(Color.white);
-        Draw.rect(frontRegion, b.x, b.y, width, height, b.rotation() + offset);
-
-        Draw.reset();
-        if (drawer != null) drawer.draw(this, b);
+        forwarder.draw(this, b);
     }
 }

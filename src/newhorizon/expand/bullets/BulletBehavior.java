@@ -6,6 +6,12 @@ import mindustry.gen.Hitboxc;
 
 public interface BulletBehavior {
     BulletBehavior NONE = new BulletBehavior() {};
+    BulletBehavior EMPTY_RENDER = new BulletBehavior() {
+        @Override
+        public boolean replaceDraw() {
+            return true;
+        }
+    };
 
     default BulletBehavior copy() {
         return this;
@@ -23,7 +29,15 @@ public interface BulletBehavior {
         return false;
     }
 
+    default boolean replaceTrailEffects() {
+        return false;
+    }
+
     default boolean replaceUpdate() {
+        return false;
+    }
+
+    default boolean replaceDraw() {
         return false;
     }
 
