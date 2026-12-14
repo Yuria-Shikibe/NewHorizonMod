@@ -6,9 +6,7 @@ import arc.util.Tmp;
 import newhorizon.expand.logic.ParseUtil;
 import newhorizon.expand.logic.components.Action;
 
-import static mindustry.Vars.control;
-import static mindustry.Vars.headless;
-import static mindustry.Vars.player;
+import static mindustry.Vars.*;
 import static newhorizon.NHVars.cutsceneUI;
 
 public class CameraResetAction extends Action {

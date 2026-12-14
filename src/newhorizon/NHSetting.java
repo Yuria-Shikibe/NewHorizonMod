@@ -25,6 +25,7 @@ public class NHSetting {
     public static final String
             START_LOG = "nh-hide-starting-log",
             EFFECT_DETAIL = "nh-effect-detail",
+            ADVANCED_TECH_TREE = "nh-advanced-tech-tree",
 
     GRAPHIC_GRAVITY_TRAP_ALPHA = "nh-gravity-trap-alpha",
             GRAPHIC_GRAVITY_TRAP_OUTLINE_ALPHA = "nh-gravity-trap-outline-alpha",
@@ -59,7 +60,8 @@ public class NHSetting {
     public static void load() {
         allSettings.put("control", Seq.with(
                 new BoolSetting(START_LOG, false, false),
-                new BoolSetting(EFFECT_DETAIL, true, true)
+                new BoolSetting(EFFECT_DETAIL, true, true),
+                new BoolSetting(ADVANCED_TECH_TREE, false, false)
         ));
 
         allSettings.put("graphic", Seq.with(

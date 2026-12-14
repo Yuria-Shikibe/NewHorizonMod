@@ -1,6 +1,7 @@
 package newhorizon.expand.bullets;
 
 import mindustry.entities.bullet.BulletType;
+import mindustry.gen.Building;
 import mindustry.gen.Bullet;
 import mindustry.gen.Hitboxc;
 
@@ -64,11 +65,19 @@ public final class BehaviorForwarder {
     }
 
     public void draw(BulletType type, Bullet b) {
-        behavior.draw(type, b);
+        if (behavior.replaceDraw()) {
+            behavior.drawBullet(type, b);
+        } else {
+            behavior.draw(type, b);
+        }
     }
 
     public boolean replaceTrail() {
         return behavior.replaceTrail();
+    }
+
+    public boolean drawsTrail() {
+        return behavior.drawsTrail();
     }
 
     public boolean replaceTrailEffects() {
@@ -87,6 +96,14 @@ public final class BehaviorForwarder {
         return behavior.replaceInit();
     }
 
+    public boolean replaceRemoved() {
+        return behavior.replaceRemoved();
+    }
+
+    public boolean replaceDespawn() {
+        return behavior.replaceDespawn();
+    }
+
     public void updateTrail(BulletType type, Bullet b) {
         behavior.updateTrail(type, b);
     }
@@ -101,6 +118,10 @@ public final class BehaviorForwarder {
 
     public void hit(BulletType type, Bullet b, float x, float y) {
         behavior.hit(type, b, x, y);
+    }
+
+    public void hitTile(BulletType type, Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
+        behavior.hitTile(type, b, build, x, y, initialHealth, direct);
     }
 
     public boolean hitEntity(BulletType type, Bullet b, Hitboxc entity, float health) {
@@ -131,5 +152,10 @@ public final class BehaviorForwarder {
     public float estimateDPS(BulletType type, float fallback) {
         float dps = behavior.estimateDPS(type, fallback);
         return dps >= 0f ? dps : fallback;
+    }
+
+    public float continuousDamage(BulletType type, float fallback) {
+        float damage = behavior.continuousDamage(type);
+        return damage >= 0f ? damage : fallback;
     }
 }

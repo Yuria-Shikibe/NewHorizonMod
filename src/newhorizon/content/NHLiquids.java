@@ -36,9 +36,9 @@ public class NHLiquids {
             coolant = false;
         }};
 
-        quantumLiquid = new Liquid("quantum-liquid", NHColor.darkEnrColor) {{
+        quantumLiquid = new Liquid("quantum-liquid", NHColor.darkEnergy) {{
             heatCapacity = 0.5f;
-            lightColor = NHColor.darkEnrColor;
+            lightColor = NHColor.darkEnergy;
             barColor = gasColor = lightColor;
         }};
 

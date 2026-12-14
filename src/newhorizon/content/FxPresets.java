@@ -9,33 +9,21 @@ import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.Rand;
 import arc.math.geom.Position;
-import arc.math.geom.Rect;
 import arc.math.geom.Vec2;
 import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.Time;
 import arc.util.Tmp;
 import arc.util.pooling.Pools;
-import mindustry.Vars;
 import mindustry.content.Fx;
 import mindustry.entities.Effect;
-import mindustry.entities.effect.MultiEffect;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
 import mindustry.type.UnitType;
 import mindustry.ui.Fonts;
 import newhorizon.NHSetting;
-import newhorizon.expand.entities.UltFire;
 import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
 import newhorizon.util.game.PosLightning;
 import newhorizon.util.graphic.DrawFunc;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
 import newhorizon.util.struct.Vec2Seq;
 
 import static arc.graphics.g2d.Draw.rect;
@@ -482,11 +470,11 @@ public class FxPresets {
     }),
 
     darkEnergySpread = new Effect(32f, e -> randLenVectors(e.id, 2, 6 + 45 * e.fin(), (x, y) -> {
-        color(NHColor.darkEnrColor);
+        color(NHColor.darkEnergy);
         Fill.circle(e.x + x, e.y + y, e.fout() * 15f);
-        color(NHColor.darkEnr);
+        color(NHColor.darkEnergyBack);
         Fill.circle(e.x + x, e.y + y, e.fout() * 9f);
-        Drawf.light(e.x + x, e.y + y, e.fout() * 25f, NHColor.darkEnrColor, 0.7f);
+        Drawf.light(e.x + x, e.y + y, e.fout() * 25f, NHColor.darkEnergy, 0.7f);
     })),
 
     largeDarkEnergyHitCircle = new Effect(20f, e -> {
@@ -563,11 +551,11 @@ public class FxPresets {
     }),
 
     darkEnergyLaserShoot = new Effect(26f, 880, e -> {
-        color(Color.white, NHColor.darkEnrColor, e.fin() * 0.75f);
+        color(Color.white, NHColor.darkEnergy, e.fin() * 0.75f);
         float length = !(e.data instanceof Float) ? 70f : (Float) e.data;
         randLenVectors(e.id, 9, length, e.rotation, 0f, (x, y) -> {
             lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), e.fout() * (length / 14));
-            Drawf.light(e.x + x, e.y + y, e.fout() * (length / 12), NHColor.darkEnrColor, 0.7f);
+            Drawf.light(e.x + x, e.y + y, e.fout() * (length / 12), NHColor.darkEnergy, 0.7f);
         });
     }),
 
@@ -578,15 +566,15 @@ public class FxPresets {
     }).followParent(true),
 
     darkEnergySmoke = new Effect(25, e -> {
-        color(NHColor.darkEnrColor);
+        color(NHColor.darkEnergy);
         randLenVectors(e.id, 4, 60 * e.fin(), e.rotation, 30, (x, y) -> {
             Fill.circle(e.x + x, e.y + y, e.fout() * 4);
-            Drawf.light(e.x + x, e.y + y, e.fout() * 4.5f, NHColor.darkEnrColor, 0.7f);
+            Drawf.light(e.x + x, e.y + y, e.fout() * 4.5f, NHColor.darkEnergy, 0.7f);
         });
     }),
 
     darkEnergyShoot = new Effect(25, e -> {
-        color(NHColor.darkEnrColor);
+        color(NHColor.darkEnergy);
         for (int i : Mathf.signs) {
             DrawFunc.tri(e.x, e.y, 2 + 2 * e.fout(), 28 * e.fout(), e.rotation + 90 * i);
         }
@@ -649,7 +637,7 @@ public class FxPresets {
 
     lightSkyCircleSplash = FxBuilder.splashDust(NHColor.lightSkyBack, 3f, 3.5f, false),
 
-    darkEnrCircleSplash = FxBuilder.splashDust(NHColor.darkEnrColor, 4.5f, 5f, false),
+    darkEnrCircleSplash = FxBuilder.splashDust(NHColor.darkEnergy, 4.5f, 5f, false),
 
     circleSplash = FxBuilder.splashDust(3f, 3.5f, true),
 

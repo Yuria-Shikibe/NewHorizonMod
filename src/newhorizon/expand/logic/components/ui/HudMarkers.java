@@ -8,7 +8,8 @@ import arc.util.Tmp;
 import newhorizon.content.NHContent;
 import newhorizon.content.NHSounds;
 
-import static mindustry.Vars.*;
+import static mindustry.Vars.headless;
+import static mindustry.Vars.player;
 import static newhorizon.NHVars.cutsceneUI;
 
 /** Client-side entry points for world-anchored HUD markers. */

@@ -2,56 +2,34 @@ package newhorizon.content.bullets;
 
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
-import arc.graphics.g2d.Fill;
-import arc.graphics.g2d.Lines;
-import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.Rand;
 import arc.math.geom.Vec2;
 import arc.util.Tmp;
 import mindustry.content.Fx;
-import mindustry.entities.Effect;
-import mindustry.entities.bullet.BulletType;
+import mindustry.content.Items;
 import mindustry.content.StatusEffects;
-import mindustry.entities.bullet.BasicBulletType;
-import mindustry.entities.bullet.ShrapnelBulletType;
-import newhorizon.expand.bullets.type.NHPointBulletType;
-import newhorizon.expand.bullets.behavior.point.LightningBehavior;
 import mindustry.entities.bullet.ArtilleryBulletType;
-import newhorizon.expand.bullets.behavior.common.AccelBehavior;
-import newhorizon.expand.bullets.behavior.common.DamageFieldBehavior;
-import newhorizon.expand.bullets.drawer.DamageFieldDrawer;
-import newhorizon.expand.bullets.type.NHBasicBulletType;
-import newhorizon.expand.bullets.behavior.common.MultiTrailBehavior;
-import newhorizon.expand.bullets.config.*;
+import mindustry.entities.bullet.BasicBulletType;
+import mindustry.entities.bullet.BulletType;
+import mindustry.entities.bullet.ShrapnelBulletType;
 import mindustry.entities.effect.MultiEffect;
 import mindustry.gen.Sounds;
-import mindustry.content.Items;
-import mindustry.gen.Bullet;
-import mindustry.gen.Building;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Pal;
-import newhorizon.content.NHBullets;
-import newhorizon.content.NHColor;
-import newhorizon.content.FxBuilder;
-import newhorizon.content.FxPresets;
-import newhorizon.content.NHItems;
-import newhorizon.content.NHStatusEffects;
-import newhorizon.content.NHSounds;
-import newhorizon.util.graphic.EffectWrapper;
-import newhorizon.expand.bullets.type.raid.BasicRaidBulletType;
-import newhorizon.expand.bullets.type.raid.RandomRaidBulletType;
+import newhorizon.content.*;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.behavior.point.LightningBehavior;
+import newhorizon.expand.bullets.config.*;
+import newhorizon.expand.bullets.drawer.DamageFieldDrawer;
 import newhorizon.expand.bullets.trail.RailTrailType;
 import newhorizon.expand.bullets.trail.TracerTrailType;
-import newhorizon.util.graphic.DrawFunc;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.type.NHPointBulletType;
+import newhorizon.expand.bullets.type.raid.RandomRaidBulletType;
+import newhorizon.util.graphic.EffectWrapper;
 import newhorizon.util.graphic.OptionalMultiEffect;
-
-import static arc.graphics.g2d.Draw.alpha;
-import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.lineAngle;
-import static arc.graphics.g2d.Lines.stroke;
-import static arc.math.Angles.randLenVectors;
 
 public class RaidBullets {
     public static final Rand rand = new Rand();
@@ -119,7 +97,7 @@ public class RaidBullets {
             lightningColor = lightColor = NHColor.ancientLightMid;
         }};
 
-        raid_standard = new BasicRaidBulletType() {{
+        raid_standard = new NHBasicBulletType() {{ RaidBulletPreset.apply(this);
             behavior(
                     new MotionConfig() {{
                         speed = 7f;
@@ -187,9 +165,9 @@ public class RaidBullets {
             smokeEffect = FxBuilder.instShoot(hitColor, frontColor);
         }};
 
-        raid_basic = new BasicRaidBulletType();
+        raid_basic = RaidBulletPreset.create();
 
-        raid_defaultLight = new BasicRaidBulletType() {{
+        raid_defaultLight = new NHBasicBulletType() {{ RaidBulletPreset.apply(this);
             behavior(
                     new MotionConfig() {{
                         speed = 12f;
@@ -223,7 +201,7 @@ public class RaidBullets {
                         trailRotation = true;
                         trailEffect = FxBuilder.trailLine_raidDefaultLight(25, 15f);
                     }},
-                    new LightRenderConfig() {{
+                    new LightConfig() {{
                         drawSize = 120f;
                     }},
                     new ImpactConfig() {{
@@ -247,7 +225,7 @@ public class RaidBullets {
                     FxBuilder.impactCircle(35, 35), FxBuilder.impactCircle(25, 40), FxBuilder.impactCircle(25, 50), FxBuilder.impactCircle(30, 60)
             );
         }};
-        raid_defaultMedium = new BasicRaidBulletType() {{
+        raid_defaultMedium = new NHBasicBulletType() {{ RaidBulletPreset.apply(this);
             behavior(
                     new MotionConfig() {{
                         speed = 13.5f;
@@ -281,7 +259,7 @@ public class RaidBullets {
                         trailRotation = true;
                         trailEffect = FxBuilder.trailSpark_raidDefaultMedium(25, 18f);
                     }},
-                    new LightRenderConfig() {{
+                    new LightConfig() {{
                         drawSize = 120f;
                     }},
                     new ImpactConfig() {{
@@ -305,7 +283,7 @@ public class RaidBullets {
                     FxBuilder.impactCircle(35, 55), FxBuilder.impactCircle(25, 60), FxBuilder.impactCircle(25, 70), FxBuilder.impactCircle(30, 80)
             );
         }};
-        raid_defaultHeavy = new BasicRaidBulletType() {{
+        raid_defaultHeavy = new NHBasicBulletType() {{ RaidBulletPreset.apply(this);
             behavior(
                     new MotionConfig() {{
                         speed = 15f;
@@ -339,7 +317,7 @@ public class RaidBullets {
                         trailRotation = true;
                         trailEffect = FxBuilder.trailSmoke_raidDefaultHeavy(40f, 18f);
                     }},
-                    new LightRenderConfig() {{
+                    new LightConfig() {{
                         drawSize = 120f;
                     }},
                     new ImpactConfig() {{
@@ -371,8 +349,8 @@ public class RaidBullets {
             );
         }};
 
-        raid_explosive = new BasicRaidBulletType() {{
-            MultiTrailBehavior trail = new MultiTrailBehavior();
+        raid_explosive = new NHBasicBulletType() {{ RaidBulletPreset.apply(this);
+            TrailBehavior trail = new TrailBehavior();
             TracerTrailType tracer = trail.tracer();
             tracer.count = 1;
             tracer.length = 12;
@@ -416,7 +394,7 @@ public class RaidBullets {
                         trailRotation = true;
                         trailEffect = FxBuilder.trailBrownian_raidExplosive(50);
                     }},
-                    new LightRenderConfig() {{
+                    new LightConfig() {{
                         drawSize = 120f;
                     }},
                     new ImpactConfig() {{
@@ -441,8 +419,8 @@ public class RaidBullets {
             );
         }};
 
-        raid_rail = new BasicRaidBulletType() {{
-            MultiTrailBehavior trail = new MultiTrailBehavior();
+        raid_rail = new NHBasicBulletType() {{ RaidBulletPreset.apply(this);
+            TrailBehavior trail = new TrailBehavior();
             RailTrailType rail = trail.rail();
             rail.count = 2;
             rail.length = 15;
@@ -486,7 +464,7 @@ public class RaidBullets {
                         trailRotation = true;
                         trailEffect = FxBuilder.trailTri_raidRail(15f);
                     }},
-                    new LightRenderConfig() {{
+                    new LightConfig() {{
                         drawSize = 120f;
                     }},
                     new ImpactConfig() {{
@@ -789,7 +767,7 @@ public class RaidBullets {
         raid_ngtShell = new NHBasicBulletType(2f, 250) {{
             behavior(new AccelBehavior(2f, 0f));
 
-            MultiTrailBehavior trail = new MultiTrailBehavior();
+            TrailBehavior trail = new TrailBehavior();
             TracerTrailType tracer = trail.tracer();
             tracer.count = 1;
             tracer.width = 1.2f;
@@ -952,14 +930,8 @@ public class RaidBullets {
                 );
 
                 lightColor = lightningColor = Items.phaseFabric.color;
-            }
 
-            @Override
-            public void hitTile(Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
-                super.hitTile(b, build, x, y, initialHealth, direct);
-
-                build.applySlowdown(0.2f, statusDuration);
-                build.applyHealSuppression(statusDuration);
+                behavior(new TileDebuffBehavior(0.2f, 90f).healSuppression(90f));
             }
         };
 

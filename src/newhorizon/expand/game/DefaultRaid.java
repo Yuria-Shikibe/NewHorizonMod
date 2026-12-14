@@ -18,7 +18,11 @@ import mindustry.gen.Call;
 import mindustry.gen.Player;
 import mindustry.world.Tile;
 import mindustry.world.meta.BlockFlag;
-import newhorizon.content.*;
+import newhorizon.content.NHLogic;
+import newhorizon.content.bullets.AirRaidBullets;
+import newhorizon.content.bullets.RaidBullets;
+import newhorizon.content.bullets.TurretBullets;
+import newhorizon.content.bullets.UnitBullets;
 import newhorizon.expand.logic.components.Action;
 import newhorizon.expand.logic.components.ActionBus;
 import newhorizon.expand.logic.components.action.EventRaidAction;
@@ -28,10 +32,6 @@ import newhorizon.util.func.WeightedRandom;
 import newhorizon.util.struct.WeightedOption;
 
 import java.util.concurrent.atomic.AtomicReference;
-import newhorizon.content.bullets.AirRaidBullets;
-import newhorizon.content.bullets.RaidBullets;
-import newhorizon.content.bullets.TurretBullets;
-import newhorizon.content.bullets.UnitBullets;
 
 import static mindustry.Vars.*;
 import static newhorizon.NHVars.cutscene;

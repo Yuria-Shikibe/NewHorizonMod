@@ -1,8 +1,5 @@
 package newhorizon.expand.units.unitEntity;
 
-import newhorizon.content.units.AncientUnitTypes;
-
-
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Lines;
@@ -17,6 +14,7 @@ import mindustry.content.Fx;
 import mindustry.gen.UnitEntity;
 import mindustry.graphics.Layer;
 import newhorizon.content.NHContent;
+import newhorizon.content.units.AncientUnitTypes;
 import newhorizon.expand.entities.EntityRegister;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.graphic.DrawFunc;

@@ -1,47 +1,15 @@
 package newhorizon.content.blocks;
 
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.Angles;
-import arc.math.Interp;
-import arc.math.Mathf;
-import arc.math.Rand;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.math.geom.Vec2;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.Time;
-import arc.util.Tmp;
-import arc.util.pooling.Pools;
-import mindustry.Vars;
-import mindustry.content.Fx;
-import mindustry.entities.Effect;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.graphics.Drawf;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.NHSetting;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.DrawFunc;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
 import arc.Core;
 import arc.func.Cons;
 import arc.graphics.Color;
+import arc.graphics.g2d.Draw;
+import arc.graphics.g2d.Fill;
+import arc.util.Tmp;
 import mindustry.content.Blocks;
+import mindustry.content.Fx;
 import mindustry.content.StatusEffects;
+import mindustry.entities.Effect;
 import mindustry.graphics.CacheLayer;
 import mindustry.graphics.Layer;
 import mindustry.graphics.MultiPacker;
@@ -50,13 +18,7 @@ import mindustry.world.Block;
 import mindustry.world.blocks.environment.*;
 import mindustry.world.meta.Attribute;
 import newhorizon.NewHorizon;
-import newhorizon.content.NHColor;
-import newhorizon.content.NHContent;
-import newhorizon.content.NHItems;
-import newhorizon.content.NHLiquids;
-import newhorizon.content.NHSounds;
-import newhorizon.content.FxPresets;
-import newhorizon.content.NHStatusEffects;
+import newhorizon.content.*;
 import newhorizon.expand.block.environment.PlateFloor;
 import newhorizon.expand.block.environment.TiledFloor;
 import newhorizon.util.graphic.OptionalMultiEffect;
@@ -497,7 +459,7 @@ public class EnvironmentBlock {
 
             liquidMultiplier = 0.8f;
             liquidDrop = NHLiquids.quantumLiquid;
-            lightColor = NHColor.darkEnrColor;
+            lightColor = NHColor.darkEnergy;
             emitLight = true;
             lightRadius = 35f;
 
@@ -515,7 +477,7 @@ public class EnvironmentBlock {
             attributes.set(Attribute.light, 2f);
             emitLight = true;
             lightRadius = 32f;
-            lightColor = NHColor.darkEnrColor.cpy().lerp(Color.black, 0.1f);
+            lightColor = NHColor.darkEnergy.cpy().lerp(Color.black, 0.1f);
             blendGroup = this;
 
             attributes.set(NHContent.quantum, 0.25f);
@@ -537,7 +499,7 @@ public class EnvironmentBlock {
             emitLight = true;
             lightRadius = 40f;
             liquidMultiplier = 0.5f;
-            lightColor = NHColor.darkEnrColor.cpy().lerp(Color.black, 0.2f);
+            lightColor = NHColor.darkEnergy.cpy().lerp(Color.black, 0.2f);
             blendGroup = this;
 
             attributes.set(NHContent.quantum, 0.375f);
@@ -558,7 +520,7 @@ public class EnvironmentBlock {
                 emitLight = true;
                 lightRadius = 40f;
                 liquidMultiplier = 0.5f;
-                lightColor = NHColor.darkEnrColor.cpy().lerp(Color.white, 0.2f);
+                lightColor = NHColor.darkEnergy.cpy().lerp(Color.white, 0.2f);
                 blendGroup = this;
 
                 wall = metalWall;
@@ -593,7 +555,7 @@ public class EnvironmentBlock {
             attributes.set(Attribute.light, 4f);
             emitLight = true;
             lightRadius = 48f;
-            lightColor = NHColor.darkEnrColor.cpy().lerp(Color.white, 0.35f);
+            lightColor = NHColor.darkEnergy.cpy().lerp(Color.white, 0.35f);
             blendGroup = this;
 
             attributes.set(NHContent.quantum, 0.5f);
@@ -621,7 +583,7 @@ public class EnvironmentBlock {
             effectColor = Pal.darkerMetal;
 
             effect = new OptionalMultiEffect(new Effect(140f, e -> {
-                color(e.color, NHColor.darkEnr, e.fin() * 0.86f);
+                color(e.color, NHColor.darkEnergyBack, e.fin() * 0.86f);
 
                 Draw.alpha(e.fslope() * 0.78f);
 
@@ -645,7 +607,7 @@ public class EnvironmentBlock {
                 wall = metalWallQuantum;
 
                 emitLight = true;
-                lightColor = NHColor.darkEnrColor;
+                lightColor = NHColor.darkEnergy;
                 lightRadius = 4.4f;
             }
 

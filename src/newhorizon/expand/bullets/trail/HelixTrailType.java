@@ -4,7 +4,6 @@ import arc.math.Angles;
 import arc.util.Time;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
-import mindustry.graphics.Trail;
 
 public class HelixTrailType extends TrailType {
     public float helixRadius = 15f;

@@ -1,59 +1,24 @@
 package newhorizon.content.weapons;
 
 
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.*;
-
-import static mindustry.Vars.*;
-
-import static newhorizon.content.weapons.NHWeapons.*;
-
-import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
-import arc.math.Angles;
 import arc.math.Interp;
-import arc.math.Mathf;
-import arc.util.Time;
-import arc.util.Tmp;
-
-import mindustry.content.Fx;
 import mindustry.content.StatusEffects;
-import mindustry.entities.*;
-import mindustry.entities.abilities.*;
-import mindustry.entities.bullet.*;
-import mindustry.entities.effect.MultiEffect;
+import mindustry.entities.Effect;
+import mindustry.entities.bullet.BulletType;
+import mindustry.entities.bullet.ShrapnelBulletType;
 import mindustry.entities.part.RegionPart;
-import mindustry.entities.part.ShapePart;
-import mindustry.entities.pattern.*;
-import mindustry.gen.*;
-import mindustry.graphics.Layer;
+import mindustry.entities.pattern.ShootPattern;
+import mindustry.entities.pattern.ShootSpread;
+import mindustry.gen.Sounds;
 import mindustry.graphics.Pal;
 import mindustry.type.Weapon;
 import mindustry.type.weapons.PointDefenseWeapon;
-import mindustry.type.weapons.RepairBeamWeapon;
-
-import newhorizon.NHSetting;
 import newhorizon.NewHorizon;
 import newhorizon.content.*;
-import newhorizon.content.bullets.TurretBullets;
 import newhorizon.content.bullets.UnitBullets;
-import newhorizon.content.bullets.WeaponBullets;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
 import newhorizon.expand.bullets.type.NHBasicBulletType;
-import newhorizon.expand.bullets.behavior.common.AccelBehavior;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHInterp;
 import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.OptionalMultiEffect;
 

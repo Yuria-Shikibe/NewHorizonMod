@@ -13,9 +13,7 @@ import newhorizon.util.struct.WeightedOption;
 
 import java.util.concurrent.atomic.AtomicReference;
 
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
-import static mindustry.Vars.world;
+import static mindustry.Vars.*;
 
 public class RandomTargetI implements LExecutor.LInstruction {
     public LVar team, x, y, seed, w1, w2, w3, w4, avoidGravity;

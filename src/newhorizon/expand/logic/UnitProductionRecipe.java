@@ -5,7 +5,6 @@ import mindustry.Vars;
 import mindustry.type.ItemStack;
 import mindustry.type.UnitType;
 import mindustry.world.Block;
-import newhorizon.content.NHTechTree;
 import newhorizon.expand.block.special.JumpGate;
 
 public final class UnitProductionRecipe {
@@ -39,8 +38,6 @@ public final class UnitProductionRecipe {
             type.getRequirements(null, time);
             result = create(type.getTotalRequirements(), time[0]);
         }
-        ItemStack[] explicit = NHTechTree.unitBuildCost.get(type);
-        if (explicit != null && explicit.length > 0) result = create(explicit, result.buildTime);
         cache.put(type, result);
         return result;
     }

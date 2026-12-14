@@ -14,15 +14,13 @@ import arc.math.geom.Ray;
 import arc.math.geom.Vec3;
 import arc.util.Time;
 import arc.util.Tmp;
-import mindustry.graphics.Shaders;
 import mindustry.graphics.Pal;
+import mindustry.graphics.Shaders;
 import mindustry.graphics.g3d.PlanetParams;
 import mindustry.type.Planet;
 import mindustry.type.Sector;
 
 import java.nio.FloatBuffer;
-
-import static mindustry.graphics.g3d.PlanetRenderer.outlineRad;
 
 /** A campaign planet whose selectable sectors are projected onto a ring world's star-facing inner wall. */
 public class RingWorldPlanet extends Planet {

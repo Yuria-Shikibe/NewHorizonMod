@@ -1,16 +1,5 @@
 package newhorizon.expand.logic;
 
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
 import arc.audio.Sound;
 import arc.graphics.Color;
 import arc.math.Mathf;
@@ -19,17 +8,13 @@ import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
 import mindustry.gen.Sounds;
 import newhorizon.NewHorizon;
-import newhorizon.expand.net.NHCall;
 import newhorizon.content.FxBuilder;
+import newhorizon.content.bullets.*;
 import newhorizon.expand.bullets.behavior.common.AccelBehavior;
 import newhorizon.expand.bullets.behavior.common.LightningLinkerPreset;
 import newhorizon.expand.bullets.type.raid.RandomRaidBulletType;
 import newhorizon.expand.game.RaidLogic;
-import newhorizon.content.bullets.AirRaidBullets;
-import newhorizon.content.bullets.RaidBullets;
-import newhorizon.content.bullets.SpecialBullets;
-import newhorizon.content.bullets.TurretBullets;
-import newhorizon.content.bullets.UnitBullets;
+import newhorizon.expand.net.NHCall;
 
 import static mindustry.Vars.content;
 import static mindustry.Vars.net;

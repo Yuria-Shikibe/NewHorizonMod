@@ -1,8 +1,5 @@
 package newhorizon.expand.bullets.behavior.common;
 
-import newhorizon.expand.bullets.*;
-
-import arc.Core;
 import arc.func.Cons;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;

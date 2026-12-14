@@ -5,11 +5,7 @@ import arc.util.Log;
 import mindustry.game.Team;
 import mindustry.io.SaveFileReader;
 
-import java.io.DataInput;
-import java.io.DataOutput;
-import java.io.ByteArrayInputStream;
-import java.io.DataInputStream;
-import java.io.IOException;
+import java.io.*;
 import java.util.ArrayList;
 
 public final class SynapticNetworkSaveData implements SaveFileReader.CustomChunk {

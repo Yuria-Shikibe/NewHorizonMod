@@ -1,13 +1,12 @@
 package newhorizon.expand.bullets.behavior.point;
 
-import newhorizon.expand.bullets.*;
-
 import arc.math.Mathf;
 import mindustry.content.Fx;
 import mindustry.content.StatusEffects;
 import mindustry.entities.Lightning;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
+import newhorizon.expand.bullets.BulletBehavior;
 
 public class LightningBehavior implements BulletBehavior {
     @Override

@@ -1,43 +1,6 @@
 package newhorizon.content.blocks;
 
-import newhorizon.expand.bullets.*;
 
-
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.Rand;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.pooling.Pools;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.NHSetting;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static mindustry.Vars.state;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
-import newhorizon.expand.bullets.config.*;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
 import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -46,6 +9,7 @@ import arc.graphics.g2d.Lines;
 import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
+import arc.math.Rand;
 import arc.math.geom.Vec2;
 import arc.util.Nullable;
 import arc.util.Time;
@@ -58,16 +22,13 @@ import mindustry.content.StatusEffects;
 import mindustry.entities.Effect;
 import mindustry.entities.UnitSorts;
 import mindustry.entities.Units;
-import mindustry.entities.bullet.ArtilleryBulletType;
-import mindustry.entities.bullet.BasicBulletType;
 import mindustry.entities.bullet.BulletType;
 import mindustry.entities.bullet.ShrapnelBulletType;
+import mindustry.entities.effect.MultiEffect;
 import mindustry.entities.part.HaloPart;
 import mindustry.entities.part.RegionPart;
 import mindustry.entities.pattern.*;
 import mindustry.game.Team;
-import mindustry.gen.Bullet;
-import mindustry.gen.Hitboxc;
 import mindustry.gen.Sounds;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
@@ -90,22 +51,31 @@ import newhorizon.content.*;
 import newhorizon.content.bullets.AirRaidBullets;
 import newhorizon.content.bullets.SpecialBullets;
 import newhorizon.content.bullets.TurretBullets;
-import static newhorizon.content.bullets.TurretBullets.*;
-import newhorizon.expand.block.turrets.CaptureableTurret;
 import newhorizon.expand.block.drawer.ArcCharge;
 import newhorizon.expand.block.drawer.DrawArrowSequence;
 import newhorizon.expand.block.drawer.FlipRegionPart;
-import newhorizon.expand.block.turrets.ContinuousOverheatTurret;
-import newhorizon.expand.block.turrets.FiringSlowTurret;
-import newhorizon.expand.block.turrets.MultTractorBeamTurret;
-import newhorizon.expand.block.turrets.SpeedupTurret;
-import newhorizon.expand.block.turrets.Webber;
-import newhorizon.expand.block.turrets.AdaptedShootHelix;
-import newhorizon.expand.bullets.type.ChainBulletType;
-import newhorizon.expand.bullets.type.DelayedPointBulletType;
-import newhorizon.expand.bullets.behavior.common.AccelBehavior;
-import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.block.turrets.*;
+import newhorizon.expand.bullets.behavior.basic.ArtilleryBehavior;
+import newhorizon.expand.bullets.behavior.basic.ArtilleryTrailBehavior;
+import newhorizon.expand.bullets.behavior.basic.IntervalPierceBehavior;
+import newhorizon.expand.bullets.behavior.basic.LinearBrakeBehavior;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.behavior.laser.LaserLightningBehavior;
+import newhorizon.expand.bullets.behavior.point.LightningBehavior;
+import newhorizon.expand.bullets.behavior.point.PosLightningBehavior;
+import newhorizon.expand.bullets.behavior.point.UpgradePointLaserBehavior;
+import newhorizon.expand.bullets.config.*;
 import newhorizon.expand.bullets.drawer.AdaptLaserDrawer;
+import newhorizon.expand.bullets.drawer.DamageFieldDrawer;
+import newhorizon.expand.bullets.drawer.SpinBladeDrawer;
+import newhorizon.expand.bullets.drawer.UpgradePointLaserDrawer;
+import newhorizon.expand.bullets.trail.EffectTrailType;
+import newhorizon.expand.bullets.trail.TracerTrailType;
+import newhorizon.expand.bullets.trail.VanillaTrailType;
+import newhorizon.expand.bullets.type.DelayedPointBulletType;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.type.NHLaserBulletType;
+import newhorizon.expand.bullets.type.NHPointBulletType;
 import newhorizon.expand.game.NHPartProgress;
 import newhorizon.expand.game.NHUnitSorts;
 import newhorizon.util.func.NHFunc;
@@ -120,6 +90,7 @@ import static arc.math.Angles.randLenVectors;
 import static mindustry.Vars.tilesize;
 import static mindustry.entities.part.DrawPart.PartProgress.smoothReload;
 import static mindustry.type.ItemStack.with;
+import static newhorizon.content.bullets.TurretBullets.bloodStarHeat;
 
 public class TurretBlock {
     public static Block
@@ -165,12 +136,8 @@ public class TurretBlock {
                             frontColor = Color.white;
                             hitColor = Pal.lancerLaser;
                         }},
-                        new HomingConfig() {{
-                            homingDelay = 5f;
-                            homingPower = 0.2f;
-                            homingRange = 80f;
-                        }},
-                        new MultiTrailBehavior() {{
+                        new HomingConfig(5f, 0.2f, 80f),
+                        new TrailBehavior() {{
                             VanillaTrailType trail = vanilla();
                             trail.width = 1.25f;
                             trail.length = 4;
@@ -218,6 +185,7 @@ public class TurretBlock {
             shootY = 5f;
             maxAmmo = 30;
             ammoPerShot = 3;
+            fireRotateFract = 0f;
 
             smokeEffect = Fx.shootBigSmoke2;
             shootSound = NHSounds.laser5;
@@ -226,17 +194,14 @@ public class TurretBlock {
 
             ammo(Items.silicon, new NHLaserBulletType() {{
                 behavior(
-                        new LaserLightningBehavior(true),
-                        new DamageConfig() {{
-                            damage = 60f;
+                        new DamageConfig(60f) {{
                             shieldDamageMultiplier = 150f / 60f;
                         }},
-                        MotionConfig.lifetimeOnly(30f),
-                        new PierceConfig() {{
-                            pierce = true;
-                            pierceCap = 3;
+                        new LifetimeConfig(30f),
+                        new PierceConfig(true, 3) {{
                             removeAfterPierce = false;
-                        }}
+                        }},
+                        new LaserLightningBehavior(true)
                 );
                 AdaptLaserDrawer laser = new AdaptLaserDrawer();
                 laser.drawLightning = true;
@@ -268,8 +233,6 @@ public class TurretBlock {
             consumePowerCond(2.5f, TurretBuild::isActive);
             coolant = consumeCoolant(0.2f);
             coolantMultiplier = 2.5f;
-
-            fireRotateFract = 0f;
         }};
 
         pulse = new FiringSlowTurret("pulse") {{
@@ -298,26 +261,20 @@ public class TurretBlock {
             ammo(
                     NHItems.titanium, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 45f;
+                                new DamageConfig(45f) {{
                                     shieldDamageMultiplier = (float) 20 / 45;
                                 }},
                                 new MotionConfig(5f, 40f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 4f;
-                                }},
-                                new MultiTrailBehavior() {{
-                                    VanillaTrailType trail = vanilla();
-                                    trail.length = 5;
-                                    trail.color = Items.titanium.color.cpy().lerp(Color.white, 0.1f);
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 8f;
-                                    height = 25f;
+                                new ShootConfig(0f, 4f),
+                                new DrawConfig(8f, 25f) {{
                                     backColor = Items.titanium.color.cpy().lerp(Color.white, 0.1f);
                                     frontColor = backColor.cpy().lerp(Color.white, 0.35f);
                                     hitColor = lightColor = trailColor = Items.titanium.color.cpy().lerp(Color.white, 0.1f);
+                                }},
+                                new TrailBehavior() {{
+                                    VanillaTrailType trail = vanilla();
+                                    trail.length = 5;
+                                    trail.color = Items.titanium.color.cpy().lerp(Color.white, 0.1f);
                                 }}
                         );
                         hitEffect = FxBuilder.crossBlast(Items.titanium.color.cpy().lerp(Color.white, 0.1f), 33f);
@@ -329,34 +286,57 @@ public class TurretBlock {
                     }},
                     NHItems.plastanium, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 45f;
+                                new DamageConfig(45f) {{
                                     shieldDamageMultiplier = (float) 15 / 45;
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 30f;
-                                    splashDamageRadius = 20f;
+                                new MotionConfig(5f, 15f),
+                                new ShootConfig(0f, 4f),
+                                new DrawConfig(8f, 25f) {{
+                                    frontColor = NHColor.presstaniumBulletFront;
+                                    backColor = NHColor.presstaniumBulletBack;
+                                    hitColor = lightColor = trailColor = NHColor.presstaniumBulletBack;
                                 }},
-                                new MotionConfig(5f, 40f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 4f;
+                                new FragHitBehavior() {{
+                                    fragBullets = 4;
+                                    fragRandomSpread = 18f;
+                                    fragBullet = new NHBasicBulletType() {{
+                                        behavior(
+                                                new DamageConfig(20f) {{
+                                                    buildingDamageMultiplier = 0.01f;
+                                                    knockback = 0.75f;
+                                                }},
+                                                new MotionConfig(6.5f, 20f) {{
+                                                    keepVelocity = false;
+                                                }},
+                                                new DrawConfig(3f, 6f) {{
+                                                    shrinkY = 0f;
+                                                    frontColor = NHColor.presstaniumBulletFront;
+                                                    backColor = NHColor.presstaniumBulletBack;
+                                                    hitColor = lightColor = trailColor = NHColor.presstaniumBulletBack;
+                                                }},
+                                                new TrailBehavior() {{
+                                                    VanillaTrailType trail = vanilla();
+                                                    trail.length = 3;
+                                                    trail.width = 1.2f;
+                                                    trail.color = NHColor.presstaniumBulletBack;
+                                                }}
+                                        );
+                                        despawnEffect = FxBuilder.square(NHColor.presstaniumBulletBack, 12f, 3, 12f, 3);
+                                        hitEffect = FxBuilder.hitSpark(NHColor.presstaniumBulletBack, 32f, 4, 7, 1, 4);
+                                    }};
                                 }},
-                                new MultiTrailBehavior() {{
+                                new TrailBehavior() {{
                                     VanillaTrailType trail = vanilla();
                                     trail.length = 5;
-                                    trail.color = Items.plastanium.color.cpy().lerp(Color.white, 0.1f);
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 8f;
-                                    height = 25f;
-                                    backColor = Items.plastanium.color.cpy().lerp(Color.white, 0.1f);
-                                    frontColor = backColor.cpy().lerp(Color.white, 0.35f);
-                                    hitColor = lightColor = trailColor = Items.plastanium.color.cpy().lerp(Color.white, 0.1f);
+                                    trail.color = NHColor.presstaniumBulletBack;
                                 }}
                         );
-                        hitEffect = FxBuilder.hitSpark(Items.plastanium.color.cpy().lerp(Color.white, 0.1f), 30, 6, 32, 1.4f, 7f);
-                        shootEffect = despawnEffect = FxBuilder.square(Items.plastanium.color.cpy().lerp(Color.white, 0.1f), 20f, 3, 20f, 2f);
+                        hitEffect = Fx.none;
+                        shootEffect = FxBuilder.square(NHColor.presstaniumBulletBack, 20f, 3, 20f, 2f);
+                        despawnEffect = new MultiEffect(
+                                FxBuilder.square(NHColor.presstaniumBulletBack, 20f, 3, 12f, 2f),
+                                FxBuilder.shootLine(NHColor.presstaniumBulletBack, 48f, 1, 5, 20f, 12f)
+                        );
                         shoot = new ShootPattern() {{
                             shots = 4;
                             shotDelay = 4f;
@@ -364,23 +344,19 @@ public class TurretBlock {
                     }},
                     NHItems.zeta, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 100f;
+                                new DamageConfig(100f) {{
                                     shieldDamageMultiplier = (float) 80 / 100;
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 100f;
-                                    splashDamageRadius = 32f;
-                                }},
+                                new SplashConfig(100f, 32f),
                                 new MotionConfig(5f, 40f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 4f;
+                                new ShootConfig(0f, 4f),
+                                new StatusConfig(StatusEffects.shocked, 60f),
+                                new DrawConfig(8f, 25f) {{
+                                    backColor = NHColor.zetaBulletBack;
+                                    frontColor = NHColor.zetaBulletFront;
+                                    hitColor = lightColor = lightningColor = trailColor = NHColor.zetaBulletFront;
                                 }},
-                                new StatusConfig() {{
-                                    status = StatusEffects.shocked;
-                                    statusDuration = 60f;
-                                }},
-                                new MultiTrailBehavior() {{
+                                new TrailBehavior() {{
                                     VanillaTrailType trail = vanilla();
                                     trail.length = 5;
                                     trail.color = NHColor.zetaBulletFront;
@@ -389,24 +365,23 @@ public class TurretBlock {
                                     fragBullets = 4;
                                     fragBullet = new NHBasicBulletType() {{
                                         behavior(
-                                                new DamageConfig() {{
-                                                    damage = 20f;
+                                                new DamageConfig(20f) {{
                                                     buildingDamageMultiplier = 0.01f;
                                                     knockback = 0.75f;
                                                 }},
-                                                new MotionConfig(6.5f, 10f) {{
-                                                    keepVelocity = false;
+                                        new MotionConfig(6.5f, 10f) {{
+                                            keepVelocity = false;
+                                        }},
+                                                new HomingConfig(5f, 0.02f, 120f),
+                                                new StatusConfig(StatusEffects.shocked, 30f),
+                                                new DrawConfig(4f, 9f) {{
+                                                    shrinkY = 0f;
+                                                    backColor = NHColor.zetaBulletBack;
+                                                    frontColor = NHColor.zetaBulletFront;
+                                                    hitColor = lightColor = NHColor.zetaBulletFront;
+                                                    trailColor = NHColor.zetaBulletBack;
                                                 }},
-                                                new HomingConfig() {{
-                                                    homingPower = 0.02f;
-                                                    homingRange = 120f;
-                                                    homingDelay = 5f;
-                                                }},
-                                                new StatusConfig() {{
-                                                    status = StatusEffects.shocked;
-                                                    statusDuration = 30f;
-                                                }},
-                                                new MultiTrailBehavior() {{
+                                                new TrailBehavior() {{
                                                     TracerTrailType tracer = tracer();
                                                     tracer.randRange = 3f;
                                                     tracer.updateSpacing = 0.2f;
@@ -416,31 +391,11 @@ public class TurretBlock {
                                                     tracer.effect = FxPresets.trailToGray;
                                                     tracer.chance = 0.1f;
                                                     tracer.param = 1f;
-                                                }},
-                                                new DrawConfig() {{
-                                                    sprite = "bullet";
-                                                    width = 4f;
-                                                    height = 9f;
-                                                    drawSize = 40f;
-                                                    shrinkX = 0f;
-                                                    shrinkY = 0f;
-                                                    backColor = NHColor.zetaBulletBack;
-                                                    frontColor = NHColor.zetaBulletFront;
-                                                    hitColor = lightColor = NHColor.zetaBulletFront;
-                                                    trailColor = NHColor.zetaBulletBack;
                                                 }}
                                         );
                                         despawnEffect = FxBuilder.square(NHColor.zetaBulletBack, 18f, 3, 12f, 3);
                                         hitEffect = FxBuilder.hitSpark(NHColor.zetaBulletBack, 45f, 8, 15, 1, 4);
                                     }};
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 8f;
-                                    height = 25f;
-                                    backColor = NHColor.zetaBulletBack;
-                                    frontColor = NHColor.zetaBulletFront;
-                                    hitColor = lightColor = lightningColor = trailColor = NHColor.zetaBulletFront;
                                 }}
                         );
                         hitEffect = shootEffect = despawnEffect = FxBuilder.square(NHColor.zetaBulletFront, 40f, 4, 32f, 3.5f);
@@ -465,26 +420,6 @@ public class TurretBlock {
         }};
 
         antiBulletTurret = new PointDefenseTurret("anti-bullet-turret") {{
-            health = 1080;
-            size = 3;
-
-            coolant = consumeCoolant(0.1f);
-
-            color = lightColor = NHColor.lightSkyBack;
-            beamEffect = Fx.chainLightning;
-            hitEffect = FxPresets.square45_4_45;
-            shootEffect = FxBuilder.shootLineSmall(color);
-            shootSound = NHSounds.shootGauss2;
-
-            range = 280f;
-
-            hasPower = true;
-            consumePowerCond(8f, (PointDefenseBuild b) -> b.target != null);
-
-            shootLength = 5f;
-            bulletDamage = 150f;
-            reload = 6f;
-
             requirements(Category.turret, BuildVisibility.shown, with(
                     NHItems.multipleSteel, 90,
                     NHItems.juniorProcessor, 60,
@@ -492,6 +427,23 @@ public class TurretBlock {
                     NHItems.zeta, 120,
                     Items.graphite, 80
             ));
+
+            size = 3;
+            health = 1080;
+            range = 280f;
+            reload = 6f;
+            shootLength = 5f;
+            bulletDamage = 150f;
+
+            hasPower = true;
+            color = lightColor = NHColor.lightSkyBack;
+            beamEffect = Fx.chainLightning;
+            hitEffect = FxPresets.square45_4_45;
+            shootEffect = FxBuilder.shootLineSmall(color);
+            shootSound = NHSounds.shootGauss2;
+
+            coolant = consumeCoolant(0.1f);
+            consumePowerCond(8f, (PointDefenseBuild b) -> b.target != null);
         }};
 
         antibody = new ItemTurret("antibody") {{
@@ -508,70 +460,33 @@ public class TurretBlock {
             shootWarmupSpeed /= 2f;
             minWarmup = 0.9f;
 
-            squareSprite = false;
-            drawer = new DrawTurret("reinforced-") {{
-                parts.add(new RegionPart("-top") {{
-                    under = turretShading = true;
-                    outline = true;
-                }}, new RegionPart("-side") {{
-                    mirror = true;
-                    moveY = 2.75f;
-                    moveX = 5.5f;
-                    moveRot = -45f;
-                    progress = PartProgress.warmup;
-                }});
-            }};
-
             reload = 60f;
-
-            shoot = new ShootMulti(new ShootPattern(), new ShootPattern() {{
-                shots = 2;
-                shotDelay = 4f;
-            }}, new ShootBarrel() {{
-                shots = 4;
-                shotDelay = 4f;
-                firstShotDelay = 8f;
-                barrels = new float[]{5.35f, -14f, -45f, -5.35f, -14f, 45f};
-            }});
-
             rotateSpeed = 3f;
-            coolant = consume(new ConsumeLiquid(NHLiquids.quantumLiquid, 10f / 60f));
             coolantMultiplier = 2f;
-
             inaccuracy = 3f;
+            maxAmmo = 40;
 
+            squareSprite = false;
             shootSound = NHSounds.shootCoil1;
             outlineColor = Pal.darkOutline;
 
             ammo(NHItems.zeta, new NHBasicBulletType() {{
                 behavior(
-                        new AccelBehavior(0.35f, 7f, 0f, 0.775f, NHInterp.inOut),
-                        new DamageConfig() {{
-                            damage = 60f;
+                        new DamageConfig(60f) {{
                             hitShake = 2f;
                             despawnShake = 2f;
-
                         }},
                         new MotionConfig(2.85f, 55f),
-                        new DrawConfig() {{
-                            sprite = "bullet";
-                            width = 6f;
-                            height = 18f;
+                        new DrawConfig(6f, 18f) {{
                             backColor = NHColor.ancient;
                             frontColor = NHColor.ancientLight;
                         }},
-                        new StatusConfig() {{
-                            status = NHStatusEffects.emp2;
-                            statusDuration = 120f;
-                        }},
-                        new HomingConfig() {{
-                            homingDelay = 2f;
-                            homingPower = 0.035f;
-                            homingRange = 120f;
-                        }},
+                        new StatusConfig(NHStatusEffects.emp2, 120f),
+                        new HomingConfig(2f, 0.035f, 120f),
                         new CollideConfig() {{
                             despawnHit = true;
-                        }}
+                        }},
+                        new AccelBehavior(0.35f, 7f, 0f, 0.775f, NHInterp.inOut)
                 );
                 lightningColor = trailColor = hitColor = lightColor = NHColor.ancient;
 
@@ -608,23 +523,83 @@ public class TurretBlock {
                         shootEffect = FxBuilder.lightningHitSmall(NHColor.ancient);
                         smokeEffect = FxPresets.circleSplash;
                     }};
-                }
 
-                public void createFrags(Bullet b, float x, float y) {
-                    if (fragBullet != null && (fragOnAbsorb || !b.absorbed)) {
-                        float a = b.rotation();
-                        for (int i = 0; i < fragBullets; i++) {
-                            fragBullet.create(b, x, y, a);
-                        }
-                    }
+                    FragHitBehavior frag = new FragHitBehavior();
+                    frag.fragBullet = fragBullet;
+                    frag.fragBullets = fragBullets;
+                    frag.fragSpread = 0f;
+                    frag.fragRandomSpread = 0f;
+                    frag.fragOffsetMin = frag.fragOffsetMax = 0f;
+                    frag.fragVelocityMin = frag.fragVelocityMax = 1f;
+                    frag.fragLifeMin = frag.fragLifeMax = 1f;
+                    behavior(frag);
                 }
             });
 
             maxAmmo = 40;
+
+            shoot = new ShootMulti(new ShootPattern(), new ShootPattern() {{
+                shots = 2;
+                shotDelay = 4f;
+            }}, new ShootBarrel() {{
+                shots = 4;
+                shotDelay = 4f;
+                firstShotDelay = 8f;
+                barrels = new float[]{5.35f, -14f, -45f, -5.35f, -14f, 45f};
+            }});
+
+            drawer = new DrawTurret("reinforced-") {{
+                parts.add(new RegionPart("-top") {{
+                    under = turretShading = true;
+                    outline = true;
+                }}, new RegionPart("-side") {{
+                    mirror = true;
+                    moveY = 2.75f;
+                    moveX = 5.5f;
+                    moveRot = -45f;
+                    progress = PartProgress.warmup;
+                }});
+            }};
+
+            coolant = consume(new ConsumeLiquid(NHLiquids.quantumLiquid, 10f / 60f));
         }};
 
         argmot = new SpeedupTurret("argmot") {{
             requirements(Category.turret, with(NHItems.juniorProcessor, 80, NHItems.presstanium, 120, Items.tungsten, 80));
+
+            size = 3;
+            health = 960;
+            range = 200;
+            reload = 60f;
+            shootCone = 24f;
+            rotateSpeed = 3f;
+            warmupMaintainTime = 120f;
+            maxSpeedupScl = 4f;
+            speedupPerShoot = 0.2f;
+            overheatTime = 600f;
+            overheatCoolAmount = 2f;
+
+            hasLiquids = true;
+            shootSound = NHSounds.shootCoil1;
+
+            shootType = new NHPointBulletType() {{
+                behavior(
+                        new DamageConfig(150f) {{
+                            shieldDamageMultiplier = 0.2f;
+                        }},
+                        new RangeConfig() {{
+                            maxRange = 250f;
+                            rangeOverride = 250f;
+                        }},
+                        new PosLightningBehavior()
+                );
+                hitColor = NHColor.lightSkyBack;
+                hitEffect = FxPresets.hitSpark;
+                despawnEffect = Fx.none;
+                shootEffect = Fx.none;
+                smokeEffect = Fx.shootBigSmoke2;
+                lightningColor = NHColor.lightSkyBack;
+            }};
 
             shoot = new ShootAlternate() {{
                 spread = 7f;
@@ -655,135 +630,85 @@ public class TurretBlock {
                 }});
             }};
 
-            warmupMaintainTime = 120f;
-
-            rotateSpeed = 3f;
-            health = 960;
-            maxSpeedupScl = 4f;
-            speedupPerShoot = 0.2f;
-            overheatTime = 600f;
-            overheatCoolAmount = 2f;
-            hasLiquids = true;
             coolant = new ConsumeCoolant(0.15f) {{
                 booster = false;
                 optional = false;
-            }};
-            size = 3;
-            range = 200;
-            reload = 60f;
-            shootCone = 24f;
-            shootSound = NHSounds.shootCoil1;
-            shootType = new NHPointBulletType() {{
-                behavior(
-                        new PosLightningBehavior(),
-                        new DamageConfig() {{
-                            damage = 150f;
-                            shieldDamageMultiplier = 0.2f;
-                        }},
-                        new RangeConfig() {{
-                            maxRange = 250f;
-                            rangeOverride = 250f;
-                        }}
-                );
-                hitColor = NHColor.lightSkyBack;
-                hitEffect = FxPresets.hitSpark;
-                despawnEffect = Fx.none;
-                shootEffect = Fx.none;
-                smokeEffect = Fx.shootBigSmoke2;
-                lightningColor = NHColor.lightSkyBack;
             }};
 
             consumePowerCond(5f, TurretBuild::isActive);
         }};
 
         gravity = new MultTractorBeamTurret("gravity") {{
-            size = 3;
             requirements(Category.turret, ItemStack.with(NHItems.juniorProcessor, 15, Items.tungsten, 80, NHItems.presstanium, 45));
+
+            size = 3;
             health = 1020;
-            maxAttract = 8;
-            shootCone = 60f;
             range = 300f;
-            hasPower = true;
+            shootCone = 60f;
+            rotateSpeed = 6f;
+            maxAttract = 8;
             force = 40f;
             scaledForce = 8f;
             shootLength = size * tilesize / 2f - 3;
             damage = 0.15f;
-            rotateSpeed = 6f;
+
+            hasPower = true;
+
             consumePowerCond(6f, (MultTractorBeamBuild e) -> e.target != null);
         }};
 
         interferon = new PowerTurret("interferon") {{
-            size = 3;
-            recoil = 1f;
-            reload = 120f;
-            health = 1800;
-            armor = 8;
-
-            shoot = new ShootSine() {{
-                scl = 16f;
-                mag = 8f;
-            }};
-
-            shootSound = Sounds.explosion;
-            outlineColor = Pal.darkOutline;
-            warmupMaintainTime = 45f;
-            minWarmup = 0.9f;
-            shootWarmupSpeed /= 2f;
-            cooldownTime = 65f;
-
             requirements(Category.turret, BuildVisibility.shown, with(
                     NHItems.presstanium, 250,
                     NHItems.juniorProcessor, 120,
                     Items.carbide, 90,
                     NHItems.multipleSteel, 300
             ));
+
+            size = 3;
+            health = 1800;
+            armor = 8;
+            range = 160f;
+            trackingRange = range * 1.4f;
+            reload = 120f;
+            recoil = 1f;
+            inaccuracy = 1.25f;
             shootY -= 6f;
+            warmupMaintainTime = 45f;
+            minWarmup = 0.9f;
+            shootWarmupSpeed /= 2f;
+            cooldownTime = 65f;
+
+            shootSound = Sounds.explosion;
+            outlineColor = Pal.darkOutline;
+            squareSprite = false;
+            hasLiquids = true;
             shootType = new NHBasicBulletType() {{
                 behavior(
                         new MotionConfig(1.5f, 110f) {{
                             keepVelocity = false;
-                            scaleLife = false;
                         }},
-                        new DrawConfig() {{
-                            sprite = NHBullets.MISSILE_LARGE;
-                            width = 7f;
-                            height = 22f;
+                        new DrawConfig(7f, 22f, NHBullets.MISSILE_LARGE) {{
                             backColor = NHColor.ancientLightMid;
                             frontColor = NHColor.ancientLight;
                         }},
-                        new DamageConfig() {{
-                            damage = 45f;
+                        new DamageConfig(45f) {{
                             hitShake = 1f;
                             despawnShake = 5f;
-
                         }},
-                        new SplashConfig() {{
-                            splashDamage = 45f;
-                            splashDamageRadius = 50f;
-                        }},
-                        new LightningConfig() {{
+                        new SplashConfig(45f, 50f),
+                        new LightningConfig(1, 45f) {{
                             lightningColor = NHColor.ancientLightMid;
-                            lightning = 1;
                             lightningLength = 8;
                             lightningLengthRand = 8;
-                            lightningDamage = 45f;
                         }},
                         new SoundConfig() {{
                             hitSound = Sounds.beamPlasma;
                             despawnSound = Sounds.beamPlasma;
                         }},
-                        new StatusConfig() {{
-                            status = NHStatusEffects.emp1;
-                            statusDuration = 120f;
-                        }},
-                        new TrailConfig() {{
-                            trailColor = NHColor.ancientLightMid;
-                            trailWidth = 3f;
-                            trailLength = 16;
-                        }},
+                        new StatusConfig(NHStatusEffects.emp1, 120f),
+                        new TrailConfig(16, 3f, NHColor.ancientLightMid),
                         new CollideConfig() {{
-                            collidesAir = true;
-                            collidesGround = true;
                             despawnHit = true;
                         }}
                 );
@@ -813,7 +738,11 @@ public class TurretBlock {
                 preset.spreadEffect = EffectWrapper.wrap(FxPresets.hitSpark, hitColor);
             }};
 
-            squareSprite = false;
+            shoot = new ShootSine() {{
+                scl = 16f;
+                mag = 8f;
+            }};
+
             drawer = new DrawTurret("reinforced-") {{
                 parts.add(
                         new RegionPart("-handle") {{
@@ -835,28 +764,29 @@ public class TurretBlock {
                 );
             }};
 
-            hasLiquids = true;
             coolant = new ConsumeCoolant(0.15f);
             consumePowerCond(12f, TurretBuild::isActive);
-            range = 160f;
-            trackingRange = range * 1.4f;
-            inaccuracy = 1.25f;
         }};
 
         multipleLauncher = new ItemTurret("multiple-launcher") {{
+            requirements(Category.turret, ItemStack.with(NHItems.presstanium, 45, NHItems.metalOxhydrigen, 45, NHItems.juniorProcessor, 30));
+
             size = 3;
             health = 1250;
-            coolant = consumeCoolant(0.2f);
-            requirements(Category.turret, ItemStack.with(NHItems.presstanium, 45, NHItems.metalOxhydrigen, 45, NHItems.juniorProcessor, 30));
+            recoil = 3f;
+            range = 280f;
+            reload = 90f;
+            maxAmmo = 160;
+            ammoPerShot = 15;
+            ammoEjectBack = 6f;
+            inaccuracy = 9f;
+            xRand = tilesize * size / 6.5f;
+            coolantMultiplier = 0.85f;
+
             canOverdrive = false;
-            drawer = new DrawTurret() {{
-                parts.add(new RegionPart("-shooter") {{
-                    mirror = true;
-                    progress = PartProgress.warmup.compress(0, 0.75f);
-                    moveX = 0.75f;
-                    moveY = -1.5f;
-                }});
-            }};
+            smokeEffect = Fx.shootSmallFlame;
+            shootEffect = Fx.shootBig2;
+            //shootSound = Sounds.missile;
 
             ammo(
                     Items.titanium, TurretBullets.multipleLauncher_titanium,
@@ -865,11 +795,6 @@ public class TurretBlock {
                     Items.graphite, TurretBullets.multipleLauncher_graphite,
                     NHItems.presstanium, TurretBullets.multipleLauncher_presstanium
             );
-            smokeEffect = Fx.shootSmallFlame;
-            shootEffect = Fx.shootBig2;
-            recoil = 3f;
-            range = 280f;
-            reload = 90f;
 
             shoot = new ShootBarrel() {{
                 barrels = new float[]{
@@ -882,58 +807,59 @@ public class TurretBlock {
                 shots = 15;
             }};
 
-            maxAmmo = 160;
-            ammoPerShot = 15;
-            ammoEjectBack = 6f;
-            inaccuracy = 9f;
+            drawer = new DrawTurret() {{
+                parts.add(new RegionPart("-shooter") {{
+                    mirror = true;
+                    progress = PartProgress.warmup.compress(0, 0.75f);
+                    moveX = 0.75f;
+                    moveY = -1.5f;
+                }});
+            }};
 
-            xRand = tilesize * size / 6.5f;
-            //shootSound = Sounds.missile;
-            coolantMultiplier = 0.85f;
+            coolant = consumeCoolant(0.2f);
         }};
 
         slavio = new ItemTurret("slavio") {{
             requirements(Category.turret, with(NHItems.juniorProcessor, 120, NHItems.presstanium, 150, Items.carbide, 150, NHItems.metalOxhydrigen, 80));
 
+            size = 3;
+            reload = 40f;
+            shootY = 12f;
+            rotateSpeed = 5f;
+            shootCone = 15f;
+            shootWarmupSpeed = 0.08f;
+            minWarmup = 0.8f;
+            scaledHealth = 300;
+            range = 320f;
+            trackingRange = range * 1.4f;
+            coolantMultiplier = 2.5f;
+
+            consumeAmmoOnce = true;
+            shootSound = NHSounds.shootScatter1;
+            unitSort = NHUnitSorts.noShield;
+
             ammo(
                     NHItems.zeta, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 30f;
+                                new DamageConfig(30f) {{
                                     shieldDamageMultiplier = 0.6f;
                                     despawnShake = 7f;
-
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 160f;
-                                    splashDamageRadius = 16f;
-                                }},
+                                new SplashConfig(160f, 16f),
                                 new MotionConfig(5.2f, 80f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 3f;
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "mine-bullet";
+                                new ShootConfig(0f, 3f),
+                                new DrawConfig(5.6f, 9f, "mine-bullet") {{
                                     backSprite = "missile-large-back";
-                                    width = 5.6f;
-                                    height = 9f;
                                     shrinkY = 0.3f;
                                     backColor = Pal.bulletYellowBack;
                                     frontColor = NHItems.zeta.color;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = Pal.bulletYellowBack;
+                                new TrailConfig(12, 2f, Pal.bulletYellowBack) {{
                                     trailChance = 0.44f;
-                                    trailLength = 12;
-                                    trailWidth = 2f;
                                     trailEffect = FxPresets.triSpark;
                                     trailRotation = true;
                                 }},
-                                new HomingConfig() {{
-                                    homingDelay = 0f;
-                                    homingRange = 40f;
-                                    homingPower = 0.05f;
-                                }}
+                                new HomingConfig(0f, 0.05f, 40f)
                         );
                         hitColor = Pal.bulletYellowBack;
                         shootEffect = Fx.shootBig2;
@@ -942,43 +868,27 @@ public class TurretBlock {
                     }},
                     NHItems.metalOxhydrigen, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 10f;
+                                new DamageConfig(10f) {{
                                     shieldDamageMultiplier = 0.5f;
                                     despawnShake = 7f;
-
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 60f;
-                                    splashDamageRadius = 20f;
-                                }},
+                                new SplashConfig(60f, 20f),
                                 new MotionConfig(7f, 60f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 4f;
+                                new ShootConfig(0f, 4f) {{
                                     reloadMultiplier = 1.35f;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "mine-bullet";
+                                new DrawConfig(6f, 11f, "mine-bullet") {{
                                     backSprite = "missile-large-back";
-                                    width = 6f;
-                                    height = 11f;
                                     shrinkY = 0.3f;
                                     backColor = NHColor.lightSkyBack;
                                     frontColor = NHColor.lightSky;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHColor.lightSkyBack;
+                                new TrailConfig(12, 2f, NHColor.lightSkyBack) {{
                                     trailChance = 0.44f;
-                                    trailLength = 12;
-                                    trailWidth = 2f;
                                     trailEffect = FxPresets.triSpark;
                                     trailRotation = true;
                                 }},
-                                new HomingConfig() {{
-                                    homingDelay = 20f;
-                                    homingRange = 100f;
-                                    homingPower = 0.05f;
-                                }}
+                                new HomingConfig(20f, 0.05f, 100f)
                         );
                         hitColor = NHColor.lightSkyBack;
                         shootEffect = Fx.shootBig2;
@@ -987,51 +897,33 @@ public class TurretBlock {
                     }},
                     Items.surgeAlloy, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 10f;
+                                new DamageConfig(10f) {{
                                     shieldDamageMultiplier = 0.8f;
                                     despawnShake = 7f;
-
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 120f;
-                                    splashDamageRadius = 20f;
-                                }},
+                                new SplashConfig(120f, 20f),
                                 new StatusConfig() {{
                                     status = StatusEffects.shocked;
                                 }},
                                 new MotionConfig(8f, 60f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 2f;
+                                new ShootConfig(0f, 2f) {{
                                     reloadMultiplier = 1.5f;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "mine-bullet";
+                                new DrawConfig(6f, 11f, "mine-bullet") {{
                                     backSprite = "missile-large-back";
-                                    width = 6f;
-                                    height = 11f;
                                     shrinkY = 0.3f;
                                     backColor = Pal.surgeAmmoBack;
                                     frontColor = Pal.surgeAmmoBack;
                                 }},
-                                new LightningConfig() {{
-                                    lightning = 4;
+                                new LightningConfig(4, 25f) {{
                                     lightningLength = 6;
-                                    lightningDamage = 25f;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = Pal.surgeAmmoBack;
+                                new TrailConfig(12, 2f, Pal.surgeAmmoBack) {{
                                     trailChance = 0.44f;
-                                    trailLength = 12;
-                                    trailWidth = 2f;
                                     trailEffect = FxPresets.triSpark;
                                     trailRotation = true;
                                 }},
-                                new HomingConfig() {{
-                                    homingDelay = 20f;
-                                    homingRange = 100f;
-                                    homingPower = 0.05f;
-                                }}
+                                new HomingConfig(20f, 0.05f, 100f)
                         );
                         hitColor = Pal.surgeAmmoBack;
                         shootEffect = Fx.shootBig2;
@@ -1045,15 +937,6 @@ public class TurretBlock {
                 shots = 4;
                 barrels = 4;
             }};
-
-            reload = 40f;
-            shootY = 12f;
-            rotateSpeed = 5f;
-            shootCone = 15f;
-            consumeAmmoOnce = true;
-            shootSound = NHSounds.shootScatter1;
-
-            unitSort = NHUnitSorts.noShield;
 
             drawer = new DrawTurret() {{
                 parts.addAll(
@@ -1083,19 +966,9 @@ public class TurretBlock {
                 );
             }};
 
-            shootWarmupSpeed = 0.08f;
-
-            minWarmup = 0.8f;
-
-            scaledHealth = 300;
-            range = 320f;
-            trackingRange = range * 1.4f;
-            size = 3;
+            coolant = consumeCoolant(0.25f);
 
             limitRange(-5f);
-
-            coolant = consumeCoolant(0.25f);
-            coolantMultiplier = 2.5f;
         }};
 
         synchro = new ItemTurret("synchro") {{
@@ -1109,26 +982,12 @@ public class TurretBlock {
             health = 240 * size * size;
             reload = 12f;
             inaccuracy = 4.5f;
-
             recoil = 0.5f;
-
-            drawer = new DrawTurret() {{
-                parts.add(new RegionPart("-shooter") {{
-                    under = true;
-                    outline = true;
-                    moveY = -3f;
-                    progress = PartProgress.recoil;
-                }});
-            }};
-
-            coolant = consumeCoolant(0.2f);
+            velocityRnd = 0.175f;
+            range = 250f;
             coolantMultiplier = 2.5f;
 
-            velocityRnd = 0.175f;
             unitSort = NHUnitSorts.noShield;
-
-            range = 250f;
-
             shootSound = NHSounds.shootPulse4;
 
             shoot = new ShootMulti(
@@ -1145,30 +1004,17 @@ public class TurretBlock {
                     NHItems.titanium, new NHBasicBulletType() {{
                         behavior(
                                 new MotionConfig(8f, 35f),
-                                new DamageConfig() {{
-                                    damage = 60f;
+                                new DamageConfig(60f) {{
                                     shieldDamageMultiplier = 0.5f;
                                     buildingDamageMultiplier = 1f;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 8f;
-                                    height = 42f;
-                                    shrinkX = 0f;
+                                new DrawConfig(8f, 42f) {{
                                     backColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
                                     frontColor = (NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f)).cpy().lerp(Color.white, 0.35f);
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
-                                    trailWidth = 1.7f;
-                                    trailLength = 9;
-                                }},
-                                new PierceConfig() {{
-                                    pierceCap = 3;
-                                }},
-                                new ShootConfig() {{
-                                    ammoMultiplier = 4f;
-                                }}
+                                new TrailConfig(9, 1.7f, NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f)),
+                                new PierceConfig(3),
+                                new ShootConfig(0f, 4f)
                         );
                         lightColor = lightningColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
                         hitColor = NHColor.lightSkyBack.cpy().lerp(Color.royal, 0.45f);
@@ -1180,29 +1026,17 @@ public class TurretBlock {
                     NHItems.tungsten, new NHBasicBulletType() {{
                         behavior(
                                 new MotionConfig(7f, 44f),
-                                new DamageConfig() {{
-                                    damage = 80f;
+                                new DamageConfig(80f) {{
                                     shieldDamageMultiplier = 0.5f;
                                     buildingDamageMultiplier = 1f;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 8f;
-                                    height = 42f;
-                                    shrinkX = 0f;
+                                new DrawConfig(8f, 42f) {{
                                     backColor = Items.tungsten.color;
                                     frontColor = (Items.tungsten.color).cpy().lerp(Color.white, 0.35f);
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = Items.tungsten.color;
-                                    trailWidth = 1.7f;
-                                    trailLength = 9;
-                                }},
-                                new PierceConfig() {{
-                                    pierceCap = 4;
-                                }},
-                                new ShootConfig() {{
-                                    ammoMultiplier = 6f;
+                                new TrailConfig(9, 1.7f, Items.tungsten.color),
+                                new PierceConfig(4),
+                                new ShootConfig(0f, 6f) {{
                                     reloadMultiplier = 0.75f;
                                 }},
                                 new RangeConfig() {{
@@ -1219,56 +1053,39 @@ public class TurretBlock {
                     NHItems.zeta, new NHBasicBulletType() {{
                         behavior(
                                 new MotionConfig(8f, 35f),
-                                new DamageConfig() {{
-                                    damage = 120f;
+                                new DamageConfig(120f) {{
                                     shieldDamageMultiplier = 0.7f;
                                     buildingDamageMultiplier = 1f;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 8f;
-                                    height = 42f;
-                                    shrinkX = 0f;
+                                new DrawConfig(8f, 42f) {{
                                     backColor = NHColor.zetaBulletBack;
                                     frontColor = NHColor.zetaBulletFront;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHColor.zetaBulletBack;
-                                    trailWidth = 1.7f;
-                                    trailLength = 9;
-                                }},
-                                new PierceConfig() {{
-                                    pierceCap = 6;
-                                }},
-                                new ShootConfig() {{
-                                    ammoMultiplier = 6f;
-                                }},
-                                new StatusConfig() {{
-                                    status = NHStatusEffects.emp2;
-                                    statusDuration = 180f;
-                                }},
+                                new TrailConfig(9, 1.7f, NHColor.zetaBulletBack),
+                                new PierceConfig(6),
+                                new ShootConfig(0f, 6f),
+                                new StatusConfig(NHStatusEffects.emp2, 180f),
                                 new FragHitBehavior() {{
                                     fragBullets = 4;
                                     fragBullet = new NHBasicBulletType() {{
                                         behavior(
-                                                new DamageConfig() {{
-                                                    damage = 35f;
+                                                new DamageConfig(35f) {{
                                                     buildingDamageMultiplier = 0.01f;
                                                     knockback = 0.75f;
                                                 }},
                                                 new MotionConfig(6.5f, 10f) {{
                                                     keepVelocity = false;
                                                 }},
-                                                new HomingConfig() {{
-                                                    homingPower = 0.02f;
-                                                    homingRange = 120f;
-                                                    homingDelay = 5f;
+                                                new HomingConfig(5f, 0.02f, 120f),
+                                                new StatusConfig(StatusEffects.shocked, 30f),
+                                                new DrawConfig(4f, 9f) {{
+                                                    shrinkY = 0f;
+                                                    backColor = NHColor.zetaBulletBack;
+                                                    frontColor = NHColor.zetaBulletFront;
+                                                    hitColor = lightColor = NHColor.zetaBulletFront;
+                                                    trailColor = NHColor.zetaBulletBack;
                                                 }},
-                                                new StatusConfig() {{
-                                                    status = StatusEffects.shocked;
-                                                    statusDuration = 30f;
-                                                }},
-                                                new MultiTrailBehavior() {{
+                                                new TrailBehavior() {{
                                                     TracerTrailType tracer = tracer();
                                                     tracer.randRange = 3f;
                                                     tracer.updateSpacing = 0.2f;
@@ -1278,18 +1095,6 @@ public class TurretBlock {
                                                     tracer.effect = FxPresets.trailToGray;
                                                     tracer.chance = 0.1f;
                                                     tracer.param = 1f;
-                                                }},
-                                                new DrawConfig() {{
-                                                    sprite = "bullet";
-                                                    width = 4f;
-                                                    height = 9f;
-                                                    drawSize = 40f;
-                                                    shrinkX = 0f;
-                                                    shrinkY = 0f;
-                                                    backColor = NHColor.zetaBulletBack;
-                                                    frontColor = NHColor.zetaBulletFront;
-                                                    hitColor = lightColor = NHColor.zetaBulletFront;
-                                                    trailColor = NHColor.zetaBulletBack;
                                                 }}
                                         );
                                         despawnEffect = FxBuilder.square(NHColor.zetaBulletBack, 18f, 3, 12f, 3);
@@ -1306,42 +1111,24 @@ public class TurretBlock {
                     NHItems.fusionEnergy, new NHBasicBulletType() {{
                         behavior(
                                 new MotionConfig(7f, 43f),
-                                new DamageConfig() {{
-                                    damage = 180f;
+                                new DamageConfig(180f) {{
                                     shieldDamageMultiplier = 0.8f;
                                     buildingDamageMultiplier = 1f;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 8f;
-                                    height = 42f;
-                                    shrinkX = 0f;
+                                new DrawConfig(8f, 42f) {{
                                     backColor = NHItems.fusionEnergy.color;
                                     frontColor = Color.white;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.fusionEnergy.color;
-                                    trailWidth = 1.7f;
-                                    trailLength = 9;
-                                }},
-                                new PierceConfig() {{
-                                    pierceCap = 3;
-                                }},
-                                new ShootConfig() {{
-                                    ammoMultiplier = 4f;
+                                new TrailConfig(9, 1.7f, NHItems.fusionEnergy.color),
+                                new PierceConfig(3),
+                                new ShootConfig(0f, 4f) {{
                                     reloadMultiplier = 0.75f;
                                 }},
                                 new RangeConfig() {{
                                     rangeChange = 40f;
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 75f;
-                                    splashDamageRadius = 32f;
-                                }},
-                                new StatusConfig() {{
-                                    status = StatusEffects.melting;
-                                    statusDuration = 180f;
-                                }}
+                                new SplashConfig(75f, 32f),
+                                new StatusConfig(StatusEffects.melting, 180f)
                         );
                         lightColor = lightningColor = NHItems.fusionEnergy.color;
                         hitColor = NHItems.fusionEnergy.color;
@@ -1355,29 +1142,42 @@ public class TurretBlock {
 
             ammoPerShot = 1;
             maxAmmo = 40;
+
+            drawer = new DrawTurret() {{
+                parts.add(new RegionPart("-shooter") {{
+                    under = true;
+                    outline = true;
+                    moveY = -3f;
+                    progress = PartProgress.recoil;
+                }});
+            }};
+
+            coolant = consumeCoolant(0.2f);
         }};
 
         webber = new Webber("webber") {{
-            size = 3;
-
-            moveInterp = Interp.pow3In;
-            status = NHStatusEffects.scrambler;
-            shootLength = 22f;
-            laserColor = NHColor.thermoPst;
             requirements(Category.turret, ItemStack.with(
                     NHItems.multipleSteel, 50,
                     Items.plastanium, 85,
                     NHItems.seniorProcessor, 35,
                     NHItems.presstanium, 80
             ));
-            hasPower = true;
-            cal = d -> 4 * Interp.pow3Out.apply(d) - 3;
+
+            size = 3;
+            shootLength = 22f;
             scaledForce = 0;
             force = 45f;
             range = 280f;
             damage = 0.3f;
             scaledHealth = 160f;
             rotateSpeed = 10f;
+
+            moveInterp = Interp.pow3In;
+            status = NHStatusEffects.scrambler;
+            laserColor = NHColor.thermoPst;
+            hasPower = true;
+            cal = d -> 4 * Interp.pow3Out.apply(d) - 3;
+
             consumePower(12f);
         }};
 
@@ -1389,27 +1189,6 @@ public class TurretBlock {
                     NHItems.metalOxhydrigen, 250,
                     NHItems.juniorProcessor, 80
             ));
-
-            drawer = new DrawTurret() {{
-                parts.add(new RegionPart("-mid") {{
-                    moveY = -3;
-
-                    layerOffset = 0.01f;
-
-                    outline = true;
-
-                    progress = PartProgress.recoil;
-                }});
-                parts.add(new RegionPart("-barrel") {{
-                    moveX = 5.5f;
-
-                    layerOffset = 0.01f;
-
-                    mirror = outline = true;
-
-                    moves.add(new PartMove(PartProgress.recoil, 0, -4, 0, 0, 0));
-                }});
-            }};
 
             size = 4;
             shootY = 12f;
@@ -1437,17 +1216,12 @@ public class TurretBlock {
             ammo(
                     NHItems.metalOxhydrigen, new NHBasicBulletType() {{
                         behavior(
-                                new ArtilleryTrailBehavior(),
-                                new DamageConfig() {{
-                                    damage = 150f;
+                                new DamageConfig(150f) {{
                                     shieldDamageMultiplier = 180f / 150f;
                                     buildingDamageMultiplier = 0.2f;
                                     hitShake = 1f;
-
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 150f;
-                                    splashDamageRadius = 48f;
+                                new SplashConfig(150f, 48f) {{
                                     scaledSplashDamage = true;
                                 }},
                                 new MotionConfig(6f, 111f) {{
@@ -1458,18 +1232,13 @@ public class TurretBlock {
                                     collidesAir = false;
                                     collidesTiles = false;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "mine-bullet";
-                                    width = height = 15;
+                                new DrawConfig(15f, 15f, "mine-bullet") {{
                                     shrinkX = shrinkY = 0.3f;
                                     shrinkInterp = Interp.slope;
                                     backColor = NHItems.metalOxhydrigen.color;
                                     frontColor = NHItems.metalOxhydrigen.color.cpy().lerp(Color.white, 0.3f);
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.metalOxhydrigen.color;
-                                    trailLength = 22;
-                                    trailWidth = 2.25f;
+                                new TrailConfig(22, 2.25f, NHItems.metalOxhydrigen.color) {{
                                     trailParam = 1.2f;
                                     trailInterp = Interp.slope;
                                     trailEffect = Fx.artilleryTrail;
@@ -1479,7 +1248,8 @@ public class TurretBlock {
                                 }},
                                 new LightningConfig() {{
                                     lightningColor = NHItems.metalOxhydrigen.color;
-                                }}
+                                }},
+                                new ArtilleryTrailBehavior()
                         );
                         hitColor = NHItems.metalOxhydrigen.color;
                         hitEffect = FxPresets.hitSparkLarge;
@@ -1489,17 +1259,12 @@ public class TurretBlock {
                     }},
                     NHItems.carbide, new NHBasicBulletType() {{
                         behavior(
-                                new ArtilleryTrailBehavior(),
-                                new DamageConfig() {{
-                                    damage = 330f;
+                                new DamageConfig(330f) {{
                                     shieldDamageMultiplier = 220f / 330f;
                                     buildingDamageMultiplier = 0.2f;
                                     hitShake = 1f;
-
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 330f;
-                                    splashDamageRadius = 40f;
+                                new SplashConfig(330f, 40f) {{
                                     scaledSplashDamage = true;
                                 }},
                                 new MotionConfig(5f, 134f) {{
@@ -1513,18 +1278,13 @@ public class TurretBlock {
                                     collidesAir = false;
                                     collidesTiles = false;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "mine-bullet";
-                                    width = height = 18;
+                                new DrawConfig(18f, 18f, "mine-bullet") {{
                                     shrinkX = shrinkY = 0.3f;
                                     shrinkInterp = Interp.slope;
                                     backColor = NHItems.carbide.color;
                                     frontColor = NHItems.carbide.color.cpy().lerp(Color.white, 0.1f);
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.carbide.color;
-                                    trailLength = 25;
-                                    trailWidth = 2.5f;
+                                new TrailConfig(25, 2.5f, NHItems.carbide.color) {{
                                     trailParam = 1.2f;
                                     trailInterp = Interp.slope;
                                     trailEffect = Fx.artilleryTrail;
@@ -1534,7 +1294,8 @@ public class TurretBlock {
                                 }},
                                 new LightningConfig() {{
                                     lightningColor = NHItems.carbide.color;
-                                }}
+                                }},
+                                new ArtilleryTrailBehavior()
                         );
                         hitColor = NHItems.carbide.color;
                         hitEffect = FxPresets.hitSparkLarge;
@@ -1544,25 +1305,18 @@ public class TurretBlock {
                     }},
                     NHItems.fusionEnergy, new NHBasicBulletType() {{
                         behavior(
-                                new LinearBrakeBehavior(),
-                                new ArtilleryTrailBehavior(),
-                                new DamageConfig() {{
-                                    damage = 350f;
+                                new DamageConfig(350f) {{
                                     shieldDamageMultiplier = 500f / 350f;
                                     buildingDamageMultiplier = 0.2f;
                                     hitShake = 1f;
-
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 350f;
-                                    splashDamageRadius = 96f;
+                                new SplashConfig(350f, 96f) {{
                                     scaledSplashDamage = true;
                                 }},
                                 new MotionConfig(6f, 120f) {{
                                     scaleLife = true;
                                 }},
-                                new ShootConfig() {{
-                                    inaccuracy = 4f;
+                                new ShootConfig(4f) {{
                                     reloadMultiplier = 0.4f;
                                 }},
                                 new RangeConfig() {{
@@ -1573,18 +1327,13 @@ public class TurretBlock {
                                     collidesAir = false;
                                     collidesTiles = false;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "mine-bullet";
-                                    width = height = 18;
+                                new DrawConfig(18f, 18f, "mine-bullet") {{
                                     shrinkX = shrinkY = 0.3f;
                                     shrinkInterp = Interp.slope;
                                     backColor = NHItems.fusionEnergy.color;
                                     frontColor = Color.white;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.fusionEnergy.color;
-                                    trailLength = 25;
-                                    trailWidth = 2.5f;
+                                new TrailConfig(25, 2.5f, NHItems.fusionEnergy.color) {{
                                     trailParam = 1.2f;
                                     trailInterp = Interp.slope;
                                     trailEffect = Fx.artilleryTrail;
@@ -1594,7 +1343,9 @@ public class TurretBlock {
                                 }},
                                 new LightningConfig() {{
                                     lightningColor = NHItems.fusionEnergy.color;
-                                }}
+                                }},
+                                new LinearBrakeBehavior(),
+                                new ArtilleryTrailBehavior()
                         );
                         hitColor = NHItems.fusionEnergy.color;
                         hitEffect = FxPresets.square45_8_45;
@@ -1605,67 +1356,54 @@ public class TurretBlock {
                     }},
                     NHItems.thermoCoreNegative, new NHBasicBulletType() {{
                         behavior(
-                                new LinearBrakeBehavior(),
-                                new ArtilleryTrailBehavior(),
-                                new DamageConfig() {{
-                                    damage = 1000f;
+                                new DamageConfig(1000f) {{
                                     shieldDamageMultiplier = 900f / 1000f;
                                     buildingDamageMultiplier = 0.2f;
                                     hitShake = 1f;
-
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 1000f;
-                                    splashDamageRadius = 80f;
+                                new SplashConfig(1000f, 80f) {{
                                     scaledSplashDamage = true;
                                 }},
                                 new MotionConfig(6f, 125f) {{
                                     scaleLife = true;
                                 }},
-                                new ShootConfig() {{
-                                    inaccuracy = 4f;
+                                new ShootConfig(4f) {{
                                     reloadMultiplier = 0.4f;
                                 }},
                                 new RangeConfig() {{
                                     rangeChange = 60f;
                                 }},
-                                new LightningConfig() {{
+                                new LightningConfig(3, 50f) {{
                                     lightningColor = NHItems.thermoCoreNegative.color;
-                                    lightning = 3;
-                                    lightningCone = 360f;
                                     lightningLengthRand = 12;
                                     lightningLength = 4;
-                                    lightningDamage = 50f;
                                 }},
                                 new CollideConfig() {{
                                     collides = false;
                                     collidesAir = false;
                                     collidesTiles = false;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "mine-bullet";
-                                    width = height = 22;
+                                new DrawConfig(22f, 22f, "mine-bullet") {{
                                     shrinkX = shrinkY = 0.3f;
                                     shrinkInterp = Interp.slope;
                                     backColor = NHItems.thermoCoreNegative.color;
                                     frontColor = Color.white;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.thermoCoreNegative.color;
-                                    trailLength = 15;
-                                    trailWidth = 2.5f;
+                                new TrailConfig(15, 2.5f, NHItems.thermoCoreNegative.color) {{
                                     trailParam = 1.2f;
                                     trailEffect = Fx.artilleryTrail;
                                 }},
                                 new SoundConfig() {{
                                     hitSound = Sounds.explosion;
-                                }}
+                                }},
+                                new LinearBrakeBehavior(),
+                                new ArtilleryTrailBehavior()
                         );
                         hitColor = NHItems.thermoCoreNegative.color;
                         hitEffect = FxPresets.hitSparkHuge;
                         shootEffect = FxBuilder.shootCircle(32);
                         smokeEffect = Fx.shootSmokeDisperse;
-                        MultiTrailBehavior trail = new MultiTrailBehavior();
+                        TrailBehavior trail = new TrailBehavior();
                         TracerTrailType tracer = trail.tracer();
                         tracer.randRange = 8f;
                         tracer.updateSpacing = 1f;
@@ -1733,31 +1471,66 @@ public class TurretBlock {
                 shots = 4;
             }};
 
+            drawer = new DrawTurret() {{
+                parts.add(new RegionPart("-mid") {{
+                    moveY = -3;
+
+                    layerOffset = 0.01f;
+
+                    outline = true;
+
+                    progress = PartProgress.recoil;
+                }});
+                parts.add(new RegionPart("-barrel") {{
+                    moveX = 5.5f;
+
+                    layerOffset = 0.01f;
+
+                    mirror = outline = true;
+
+                    moves.add(new PartMove(PartProgress.recoil, 0, -4, 0, 0, 0));
+                }});
+            }};
+
             coolant = new ConsumeCoolant(0.6f);
         }};
 
         dendrite = new ItemTurret("dendrite") {{
+            requirements(Category.turret, with(
+                    NHItems.seniorProcessor, 200,
+                    NHItems.ancimembrane, 200,
+                    NHItems.zeta, 250,
+                    NHItems.metalOxhydrigen, 150
+            ));
+
+            size = 4;
             health = 6000;
             armor = 15;
             range = 360f;
             trackingRange = range * 1.4f;
-
-            recoil = 6f;
-            size = 4;
-            shake = 12f;
             reload = 60f;
-
+            recoil = 6f;
+            shake = 12f;
             rotateSpeed = 2.4f;
+            shootCone = 35f;
+            ammoPerShot = 6;
+            maxAmmo = 30;
+            cooldownTime = 65f;
+            warmupMaintainTime = 45f;
+            shootWarmupSpeed = 0.04f;
+            minWarmup = 0.85f;
+            coolantMultiplier = 2f;
 
             shootSound = NHSounds.shootFlak6;
+            squareSprite = false;
+            outlineColor = Pal.darkOutline;
+            canOverdrive = false;
+            unitSort = UnitSorts.weakest;
 
             ammo(
                     NHItems.ancimembrane, new NHBasicBulletType() {{
                         behavior(
-                                new AccelBehavior(8.8f, -8.15f, 0.1f, 0.925f, Interp.pow2Out),
-                                new IntervalPierceBehavior(10f, 0.9f),
-                                new DamageConfig() {{
-                                    damage = 580f;
+                                new DamageConfig(580f) {{
                                     knockback = 3f;
                                     impact = true;
                                 }},
@@ -1765,10 +1538,7 @@ public class TurretBlock {
                                 new ShootConfig() {{
                                     reloadMultiplier = 0.5f;
                                 }},
-                                new StatusConfig() {{
-                                    status = NHStatusEffects.entangled;
-                                    statusDuration = 120f;
-                                }},
+                                new StatusConfig(NHStatusEffects.entangled, 120f),
                                 new LightningConfig() {{
                                     lightningColor = NHColor.ancient;
                                     lightning = 2;
@@ -1778,30 +1548,25 @@ public class TurretBlock {
                                 new CollideConfig() {{
                                     absorbable = false;
                                 }},
-                                new LightRenderConfig() {{
-                                    hitSize = 12f;
+                                new LightConfig(12f) {{
                                     lightColor = NHColor.ancient;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = "circle-bullet";
-                                    width = 155f;
-                                    height = 7f;
+                                new DrawConfig(155f, 7f, "circle-bullet") {{
                                     shrinkX = 0.45f;
                                     shrinkY = -2.48f;
                                     shrinkInterp = Interp.reverse;
                                     backColor = NHColor.ancient;
                                     frontColor = NHColor.ancientLight;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHColor.ancient;
-                                    trailWidth = 2.2f;
-                                    trailLength = 12;
+                                new TrailConfig(12, 2.2f, NHColor.ancient) {{
                                     trailParam = 1f;
                                     trailChance = 0.1f;
                                     trailEffect = FxPresets.trailToGray;
-                                }}
+                                }},
+                                new AccelBehavior(8.8f, -8.15f, 0.1f, 0.925f, Interp.pow2Out),
+                                new IntervalPierceBehavior(10f, 0.9f)
                         );
-                        MultiTrailBehavior trail = new MultiTrailBehavior();
+                        TrailBehavior trail = new TrailBehavior();
                         TracerTrailType tracer = trail.tracer();
                         tracer.randRange = 3f;
                         tracer.updateSpacing = 0.5f;
@@ -1823,30 +1588,19 @@ public class TurretBlock {
                     }},
                     NHItems.setonAlloy, new NHBasicBulletType() {{
                         behavior(
-                                new AccelBehavior(6f, -4f, 0.1f, 0.85f),
-                                new DamageConfig() {{
-                                    damage = 280f;
+                                new DamageConfig(280f) {{
                                     knockback = 2f;
                                     hitShake = 5f;
                                     despawnShake = 5f;
                                 }},
                                 new MotionConfig(2.85f, 92f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 6f;
+                                new ShootConfig(0f, 6f) {{
                                     reloadMultiplier = 1.75f;
                                 }},
-                                new HomingConfig() {{
-                                    homingDelay = 20f;
-                                    homingPower = 0.05f;
-                                    homingRange = 120f;
-                                }},
-                                new StatusConfig() {{
-                                    status = NHStatusEffects.blackWall;
-                                    statusDuration = 120f;
-                                }},
-                                new PierceConfig() {{
+                                new HomingConfig(20f, 0.05f, 120f),
+                                new StatusConfig(NHStatusEffects.blackWall, 120f),
+                                new PierceConfig(8) {{
                                     pierceBuilding = true;
-                                    pierceCap = 8;
                                 }},
                                 new CollideConfig() {{
                                     despawnHit = true;
@@ -1854,31 +1608,24 @@ public class TurretBlock {
                                 new LightningConfig() {{
                                     lightningColor = NHColor.ancient;
                                     lightning = 1;
-                                    lightningCone = 360f;
                                     lightningLengthRand = 12;
                                     lightningLength = 4;
                                 }},
-                                new LightRenderConfig() {{
-                                    lightColor = NHColor.ancient;
-                                }},
+                                new LightConfig(NHColor.ancient),
                                 new SoundConfig() {{
                                     hitSound = Sounds.explosionDull;
                                     despawnSound = Sounds.explosionDull;
                                 }},
-                                new DrawConfig() {{
-                                    width = 10f;
-                                    height = 35f;
+                                new DrawConfig(10f, 35f) {{
                                     drawSize = 300f;
                                     shrinkX = shrinkY = 0;
                                     backColor = NHColor.ancient;
                                     frontColor = NHColor.ancientLight;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHColor.ancient;
-                                    trailLength = 15;
-                                    trailWidth = 2f;
+                                new TrailConfig(15, 2f, NHColor.ancient) {{
                                     trailEffect = FxPresets.trailToGray;
-                                }}
+                                }},
+                                new AccelBehavior(6f, -4f, 0.1f, 0.85f)
                         );
                         lightningDamage = damage * 0.8f;
 
@@ -1900,12 +1647,6 @@ public class TurretBlock {
                 spread = 11f;
             }};
 
-            shootCone = 35f;
-            ammoPerShot = 6;
-            maxAmmo = 30;
-            cooldownTime = 65f;
-
-            squareSprite = false;
             drawer = new DrawTurret("reinforced-") {{
                 parts.add(
                         new RegionPart("-top") {{
@@ -1934,22 +1675,8 @@ public class TurretBlock {
                 );
             }};
 
-            warmupMaintainTime = 45f;
-            shootWarmupSpeed = 0.04f;
-            minWarmup = 0.85f;
-
-            outlineColor = Pal.darkOutline;
-            canOverdrive = false;
             coolant = consume(new ConsumeLiquid(NHLiquids.quantumLiquid, 15f / 60f));
-            coolantMultiplier = 2f;
             consumePowerCond(12f, TurretBuild::isActive);
-            unitSort = UnitSorts.weakest;
-            requirements(Category.turret, with(
-                    NHItems.seniorProcessor, 200,
-                    NHItems.ancimembrane, 200,
-                    NHItems.zeta, 250,
-                    NHItems.metalOxhydrigen, 150
-            ));
         }};
 
         electro = new ItemTurret("electro") {{
@@ -1959,21 +1686,31 @@ public class TurretBlock {
                     Items.surgeAlloy, 100,
                     NHItems.phaseFabric, 100
             ));
-            canOverdrive = false;
 
+            size = 4;
             health = 3200;
-            outlineColor = Pal.darkOutline;
             velocityRnd = 0.2f;
+            reload = 120f;
+            shootY = 10f;
+            rotateSpeed = 2f;
+            shootCone = 15f;
+            minWarmup = 0.8f;
+            shootWarmupSpeed = 0.08f;
+            scaledHealth = 300;
+            range = 350f;
+
+            canOverdrive = false;
+            consumeAmmoOnce = true;
+            outlineColor = Pal.darkOutline;
+            shootSound = NHSounds.shootThermo2;
+            shootEffect = FxBuilder.square(NHColor.ancient, 55f, 12, 60, 6);
 
             ammo(
                     NHItems.juniorProcessor, new NHBasicBulletType() {{
                         behavior(
-                                new ArtilleryBehavior(),
-                                new DamageConfig() {{
-                                    damage = 40f;
+                                new DamageConfig(40f) {{
                                     hitShake = 1.2f;
                                     despawnShake = 1.2f;
-
                                 }},
                                 new MotionConfig(6f, 120f) {{
                                     scaleLife = true;
@@ -1981,17 +1718,12 @@ public class TurretBlock {
                                 new StatusConfig() {{
                                     status = NHStatusEffects.emp2;
                                 }},
-                                new HomingConfig() {{
-                                    homingRange = 20f;
-                                    homingPower = 0.12f;
-                                }},
+                                new HomingConfig(0.12f, 20f),
                                 new TrailConfig() {{
                                     trailChance = 0.8f;
                                     trailEffect = FxPresets.triSpark1;
                                 }},
-                                new SoundConfig() {{
-                                    hitSound = Sounds.none;
-                                }}
+                                new ArtilleryBehavior()
                         );
                         sprite = "shell";
                         hitEffect = Fx.none;
@@ -1999,8 +1731,7 @@ public class TurretBlock {
                         shootEffect = Fx.shootBig;
                         fragBullet = new NHBasicBulletType() {{
                             behavior(
-                                    new DamageConfig() {{
-                                        damage = 40f;
+                                    new DamageConfig(40f) {{
                                         buildingDamageMultiplier = 0f;
                                     }},
                                     new MotionConfig(0f, 120f),
@@ -2028,12 +1759,9 @@ public class TurretBlock {
                     }},
                     NHItems.seniorProcessor, new NHBasicBulletType() {{
                         behavior(
-                                new ArtilleryBehavior(),
-                                new DamageConfig() {{
-                                    damage = 75f;
+                                new DamageConfig(75f) {{
                                     hitShake = 2f;
                                     despawnShake = 2f;
-
                                 }},
                                 new MotionConfig(6.5f, 150f) {{
                                     scaleLife = true;
@@ -2044,17 +1772,12 @@ public class TurretBlock {
                                 new StatusConfig() {{
                                     status = NHStatusEffects.emp3;
                                 }},
-                                new HomingConfig() {{
-                                    homingRange = 22f;
-                                    homingPower = 0.13f;
-                                }},
+                                new HomingConfig(0.13f, 22f),
                                 new TrailConfig() {{
                                     trailChance = 0.8f;
                                     trailEffect = FxPresets.triSpark2;
                                 }},
-                                new SoundConfig() {{
-                                    hitSound = Sounds.none;
-                                }}
+                                new ArtilleryBehavior()
                         );
                         sprite = "shell";
                         hitEffect = new OptionalMultiEffect(
@@ -2072,8 +1795,7 @@ public class TurretBlock {
                         shootEffect = Fx.shootBig;
                         fragBullet = new NHBasicBulletType() {{
                             behavior(
-                                    new DamageConfig() {{
-                                        damage = 75f;
+                                    new DamageConfig(75f) {{
                                         buildingDamageMultiplier = 0f;
                                     }},
                                     new MotionConfig(0f, 120f),
@@ -2100,15 +1822,6 @@ public class TurretBlock {
                         backColor = lightColor = lightningColor = trailColor = hitColor = NHItems.seniorProcessor.color;
                     }}
             );
-
-            reload = 120f;
-            shootY = 10f;
-            rotateSpeed = 2f;
-            shootCone = 15f;
-            consumeAmmoOnce = true;
-            shootSound = NHSounds.shootThermo2;
-
-            consumePower(1000 / 60f);
 
             drawer = new DrawTurret("reinforced-") {{
                 parts.addAll(
@@ -2145,24 +1858,12 @@ public class TurretBlock {
                 );
             }};
 
-            minWarmup = 0.8f;
-
-            shootWarmupSpeed = 0.08f;
-
-            scaledHealth = 300;
-            range = 350f;
-            size = 4;
-
-            shootEffect = FxBuilder.square(NHColor.ancient, 55f, 12, 60, 6);
+            consumePower(1000 / 60f);
 
             limitRange(-5f);
         }};
 
         hive = new ItemTurret("hive") {{
-            size = 4;
-            health = 3200;
-            armor = 10;
-
             requirements(Category.turret, BuildVisibility.shown, with(
                     NHItems.multipleSteel, 300,
                     NHItems.seniorProcessor, 60,
@@ -2170,72 +1871,50 @@ public class TurretBlock {
                     NHItems.presstanium, 200,
                     Items.graphite, 150
             ));
-            outlineColor = Pal.darkOutline;
 
-            warmupMaintainTime = 90f;
-            shootWarmupSpeed /= 2f;
-
+            size = 4;
+            health = 3200;
+            armor = 10;
             reload = 150;
-            targetGround = false;
-
             range = 8 * 70;
             trackingRange = range * 1.4f;
             xRand = 6f;
             velocityRnd = 0.105f;
-
             shootY = 8;
-
             rotateSpeed = 3;
             cooldownTime = 60f;
             recoil = 1.25f;
+            shake = 1.1f;
+            warmupMaintainTime = 90f;
+            shootWarmupSpeed /= 2f;
+            ammoPerShot = 4;
+            maxAmmo = 120;
+            liquidCapacity = 120;
+            coolantMultiplier = 2.4f;
 
+            targetGround = false;
+            outlineColor = Pal.darkOutline;
             Color heatC = Pal.turretHeat.cpy().lerp(Color.red, 0.33f);
             heatColor = heatC;
-
-            shake = 1.1f;
             shootSound = Sounds.shootMissileLarge;
-
-            shoot = new AdaptedShootHelix() {{
-                flip = true;
-                shots = 10;
-                mag = 1.65f;
-                scl = 6f;
-                shotDelay = 3.5f;
-                offset = 9.75f * Mathf.PI2;
-                rotSpeedOffset = 0.015f;
-                rotSpeedBegin = 0.925f;
-            }};
-
             canOverdrive = true;
+            squareSprite = false;
 
             ammo(
                     NHItems.juniorProcessor, new NHBasicBulletType() {{
                         behavior(
-                                new AccelBehavior(1.4f, 8f, 0.005f, 0.75f),
-                                new DamageConfig() {{
-                                    damage = 75f;
+                                new DamageConfig(75f) {{
                                     hitShake = 1.1f;
-
-
                                 }},
                                 new MotionConfig(5.2f, 100f),
                                 new SplashConfig() {{
                                     splashDamageRadius = 12f;
                                 }},
-                                new ShootConfig() {{
-                                    ammoMultiplier = 8f;
-                                    inaccuracy = 0.3f;
-                                }},
-                                new StatusConfig() {{
-                                    status = NHStatusEffects.emp2;
-                                    statusDuration = 180f;
-                                }},
-                                new HomingConfig() {{
+                                new ShootConfig(0.3f, 8f),
+                                new StatusConfig(NHStatusEffects.emp2, 180f),
+                                new HomingConfig(5f, 0.25f, 160f) {{
                                     weaveMag = 3f;
                                     weaveScale = 3.55f;
-                                    homingDelay = 5f;
-                                    homingPower = 0.25f;
-                                    homingRange = 160f;
                                 }},
                                 new LightningConfig() {{
                                     lightningColor = Pal.bulletYellowBack;
@@ -2245,7 +1924,6 @@ public class TurretBlock {
                                     lightningType = SpecialBullets.lightningAir;
                                 }},
                                 new CollideConfig() {{
-                                    collideFloor = false;
                                     collidesGround = false;
                                     collidesTiles = false;
                                 }},
@@ -2254,19 +1932,13 @@ public class TurretBlock {
                                     despawnSound = Sounds.explosionDull;
                                     hitSoundVolume = 0.6f;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = NHBullets.STRIKE;
-                                    width = 7f;
-                                    height = 13f;
+                                new DrawConfig(7f, 13f, NHBullets.STRIKE) {{
                                     shrinkY = 0f;
                                     backColor = Pal.bulletYellowBack;
                                     frontColor = Pal.bulletYellow;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHColor.trail;
-                                    trailWidth = 1f;
-                                    trailLength = 15;
-                                }}
+                                new TrailConfig(15, 1f, NHColor.trail),
+                                new AccelBehavior(1.4f, 8f, 0.005f, 0.75f)
                         );
                         hitColor = Pal.bulletYellowBack;
                         despawnEffect = Fx.smoke;
@@ -2280,9 +1952,7 @@ public class TurretBlock {
                     }},
                     NHItems.seniorProcessor, new NHBasicBulletType() {{
                         behavior(
-                                new AccelBehavior(0.6f, 6f, 0.005f, 0.75f),
-                                new DamageConfig() {{
-                                    damage = 200f;
+                                new DamageConfig(200f) {{
                                     hitShake = 6.1f;
                                     despawnShake = 6.1f;
                                 }},
@@ -2291,23 +1961,16 @@ public class TurretBlock {
                                     splashDamageRadius = 64f;
                                     scaledSplashDamage = true;
                                 }},
-                                new ShootConfig() {{
+                                new ShootConfig(0.3f) {{
                                     reloadMultiplier = 0.25f;
-                                    inaccuracy = 0.3f;
                                 }},
                                 new RangeConfig() {{
                                     rangeChange = 80f;
                                 }},
-                                new StatusConfig() {{
-                                    status = NHStatusEffects.emp3;
-                                    statusDuration = 640f;
-                                }},
-                                new HomingConfig() {{
+                                new StatusConfig(NHStatusEffects.emp3, 640f),
+                                new HomingConfig(5f, 0.325f, 320f) {{
                                     weaveMag = 2f;
                                     weaveScale = 8f;
-                                    homingDelay = 5f;
-                                    homingPower = 0.325f;
-                                    homingRange = 320f;
                                 }},
                                 new LightningConfig() {{
                                     lightningColor = Pal.bulletYellowBack;
@@ -2317,7 +1980,6 @@ public class TurretBlock {
                                     lightningType = SpecialBullets.lightningAir;
                                 }},
                                 new CollideConfig() {{
-                                    collideFloor = false;
                                     collidesGround = false;
                                     collidesTiles = false;
                                 }},
@@ -2325,19 +1987,13 @@ public class TurretBlock {
                                     hitSound = Sounds.explosion;
                                     despawnSound = Sounds.explosion;
                                 }},
-                                new DrawConfig() {{
-                                    sprite = NHBullets.STRIKE;
-                                    width = 14f;
-                                    height = 28f;
+                                new DrawConfig(14f, 28f, NHBullets.STRIKE) {{
                                     shrinkY = 0f;
                                     backColor = Pal.bulletYellowBack;
                                     frontColor = Pal.bulletYellow;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHColor.trail;
-                                    trailWidth = 2f;
-                                    trailLength = 18;
-                                }}
+                                new TrailConfig(18, 2f, NHColor.trail),
+                                new AccelBehavior(0.6f, 6f, 0.005f, 0.75f)
                         );
                         splashDamage = damage / 5f;
                         lightningDamage = damage / 2f;
@@ -2356,8 +2012,16 @@ public class TurretBlock {
                         smokeEffect = EffectWrapper.wrap(FxPresets.missileShoot, Color.gray.cpy().a(0.84f));
                     }}
             );
-            ammoPerShot = 4;
-            maxAmmo = 120;
+            shoot = new AdaptedShootHelix() {{
+                flip = true;
+                shots = 10;
+                mag = 1.65f;
+                scl = 6f;
+                shotDelay = 3.5f;
+                offset = 9.75f * Mathf.PI2;
+                rotSpeedOffset = 0.015f;
+                rotSpeedBegin = 0.925f;
+            }};
 
             AdaptedShootHelix shootS = (AdaptedShootHelix) shoot.copy();
             shootS.flip = false;
@@ -2402,43 +2066,158 @@ public class TurretBlock {
                 }});
             }};
 
-            liquidCapacity = 120;
-            coolantMultiplier = 2.4f;
             coolant = new ConsumeLiquid(Liquids.water, 0.5f);
-
-            squareSprite = false;
         }};
 
         prism = new ItemTurret("prism") {{
-            size = 4;
-            recoil = 2f;
-            health = 6500;
-
-            armor = 25;
-
-            unitSort = UnitSorts.strongest;
-
-            outlineColor = Pal.darkOutline;
-
             requirements(Category.turret, BuildVisibility.shown, with(
                     NHItems.irayrondPanel, 100,
                     NHItems.seniorProcessor, 120,
                     Items.tungsten, 350,
                     NHItems.zeta, 500
             ));
-            shootY = 4f;
 
+            size = 4;
+            health = 6500;
+            armor = 25;
+            recoil = 2f;
+            shootY = 4f;
+            reload = 420f;
+            shootCone = 5f;
+            ammoPerShot = 16;
+            maxAmmo = 80;
             minWarmup = 0.9f;
             warmupMaintainTime = 25f;
             shootWarmupSpeed /= 2f;
-
-            shootSound = Sounds.shootSmite;
-
             rotateSpeed = 1.1f;
-
             cooldownTime = 90f;
+            shake = 4;
+            liquidCapacity = 80f;
+            coolantMultiplier = 2.25f;
+            range = 520f;
+            trackingRange = range * 1.4f;
 
+            unitSort = UnitSorts.strongest;
+            outlineColor = Pal.darkOutline;
+            shootSound = Sounds.shootSmite;
             squareSprite = false;
+            hasLiquids = true;
+
+            ammo(
+                    NHItems.fusionEnergy, new DelayedPointBulletType() {{
+                        behavior(
+                                new DamageConfig(1200f) {{
+                                    hitShake = despawnShake = 2f;
+
+                                }},
+                                new LightningConfig(3, 40f) {{
+                                    lightningColor = NHColor.lightSkyMiddle;
+                                    lightningLength = lightningLengthRand = 8;
+                                }},
+                                new RangeConfig() {{
+                                    rangeOverride = 600;
+                                }},
+                                new ShootConfig(0f, 1f),
+                                new StatusConfig(NHStatusEffects.ultFireBurn, 600f),
+                                new LightConfig(NHColor.lightSkyMiddle),
+                                new TrailConfig() {{
+                                    trailColor = NHColor.lightSkyMiddle;
+                                    trailEffect = new Effect(30f, 50f, e -> {
+                                        Draw.color(e.color, Color.white, e.fout() * 0.6f);
+
+                                        float f = e.finpow();
+                                        Rand rand = Fx.rand;
+                                        rand.setSeed(e.id + 1);
+                                        Angles.randLenVectors(e.id, 6, 16, 0, 360, (x, y) -> {
+                                            Fill.poly(e.x + x * f, e.y + y * f, 3, rand.random(3, 5) * e.fout(),
+                                                    rand.random(360) + rand.random(80, 220) * e.fin(Interp.pow3Out));
+                                            Drawf.light(e.x + x * f, e.y + y * f, 8, e.color, 0.7f);
+                                        });
+                                    });
+                                }}
+                        );
+                        hitColor = NHColor.lightSkyBack;
+                        despawnEffect = FxPresets.lightningHitLarge;
+                        hitEffect = FxPresets.hitSparkHuge;
+                        shootEffect = EffectWrapper.wrap(FxBuilder.shootLine(32f, 12f), hitColor);
+                        smokeEffect = EffectWrapper.wrap(FxPresets.square45_6_45, hitColor);
+                        width = 15f;
+                        errorCorrectionRadius = 32;
+
+                        trailSpacing *= 2f;
+
+                        fragBullets = 2;
+
+                        fragBullet = new NHBasicBulletType(0.01f, 700f) {{
+                            effect(1f);
+                            instantDisappear = true;
+                            collidesAir = collidesGround = true;
+                            hitColor = NHColor.lightSkyBack;
+                            lightColor = lightningColor = trailColor = NHColor.lightSkyMiddle;
+                            hitEffect = FxPresets.lightningHitSmall;
+
+                            behavior(new ChainBehavior() {{
+                                length = 0;
+                                quietShoot = true;
+                                thick = 7.3f;
+                                maxHit = 5;
+                                effectController = (t, f) -> {
+                                    DelayedPointBulletType.laser.at(f.getX(), f.getY(), thick, hitColor, new Vec2().set(t));
+                                };
+                            }});
+                        }};
+                    }},
+                    NHItems.thermoCorePositive, new DelayedPointBulletType() {{
+                        behavior(
+                                new DamageConfig(500f) {{
+                                    hitShake = despawnShake = 5f;
+
+                                }},
+                                new SplashConfig(800f, 120f),
+                                new LightningConfig(5, 80f) {{
+                                    lightningColor = NHColor.thermoPst;
+                                    lightningLength = lightningLengthRand = 18;
+                                }},
+                                new RangeConfig() {{
+                                    rangeOverride = 600;
+                                }},
+                                new ShootConfig(0f, 1f) {{
+                                    reloadMultiplier = 0.75f;
+                                }},
+                                new StatusConfig(NHStatusEffects.scrambler, 600f),
+                                new SoundConfig() {{
+                                    hitSound = despawnSound = NHSounds.shock;
+                                    hitSoundVolume = 2;
+                                }},
+                                new LightConfig(NHColor.thermoPst),
+                                new TrailConfig() {{
+                                    trailColor = NHColor.thermoPst;
+                                    trailEffect = FxPresets.square45_4_45;
+                                }}
+                        );
+                        hitColor = NHColor.thermoPst;
+                        hitEffect = FxPresets.square45_6_45;
+                        shootEffect = EffectWrapper.wrap(FxBuilder.shootLine(32f, 12f), hitColor);
+                        smokeEffect = EffectWrapper.wrap(FxPresets.square45_6_45, hitColor);
+                        width = 15f;
+
+                        trailSpacing *= 2f;
+
+                        despawnEffect = new OptionalMultiEffect(
+                                FxBuilder.smoothColorCircle(hitColor, splashDamageRadius + 50f, 95f),
+                                FxBuilder.circleOut(95f, splashDamageRadius + 50f, 2),
+                                FxBuilder.spreadOutSpark(160f, splashDamageRadius + 40f, 72, 4, 72f, 13f, 4f, Interp.pow3Out)
+                        );
+
+                        fragBullets = 2;
+                        fragBullet = TurretBullets.hyperBlast_linker;
+                        fragLifeMax = 1.3f;
+                        fragLifeMin = 0.6f;
+                        fragVelocityMax = 0.55f;
+                        fragVelocityMin = 0.2f;
+                    }}
+            );
+
             drawer = new DrawTurret("reinforced-") {{
                 heatColor = Color.red;
 
@@ -2471,142 +2250,52 @@ public class TurretBlock {
                 }});
             }};
 
-            reload = 420f;
-            shootCone = 5f;
-
-            ammoPerShot = 16;
-            maxAmmo = 80;
-
-            ammo(
-                    NHItems.fusionEnergy, new DelayedPointBulletType() {{
-                        behavior(
-                                new DamageConfig(1200f) {{
-                                    hitShake = despawnShake = 2f;
-
-                                }},
-                                new LightningConfig(3, 40f) {{
-                                    lightningColor = NHColor.lightSkyMiddle;
-                                    lightningLength = lightningLengthRand = 8;
-                                }},
-                                new RangeConfig() {{
-                                    rangeOverride = 600;
-                                }},
-                                new ShootConfig() {{
-                                    ammoMultiplier = 1;
-                                }},
-                                new StatusConfig(NHStatusEffects.ultFireBurn, 600f),
-                                new LightRenderConfig(NHColor.lightSkyMiddle),
-                                new TrailConfig() {{
-                                    trailColor = NHColor.lightSkyMiddle;
-                                    trailEffect = new Effect(30f, 50f, e -> {
-                                        Draw.color(e.color, Color.white, e.fout() * 0.6f);
-
-                                        float f = e.finpow();
-                                        Rand rand = Fx.rand;
-                                        rand.setSeed(e.id + 1);
-                                        Angles.randLenVectors(e.id, 6, 16, 0, 360, (x, y) -> {
-                                            Fill.poly(e.x + x * f, e.y + y * f, 3, rand.random(3, 5) * e.fout(),
-                                                    rand.random(360) + rand.random(80, 220) * e.fin(Interp.pow3Out));
-                                            Drawf.light(e.x + x * f, e.y + y * f, 8, e.color, 0.7f);
-                                        });
-                                    });
-                                }}
-                        );
-                        hitColor = NHColor.lightSkyBack;
-                        despawnEffect = FxPresets.lightningHitLarge;
-                        hitEffect = FxPresets.hitSparkHuge;
-                        shootEffect = EffectWrapper.wrap(FxBuilder.shootLine(32f, 12f), hitColor);
-                        smokeEffect = EffectWrapper.wrap(FxPresets.square45_6_45, hitColor);
-                        width = 15f;
-                        errorCorrectionRadius = 32;
-
-                        trailSpacing *= 2f;
-
-                        fragBullets = 2;
-
-                        fragBullet = new ChainBulletType(700) {{
-                            length = 0;
-                            collidesAir = collidesGround = true;
-                            quietShoot = true;
-                            hitColor = NHColor.lightSkyBack;
-                            lightColor = lightningColor = trailColor = NHColor.lightSkyMiddle;
-                            thick = 7.3f;
-                            maxHit = 5;
-                            hitEffect = FxPresets.lightningHitSmall;
-                            effectController = (t, f) -> {
-                                DelayedPointBulletType.laser.at(f.getX(), f.getY(), thick, hitColor, new Vec2().set(t));
-                            };
-                        }};
-                    }},
-                    NHItems.thermoCorePositive, new DelayedPointBulletType() {{
-                        behavior(
-                                new DamageConfig(500f) {{
-                                    hitShake = despawnShake = 5f;
-
-                                }},
-                                new SplashConfig(800f, 120f),
-                                new LightningConfig(5, 80f) {{
-                                    lightningColor = NHColor.thermoPst;
-                                    lightningLength = lightningLengthRand = 18;
-                                }},
-                                new RangeConfig() {{
-                                    rangeOverride = 600;
-                                }},
-                                new ShootConfig() {{
-                                    ammoMultiplier = 1;
-                                    reloadMultiplier = 0.75f;
-                                }},
-                                new StatusConfig(NHStatusEffects.scrambler, 600f),
-                                new SoundConfig() {{
-                                    hitSound = despawnSound = NHSounds.shock;
-                                    hitSoundVolume = 2;
-                                }},
-                                new LightRenderConfig(NHColor.thermoPst),
-                                new TrailConfig() {{
-                                    trailColor = NHColor.thermoPst;
-                                    trailEffect = FxPresets.square45_4_45;
-                                }}
-                        );
-                        hitColor = NHColor.thermoPst;
-                        hitEffect = FxPresets.square45_6_45;
-                        shootEffect = EffectWrapper.wrap(FxBuilder.shootLine(32f, 12f), hitColor);
-                        smokeEffect = EffectWrapper.wrap(FxPresets.square45_6_45, hitColor);
-                        width = 15f;
-
-                        trailSpacing *= 2f;
-
-                        despawnEffect = new OptionalMultiEffect(
-                                FxBuilder.smoothColorCircle(hitColor, splashDamageRadius + 50f, 95f),
-                                FxBuilder.circleOut(95f, splashDamageRadius + 50f, 2),
-                                FxBuilder.spreadOutSpark(160f, splashDamageRadius + 40f, 72, 4, 72f, 13f, 4f, Interp.pow3Out)
-                        );
-
-                        fragBullets = 2;
-                        fragBullet = TurretBullets.hyperBlast_linker;
-                        fragLifeMax = 1.3f;
-                        fragLifeMin = 0.6f;
-                        fragVelocityMax = 0.55f;
-                        fragVelocityMin = 0.2f;
-                    }}
-            );
-
-            shake = 4;
-            hasLiquids = true;
-            liquidCapacity = 80f;
             coolant = new ConsumeCoolant(0.5f);
-            coolantMultiplier = 2.25f;
-            range = 520f;
-            trackingRange = range * 1.4f;
         }};
 
         railGun = new ItemTurret("rail-gun") {
             {
-                unitSort = (u, x, y) -> -u.speed();
+                requirements(Category.turret, with(
+                        NHItems.setonAlloy, 150,
+                        NHItems.seniorProcessor, 200,
+                        NHItems.zeta, 500,
+                        Items.phaseFabric, 125
+                ));
 
+                size = 4;
+                health = 4550;
+                armor = 15f;
+                reload = 200f;
+                recoil = 1f;
+                shake = 8f;
+                range = 620f;
+                trackingRange = range * 1.4f;
+                minRange = 160f;
+                rotateSpeed = 1.5f;
                 maxAmmo = 40;
                 ammoPerShot = 8;
+                shootCone = 6f;
+                coolantMultiplier = 0.55f;
+                cooldownTime = 90f;
 
+                unitSort = (u, x, y) -> -u.speed();
                 squareSprite = false;
+                moveWhileCharging = false;
+                shootSound = NHSounds.shootRailgun1;
+                outlineColor = Pal.darkOutline;
+                accurateDelay = true;
+
+                ammo(
+                        NHItems.irayrondPanel, TurretBullets.railGun_irayrondPanel,
+                        NHItems.setonAlloy, TurretBullets.railGun_setonAlloy,
+                        NHItems.nodexPlate, TurretBullets.railGun_nodexPlate
+                );
+
+                shoot = new ShootPattern() {{
+                    shots = 1;
+                    firstShotDelay = 90f;
+                }};
+
                 drawer = new DrawTurret("reinforced-") {{
                     parts.add(
                             new RegionPart("-acceler") {{
@@ -2628,32 +2317,8 @@ public class TurretBlock {
                     );
                 }};
 
-                ammo(
-                        NHItems.irayrondPanel, TurretBullets.railGun_irayrondPanel,
-                        NHItems.setonAlloy, TurretBullets.railGun_setonAlloy,
-                        NHItems.nodexPlate, TurretBullets.railGun_nodexPlate
-                );
-
+                coolant = consumeCoolant(0.3f);
                 consumePowerCond(12f, TurretBuild::isActive);
-
-                shoot = new ShootPattern() {{
-                    shots = 1;
-                    firstShotDelay = 90f;
-                }};
-
-                moveWhileCharging = false;
-                shootCone = 6f;
-
-                size = 4;
-                health = 4550;
-                armor = 15f;
-                reload = 200f;
-                recoil = 1f;
-                shake = 8f;
-                range = 620f;
-                trackingRange = range * 1.4f;
-                minRange = 160f;
-                rotateSpeed = 1.5f;
 
                 buildType = () -> new ItemTurretBuild() {
                     @Override
@@ -2668,23 +2333,6 @@ public class TurretBlock {
                                 || isControlled() || logicControlled();
                     }
                 };
-
-                shootSound = NHSounds.shootRailgun1;
-//			heatColor = NHItems.irayrondPanel.color;
-
-                outlineColor = Pal.darkOutline;
-                accurateDelay = true;
-
-                coolantMultiplier = 0.55f;
-                cooldownTime = 90f;
-                coolant = consumeCoolant(0.3f);
-
-                requirements(Category.turret, with(
-                        NHItems.setonAlloy, 150,
-                        NHItems.seniorProcessor, 200,
-                        NHItems.zeta, 500,
-                        Items.phaseFabric, 125
-                ));
             }
 
             @Override
@@ -2710,21 +2358,6 @@ public class TurretBlock {
                     NHItems.zeta, 320
             ));
 
-            drawer = new DrawTurret() {{
-                parts.add(new RegionPart("-side") {{
-                    moveX = 2f;
-                    under = true;
-                    outline = true;
-                    mirror = true;
-                    progress = PartProgress.warmup;
-                }});
-
-                parts.add(new RegionPart("-barrel") {{
-                    moveY = -1.75f;
-                    progress = PartProgress.recoil;
-                }});
-            }};
-
             size = 4;
             shootY = 12f;
             maxAmmo = 80;
@@ -2745,43 +2378,28 @@ public class TurretBlock {
             ammo(
                     NHItems.multipleSteel, new NHBasicBulletType() {{
                         behavior(
-                                new ArtilleryTrailBehavior(),
                                 new DamageConfig(160f) {{
                                     shieldDamageMultiplier = 100f / 160f;
                                     buildingDamageMultiplier = 0.25f;
                                     hitShake = 1f;
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 160f;
-                                    splashDamageRadius = 40f;
-                                }},
+                                new SplashConfig(160f, 40f),
                                 new MotionConfig(7.5f, 50f),
-                                new CollideConfig() {{
-                                    collides = true;
-                                    collidesAir = true;
-                                }},
-                                new PierceConfig() {{
-                                    pierceCap = 3;
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 12;
-                                    height = 20;
+                                new PierceConfig(3),
+                                new DrawConfig(12f, 20f) {{
                                     shrinkX = 0.3f;
                                     backColor = NHItems.multipleSteel.color;
                                     frontColor = NHColor.lightSkyFront;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.multipleSteel.color;
+                                new TrailConfig(15, 2.5f, NHItems.multipleSteel.color) {{
                                     trailEffect = FxPresets.polyTrail;
-                                    trailLength = 15;
                                     trailParam = 1.2f;
-                                    trailWidth = 2.5f;
                                     trailInterval = 4f;
                                 }},
                                 new SoundConfig() {{
                                     hitSound = Sounds.explosion;
-                                }}
+                                }},
+                                new ArtilleryTrailBehavior()
                         );
                         hitColor = NHItems.multipleSteel.color;
                         hitEffect = FxPresets.hitSparkLarge;
@@ -2791,43 +2409,28 @@ public class TurretBlock {
                     }},
                     NHItems.phaseFabric, new NHBasicBulletType() {{
                         behavior(
-                                new ArtilleryTrailBehavior(),
                                 new DamageConfig(80f) {{
                                     shieldDamageMultiplier = 150f / 80f;
                                     buildingDamageMultiplier = 0.25f;
                                     hitShake = 1f;
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 80f;
-                                    splashDamageRadius = 24f;
-                                }},
+                                new SplashConfig(80f, 24f),
                                 new MotionConfig(8f, 45f),
-                                new CollideConfig() {{
-                                    collides = true;
-                                    collidesAir = true;
-                                }},
-                                new PierceConfig() {{
-                                    pierceCap = 4;
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 12;
-                                    height = 20;
+                                new PierceConfig(4),
+                                new DrawConfig(12f, 20f) {{
                                     shrinkX = 0.3f;
                                     backColor = Items.phaseFabric.color;
                                     frontColor = Color.white;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = Items.phaseFabric.color;
+                                new TrailConfig(15, 2.5f, Items.phaseFabric.color) {{
                                     trailEffect = FxPresets.polyTrail;
-                                    trailLength = 15;
                                     trailParam = 1.2f;
-                                    trailWidth = 2.5f;
                                     trailInterval = 4f;
                                 }},
                                 new SoundConfig() {{
                                     hitSound = Sounds.explosion;
-                                }}
+                                }},
+                                new ArtilleryTrailBehavior()
                         );
                         hitColor = Items.phaseFabric.color;
                         hitEffect = FxPresets.hitSparkLarge;
@@ -2838,43 +2441,28 @@ public class TurretBlock {
                     }},
                     NHItems.irayrondPanel, new NHBasicBulletType() {{
                         behavior(
-                                new ArtilleryTrailBehavior(),
                                 new DamageConfig(200f) {{
                                     shieldDamageMultiplier = 120f / 200f;
                                     buildingDamageMultiplier = 0.25f;
                                     hitShake = 1f;
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 200f;
-                                    splashDamageRadius = 40f;
-                                }},
+                                new SplashConfig(200f, 40f),
                                 new MotionConfig(10f, 40f),
-                                new CollideConfig() {{
-                                    collides = true;
-                                    collidesAir = true;
-                                }},
-                                new PierceConfig() {{
-                                    pierceCap = 4;
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 15;
-                                    height = 22;
+                                new PierceConfig(4),
+                                new DrawConfig(15f, 22f) {{
                                     shrinkX = 0.3f;
                                     backColor = NHItems.irayrondPanel.color;
                                     frontColor = Color.white;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.irayrondPanel.color;
+                                new TrailConfig(15, 2.5f, NHItems.irayrondPanel.color) {{
                                     trailEffect = FxPresets.polyTrail;
-                                    trailLength = 15;
                                     trailParam = 1.2f;
-                                    trailWidth = 2.5f;
                                     trailInterval = 4f;
                                 }},
                                 new SoundConfig() {{
                                     hitSound = Sounds.explosion;
-                                }}
+                                }},
+                                new ArtilleryTrailBehavior()
                         );
                         hitColor = NHItems.irayrondPanel.color;
                         hitEffect = FxPresets.hitSparkLarge;
@@ -2942,32 +2530,25 @@ public class TurretBlock {
                 }
             };
 
+            drawer = new DrawTurret() {{
+                parts.add(new RegionPart("-side") {{
+                    moveX = 2f;
+                    under = true;
+                    outline = true;
+                    mirror = true;
+                    progress = PartProgress.warmup;
+                }});
+
+                parts.add(new RegionPart("-barrel") {{
+                    moveY = -1.75f;
+                    progress = PartProgress.recoil;
+                }});
+            }};
+
             coolant = new ConsumeCoolant(0.6f);
         }};
 
         atomSeparator = new LaserTurret("atom-separator") {{
-            health = 12000;
-            range = 360f;
-            shootEffect = FxPresets.hugeSmokeGray;
-            shootCone = 20f;
-            recoil = 6f;
-            size = 5;
-            shake = 4f;
-            reload = 60f;
-
-            canOverdrive = false;
-            accurateDelay = false;
-            rotateSpeed = 3f;
-            firingMoveFract = 0.15f;
-            shootDuration = 200f;
-            shootSound = Sounds.shootMeltdown;
-            loopSound = NHSounds.loopLaser3;
-            loopSoundVolume = 2f;
-            shootType = TurretBullets.atomSeparator_beam;
-
-            coolant = consumeCoolant(1f);
-            consumePower(50f);
-            unitSort = NHUnitSorts.slowest;
             requirements(Category.turret, with(
                     NHItems.seniorProcessor, 200,
                     NHItems.irayrondPanel, 200,
@@ -2975,85 +2556,97 @@ public class TurretBlock {
                     NHItems.presstanium, 250,
                     NHItems.metalOxhydrigen, 150
             ));
+
+            size = 5;
+            health = 12000;
+            range = 360f;
+            reload = 60f;
+            shootCone = 20f;
+            recoil = 6f;
+            shake = 4f;
+            rotateSpeed = 3f;
+            firingMoveFract = 0.15f;
+            shootDuration = 200f;
+            loopSoundVolume = 2f;
+
+            canOverdrive = false;
+            accurateDelay = false;
+            shootEffect = FxPresets.hugeSmokeGray;
+            shootSound = Sounds.shootMeltdown;
+            loopSound = NHSounds.loopLaser3;
+            unitSort = NHUnitSorts.slowest;
+
+            shootType = TurretBullets.atomSeparator_beam;
+
+            coolant = consumeCoolant(1f);
+            consumePower(50f);
         }};
 
         bloodStar = new ItemTurret("blood-star") {{
-            size = 5;
-            coolant = consumeCoolant(0.2f);
             requirements(Category.turret, BuildVisibility.shown, with(
                     NHItems.irayrondPanel, 230,
                     NHItems.zeta, 300,
                     NHItems.seniorProcessor, 200,
                     NHItems.presstanium, 300
             ));
+
+            size = 5;
+            health = 8000;
             recoil = 5f;
             reload = 150f;
             range = 520f;
-            unitSort = (u, x, y) -> -u.hitSize();
-            shootSound = NHSounds.shootFlak1;
             inaccuracy = 0f;
-            //shoot = new ShootPattern() {{
-            //    firstShotDelay = FxPresets.darkEnergyChargeBegin.lifetime;
-            //}};
-
-            heatColor = Items.surgeAlloy.color.cpy().lerp(Color.white, 0.2f);
-            consumePowerCond(12f, TurretBuild::isActive);
             coolantMultiplier = 3f;
 
-            health = 8000;
+            unitSort = (u, x, y) -> -u.hitSize();
+            shootSound = NHSounds.shootFlak1;
+            heatColor = Items.surgeAlloy.color.cpy().lerp(Color.white, 0.2f);
 
             ammo(
                     NHItems.thermoCorePositive, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 600f;
+                                new DamageConfig(600f) {{
                                     hitShake = despawnShake = 6f;
-
-
                                 }},
-                                new HomingConfig() {{
-                                    homingPower = 0.08f;
-                                    homingRange = 100f;
-                                }},
-                                new StatusConfig() {{
-                                    status = NHStatusEffects.emp3;
-                                    statusDuration = 90f;
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "large-bomb";
-                                    width = height = 40;
+                                new StatusConfig(NHStatusEffects.emp3, 90f),
+                                new DrawConfig(20f, 20f, "large-bomb") {{
                                     drawSize = 60f;
                                     shrinkX = shrinkY = 0;
                                     backColor = bloodStarHeat;
                                     frontColor = Color.white;
                                     spin = 3f;
                                 }},
-                                new LightRenderConfig() {{
-                                    lightColor = bloodStarHeat;
-                                }},
-                                new TrailConfig() {{
-                                    trailColor = bloodStarHeat;
-                                    trailEffect = FxPresets.hitSparkLarge;
-                                    trailInterval = 3f;
-                                    trailLength = 40;
-                                    trailWidth = 2.5f;
-                                }},
+                                new LightConfig(bloodStarHeat),
                                 new SoundConfig() {{
                                     hitSound = Sounds.blockExplodeExplosiveAlt;
                                 }},
-                                new MotionConfig(4f, 140f),
-                                new LightningConfig() {{
-                                    lightningColor = bloodStarHeat;
-                                    lightning = 6;
-                                    lightningLength = 12;
-                                    lightningLengthRand = 12;
-                                    lightningDamage = 0.5f * damage;
-                                    lightningCone = 360;
+                                new MotionConfig(5f, 100f),
+                                new SplashConfig(300f, 60f),
+                                new TrailBehavior() {{
+
+                                    TracerTrailType tracer1 = tracer();
+                                    TracerTrailType tracer2 = tracer();
+                                    TracerTrailType tracer3 = tracer();
+                                    TracerTrailType tracer4 = tracer();
+
+                                    tracer1.color = tracer2.color = tracer3.color = tracer4.color = bloodStarHeat;
+                                    tracer1.randRange = tracer2.randRange = tracer3.randRange = tracer4.randRange = 5f;
+                                    tracer1.updateSpacing = tracer2.updateSpacing = tracer3.updateSpacing = tracer4.updateSpacing = 0.2f;
+
+                                    tracer1.width = tracer2.width = tracer3.width = tracer4.width = 2.25f;
+                                    tracer1.length = tracer2.length = tracer3.length = tracer4.length = 32f;
+
+                                    tracer1.offsetY = -6f;
+                                    tracer2.offsetY = 6f;
+                                    tracer3.offsetY = -2f;
+                                    tracer4.offsetY = 2f;
+
+                                    EffectTrailType effectTrail = effect();
+                                    effectTrail.color = bloodStarHeat;
+                                    effectTrail.effect = FxPresets.hitSpark;
+                                    effectTrail.interval = 3f;
                                 }},
-                                new SplashConfig() {{
-                                    splashDamage = 0.5f * damage;
-                                    splashDamageRadius = 60f;
-                                }}
+                                new SpinBladeDrawer()
                         );
                         hitColor = bloodStarHeat;
                         hitEffect = new Effect(50, e -> {
@@ -3082,47 +2675,21 @@ public class TurretBlock {
                         bulletInterval = 3f;
                         intervalBullet = new NHPointBulletType() {{
                             behavior(
-                                    new LightningBehavior(),
-                                    new DamageConfig() {{
-                                        damage = 60;
-                                    }},
+                                    new DamageConfig(60f),
                                     new LightningConfig() {{
                                         lightningColor = bloodStarHeat;
                                         lightningLength = 4;
                                         lightningLengthRand = 15;
-                                    }}
+                                    }},
+                                    new LightningBehavior()
                             );
                             trailColor = hitColor = lightColor = bloodStarHeat;
                         }};
-
-                        behavior(new BulletBehavior() {
-                            @Override
-                            public void draw(BulletType type, Bullet b) {
-                                float f = Mathf.curve(b.fout(), 0, 0.05f);
-                                float f2 = Mathf.curve(b.fin(), 0, 0.1f);
-                                Draw.color(((BasicBulletType) type).backColor);
-
-                                float fi = Mathf.randomSeed(b.id, 360f);
-
-                                for (int i : Mathf.signs) {
-                                    DrawFunc.tri(b.x, b.y, 3 * f2 * f, 60 * f2 * f, fi + (i + 1) * 90 + Time.time * 2);
-                                    DrawFunc.tri(b.x, b.y, 3 * f2 * f, 35 * f2 * f, fi + (i + 1) * 90 - Time.time * 2 + 90);
-                                }
-                            }
-
-                            @Override
-                            public boolean replaceDraw() {
-                                return true;
-                            }
-                        });
                     }
             });
-            ammoTypes.get(NHItems.thermoCorePositive).shootPattern = new ShootSpread() {{
-                firstShotDelay = 90f;
-                shots = 3;
-                shootCone = 30f;
-                shotDelay = 15f;
-            }};
+
+            coolant = consumeCoolant(0.2f);
+            consumePowerCond(12f, TurretBuild::isActive);
         }};
 
         concentration = new ContinuousOverheatTurret("concentration") {{
@@ -3132,22 +2699,36 @@ public class TurretBlock {
                     NHItems.seniorProcessor, 200
             ));
 
+            size = 5;
+            range = 75 * 8f;
+            scaledHealth = 300;
+            armor = 10;
+            shootWarmupSpeed = 0.08f;
+            shootCone = 360f;
+            aimChangeSpeed = 1.75f;
+            rotateSpeed = 1.45f;
+            shootY = 16f;
+            minWarmup = 0.8f;
+            warmupMaintainTime = 45;
+            shootWarmupSpeed /= 2;
+            loopSoundVolume = 1f;
+
+            canOverdrive = false;
+            outlineColor = Pal.darkOutline;
+            shootSound = Sounds.none;
+            loopSound = NHSounds.largeBeam;
+            unitSort = NHUnitSorts.slowest;
+
             shootType = new NHPointBulletType() {{
                 behavior(
-                        new DamageConfig() {{
-                            damage = 500;
+                        new DamageConfig(500f) {{
                             shieldDamageMultiplier = 2f;
                             buildingDamageMultiplier = 0.5f;
                         }},
+                        new StatusConfig(NHStatusEffects.emp3, 60f),
+                        new RangeConfig(75 * 8),
                         new UpgradePointLaserBehavior(),
-                        new UpgradePointLaserDrawer(),
-                        new StatusConfig() {{
-                            status = NHStatusEffects.emp3;
-                            statusDuration = 60;
-                        }},
-                        new RangeConfig() {{
-                            range = 75 * 8;
-                        }}
+                        new UpgradePointLaserDrawer()
                 );
                 hitEffect = FxPresets.hitSpark;
                 damageInterval = 6;
@@ -3181,106 +2762,77 @@ public class TurretBlock {
                 }});
             }};
 
-            shootSound = Sounds.none;
-            loopSoundVolume = 1f;
-            loopSound = NHSounds.largeBeam;
-
-            shootWarmupSpeed = 0.08f;
-            shootCone = 360f;
-
-            aimChangeSpeed = 1.75f;
-            rotateSpeed = 1.45f;
-            canOverdrive = false;
-
-            shootY = 16f;
-            minWarmup = 0.8f;
-            warmupMaintainTime = 45;
-            shootWarmupSpeed /= 2;
-            outlineColor = Pal.darkOutline;
-            size = 5;
-            range = 75 * 8f;
-            scaledHealth = 300;
-            armor = 10;
-
-            unitSort = NHUnitSorts.slowest;
-
             consumePower(16);
             consumeLiquid(NHLiquids.xenFluid, 12f / 60f);
         }};
 
         executor = new ItemTurret("executor") {{
-            size = 6;
-            health = 15200;
-            armor = 10;
             requirements(Category.turret, BuildVisibility.shown, with(
                     NHItems.irayrondPanel, 650,
                     Items.tungsten, 375,
                     NHItems.seniorProcessor, 150,
                     NHItems.multipleSteel, 400
             ));
+
+            size = 6;
+            health = 15200;
+            armor = 10;
+            maxAmmo = 80;
+            ammoPerShot = 8;
+            xRand = 1;
+            velocityRnd = 0.08f;
+            reload = 16;
+            shootCone = 50f;
+            rotateSpeed = 2.5f;
+            range = 440f;
+            inaccuracy = 1;
+            recoil = 4f;
+
+            canOverdrive = false;
+            heatColor = TurretBullets.executor_thermoCorePositive.lightColor;
+            shootSound = NHSounds.shootThermo4;
+
             ammo(
                     NHItems.thermoCorePositive, TurretBullets.executor_thermoCorePositive,
                     NHItems.thermoCoreNegative, TurretBullets.executor_thermoCoreNegative,
                     NHItems.fusionEnergy, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 520f;
+                                new DamageConfig(520f) {{
                                     hitShake = despawnShake = 4f;
-
-
                                 }},
-                                new HomingConfig() {{
-                                    homingPower = 0.07f;
-                                    homingRange = 520f;
-                                    homingDelay = 18f;
-                                }},
-                                new PierceConfig() {{
-                                    pierce = true;
+                                new HomingConfig(18f, 0.07f, 520f),
+                                new PierceConfig(true, 3) {{
                                     pierceBuilding = true;
-                                    pierceCap = 3;
                                 }},
                                 new MotionConfig(5f, 60f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 2f;
-                                }},
-                                new DrawConfig() {{
-                                    sprite = NHBullets.CIRCLE_BOLT;
-                                    width = height = 10f;
+                                new ShootConfig(0f, 2f),
+                                new DrawConfig(10f, 10f, NHBullets.CIRCLE_BOLT) {{
                                     drawSize = 500f;
                                     shrinkX = shrinkY = 0f;
                                     backColor = NHItems.fusionEnergy.color.cpy().lerp(Color.valueOf("ffb347"), 0.6f);
                                     frontColor = Color.white;
                                 }},
-                                new LightRenderConfig() {{
+                                new LightConfig(NHItems.fusionEnergy.color.cpy().lerp(Color.valueOf("ffb347"), 0.6f)) {{
                                     lightRadius = 65f;
                                     lightOpacity = 0.65f;
-                                    lightColor = NHItems.fusionEnergy.color.cpy().lerp(Color.valueOf("ffb347"), 0.6f);
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.fusionEnergy.color.cpy().lerp(Color.valueOf("ffb347"), 0.6f);
+                                new TrailConfig(18, 2.4f, NHItems.fusionEnergy.color.cpy().lerp(Color.valueOf("ffb347"), 0.6f)) {{
                                     trailEffect = Fx.none;
                                     trailChance = 0f;
-                                    trailLength = 18;
-                                    trailWidth = 2.4f;
                                 }},
                                 new SoundConfig() {{
                                     hitSound = Sounds.explosion;
                                     despawnSound = Sounds.explosion;
                                 }},
-                                new AccelBehavior(3.5f, 7f, 0.05f, 0.7f),
-                                new SplashConfig() {{
-                                    splashDamage = damage * 0.35f;
-                                    splashDamageRadius = 36f;
+                                new SplashConfig(182f, 36f) {{
                                     scaledSplashDamage = true;
                                 }},
-                                new LightningConfig() {{
+                                new LightningConfig(2, 260f) {{
                                     lightningColor = NHItems.fusionEnergy.color.cpy().lerp(Color.valueOf("ffb347"), 0.6f);
-                                    lightning = 2;
                                     lightningLength = 6;
                                     lightningLengthRand = 10;
-                                    lightningDamage = damage * 0.5f;
-                                    lightningCone = 360f;
-                                }}
+                                }},
+                                new AccelBehavior(3.5f, 7f, 0.05f, 0.7f)
                         );
                         shootEffect = FxBuilder.shootCircleSmall(backColor);
                         smokeEffect = Fx.none;
@@ -3289,64 +2841,40 @@ public class TurretBlock {
                     }},
                     NHItems.darkEnergy, new NHBasicBulletType() {{
                         behavior(
-                                new DamageConfig() {{
-                                    damage = 380f;
+                                new DamageConfig(380f) {{
                                     hitShake = despawnShake = 5f;
-
-
                                 }},
-                                new HomingConfig() {{
-                                    homingPower = 0.14f;
-                                    homingRange = 620f;
-                                    homingDelay = 22f;
-                                }},
-                                new PierceConfig() {{
-                                    pierce = true;
-                                    pierceCap = 3;
-                                }},
+                                new HomingConfig(22f, 0.14f, 620f),
+                                new PierceConfig(true, 3),
                                 new MotionConfig(4.6f, 92f),
-                                new ShootConfig() {{
-                                    ammoMultiplier = 3f;
-                                }},
-                                new DrawConfig() {{
-                                    sprite = "bullet";
-                                    width = 12f;
-                                    height = 30f;
+                                new ShootConfig(0f, 3f),
+                                new DrawConfig(12f, 30f) {{
                                     drawSize = 600f;
                                     shrinkX = shrinkY = 0f;
                                     backColor = NHItems.darkEnergy.color;
-                                    frontColor = NHColor.darkEnrFront;
+                                    frontColor = NHColor.darkEnergyFront;
                                 }},
-                                new LightRenderConfig() {{
+                                new LightConfig(NHItems.darkEnergy.color) {{
                                     lightRadius = 70f;
                                     lightOpacity = 0.65f;
-                                    lightColor = NHItems.darkEnergy.color;
                                 }},
-                                new TrailConfig() {{
-                                    trailColor = NHItems.darkEnergy.color;
+                                new TrailConfig(22, 1.8f, NHItems.darkEnergy.color) {{
                                     trailEffect = Fx.none;
                                     trailChance = 0f;
-                                    trailLength = 22;
-                                    trailWidth = 1.8f;
                                 }},
                                 new SoundConfig() {{
                                     hitSound = Sounds.explosion;
                                     despawnSound = Sounds.explosion;
                                 }},
-                                new AccelBehavior(3.4f, 7f, 0.08f, 0.78f),
-                                new SplashConfig() {{
-                                    splashDamage = damage * 0.6f;
-                                    splashDamageRadius = 68f;
+                                new SplashConfig(228f, 68f) {{
                                     scaledSplashDamage = true;
                                 }},
-                                new LightningConfig() {{
+                                new LightningConfig(3, 209f) {{
                                     lightningColor = NHItems.darkEnergy.color;
-                                    lightning = 3;
                                     lightningLength = 8;
                                     lightningLengthRand = 14;
-                                    lightningDamage = damage * 0.55f;
-                                    lightningCone = 360f;
-                                }}
+                                }},
+                                new AccelBehavior(3.4f, 7f, 0.08f, 0.78f)
                         );
                         shootEffect = FxBuilder.shootCircleSmall(backColor);
                         smokeEffect = Fx.none;
@@ -3365,65 +2893,46 @@ public class TurretBlock {
                 shotDelay = 4f;
             }};
 
-            canOverdrive = false;
-            maxAmmo = 80;
-            ammoPerShot = 8;
-            xRand = 1;
-            velocityRnd = 0.08f;
-            reload = 16;
-            shootCone = 50f;
-            rotateSpeed = 2.5f;
-            range = 440f;
-            inaccuracy = 1;
-            heatColor = TurretBullets.executor_thermoCorePositive.lightColor;
-            recoil = 4f;
-            shootSound = NHSounds.shootThermo4;
             coolant = new ConsumeCoolant(0.25f);
         }};
 
         ancientArtillery = new CaptureableTurret("ancient-artillery") {
             {
-                size = 8;
-                destructible = false;
-
-                health = 45000;
-                armor = 120;
-
-                lightColor = NHColor.ancientLightMid;
-                clipSize = 8 * 24;
-
-                outlineColor = Pal.darkOutline;
                 requirements(Category.turret, BuildVisibility.shown, with(
                         NHItems.ancimembrane, 1200,
                         NHItems.seniorProcessor, 300
                 ));
 
+                size = 8;
+                health = 45000;
+                armor = 120;
+                clipSize = 8 * 24;
                 warmupMaintainTime = 90f;
                 shootWarmupSpeed /= 5f;
                 minWarmup = 0.9f;
                 shootCone = 15f;
                 rotateSpeed = 0.325f;
-                canOverdrive = false;
-                ammo(NHItems.fusionEnergy, TurretBullets.ancientArtillery_fusionEnergy);
-                ammoTypes.get(NHItems.fusionEnergy).shootPattern = new ShootPattern();
-
                 ammoPerShot = 12;
                 maxAmmo = 180;
-
                 range = 1200;
                 trackingRange = range * 1.2f;
                 reload = 120;
-
-                unitSort = NHUnitSorts.slowest;
-
                 shake = 7;
                 recoil = 3;
                 shootY = -13.5f;
+
+                destructible = false;
+                lightColor = NHColor.ancientLightMid;
+                outlineColor = Pal.darkOutline;
+                canOverdrive = false;
+                unitSort = NHUnitSorts.slowest;
                 shootSound = NHSounds.shootFlak1;
+                enableDrawStatus = false;
+
+                ammo(NHItems.fusionEnergy, TurretBullets.ancientArtillery_fusionEnergy);
+                ammoTypes.get(NHItems.fusionEnergy).shootPattern = new ShootPattern();
 
                 consumePowerCond(5, TurretBuild::isActive);
-
-                enableDrawStatus = false;
 
                 drawer = new DrawTurret("ancient-artillery") {{
                     parts.addAll(
@@ -3590,22 +3099,33 @@ public class TurretBlock {
         };
 
         endOfEra = new ItemTurret("end-of-era") {{
+            requirements(Category.turret, BuildVisibility.shown, with(NHItems.nodexPlate, 1500));
+
             recoil = 5f;
-            armor = 15;
-
-            shootCone = 15f;
-            squareSprite = false;
-
-            unitSort = UnitSorts.strongest;
-
+            shootCone = 12f;
             warmupMaintainTime = 50f;
-            coolant = consume(new ConsumeLiquid(NHLiquids.antiMatter, 20f / 60f));
+            shootWarmupSpeed = 0.035f;
             coolantMultiplier = 2.5f;
+            rotateSpeed = 0.75f;
+            ammoPerShot = 4;
+            maxAmmo = 20;
+            size = 8;
+            health = 28000;
+            armor = 15f;
+            reload = 420f;
+            range = 800f;
+            trackingRange = range * 1.4f;
+            inaccuracy = 0f;
 
+            squareSprite = false;
+            unitSort = UnitSorts.strongest;
             moveWhileCharging = false;
             canOverdrive = false;
-
-            shootWarmupSpeed = 0.035f;
+            outlineColor = Pal.darkOutline;
+            chargeSound = NHSounds.railGunCharge;
+            hasItems = true;
+            heatColor = NHColor.darkEnergy;
+            shootSound = Sounds.shootMeltdown;
 
             drawer = new DrawTurret() {{
                 parts.add(new RegionPart("-charger") {{
@@ -3629,14 +3149,14 @@ public class TurretBlock {
                         moveRot = 12.5f;
                         moveY = 14f;
                         moveX = 4f;
-                        heatColor = NHColor.darkEnrColor;
+                        heatColor = NHColor.darkEnergy;
                         progress = PartProgress.warmup;
                     }});
                 }}, new RegionPart("-shooter") {{
                     outline = true;
                     layerOffset = 0.001f;
                     moveY = -12f;
-                    heatColor = NHColor.darkEnrColor;
+                    heatColor = NHColor.darkEnergy;
                     progress = PartProgress.warmup.blend(PartProgress.recoil, 0.5f);
                 }});
             }};
@@ -3645,20 +3165,15 @@ public class TurretBlock {
                 firstShotDelay = FxPresets.darkEnergyChargeBegin.lifetime;
             }};
 
-            outlineColor = Pal.darkOutline;
-
-            chargeSound = NHSounds.railGunCharge;
-
-            requirements(Category.turret, BuildVisibility.shown, with(NHItems.nodexPlate, 1500));
             ammo(
                     NHItems.darkEnergy, TurretBullets.endOfEra_darkEnergy,
                     NHItems.nodexPlate, new BulletType() {{
                         hittable = false;
-                        hitColor = lightColor = trailColor = NHColor.darkEnrFront;
+                        hitColor = lightColor = trailColor = NHColor.darkEnergyFront;
                         ammoMultiplier = 1f;
                         spawnUnit = AirRaidBullets.endOfEra_airRaidMissile;
-                        chargeEffect = FxBuilder.railShoot(NHColor.darkEnrColor, 800f, 18, FxPresets.darkEnergyChargeBegin.lifetime, 25);
-                        shootEffect = FxBuilder.instShoot(NHColor.darkEnrColor, NHColor.darkEnrFront);
+                        chargeEffect = FxBuilder.railShoot(NHColor.darkEnergy, 800f, 18, FxPresets.darkEnergyChargeBegin.lifetime, 25);
+                        shootEffect = FxBuilder.instShoot(NHColor.darkEnergy, NHColor.darkEnergyFront);
                         smokeEffect = new Effect(180f, 300f, b -> {
                             float intensity = 2f;
 
@@ -3694,37 +3209,79 @@ public class TurretBlock {
                 shotDelay = 12f;
             }};
 
-            shootCone = 12f;
-            rotateSpeed = 0.75f;
-            ammoPerShot = 4;
-            maxAmmo = 20;
-            size = 8;
-            health = 28000;
-            armor = 15f;
-            hasItems = true;
-            heatColor = NHColor.darkEnrColor;
+            coolant = consume(new ConsumeLiquid(NHLiquids.antiMatter, 20f / 60f));
             consumePower(30f);
-            reload = 420f;
-            range = 800f;
-            trackingRange = range * 1.4f;
-            inaccuracy = 0f;
-            shootSound = Sounds.shootMeltdown;
         }};
 
         eternity = new ItemTurret("eternity") {{
+            requirements(Category.turret, BuildVisibility.shown, with(
+                    NHItems.hadronicomp, 2500,
+                    NHItems.hyperProcessor, 2500,
+                    NHItems.darkEnergy, 2000
+            ));
+
             armor = 30;
             size = 16;
             outlineRadius = 7;
             range = 1200;
-            heatColor = NHColor.darkEnrColor;
-            unitSort = NHUnitSorts.regionalHPMaximum_All;
-
-            coolant = consume(new ConsumeLiquid(NHLiquids.antiMatter, 1));
+            inaccuracy = 0;
+            ammoPerShot = 40;
+            coolantMultiplier = 0.8f;
+            rotateSpeed = 0.25f;
+            recoil = 18f;
+            shake = 80f;
+            health = 800000;
+            shootCone = 5f;
+            maxAmmo = 80;
+            reload = 1800f;
             liquidCapacity = 120;
-            coolantMultiplier = 2.5f;
-
             buildCostMultiplier *= 2;
+
+            heatColor = NHColor.darkEnergy;
+            unitSort = NHUnitSorts.regionalHPMaximum_All;
             canOverdrive = false;
+            shootSound = Sounds.shootCorvus;
+
+            float chargeCircleFrontRad = 12f;
+
+            shootEffect = new Effect(120f, 2000f, e -> {
+                float scl = 1f;
+                if (e.data instanceof Float) scl *= (float) e.data;
+                Draw.color(heatColor, Color.white, e.fout() * 0.25f);
+
+                float rand = Mathf.randomSeed(e.id, 60f);
+                float extend = Mathf.curve(e.fin(Interp.pow10Out), 0.075f, 1f) * scl;
+                float rot = e.fout(Interp.pow10In);
+
+                for (int i : Mathf.signs) {
+                    DrawFunc.tri(e.x, e.y, chargeCircleFrontRad * 1.2f * e.foutpowdown() * scl, 200 + 500 * extend,
+                            e.rotation + (90 + rand) * rot + 90 * i - 45);
+                }
+
+                for (int i : Mathf.signs) {
+                    DrawFunc.tri(e.x, e.y, chargeCircleFrontRad * 1.2f * e.foutpowdown() * scl, 200 + 500 * extend,
+                            e.rotation + (90 + rand) * rot + 90 * i + 45);
+                }
+            });
+
+            smokeEffect = new Effect(50, e -> {
+                Draw.color(heatColor);
+                Lines.stroke(e.fout() * 5f);
+                Lines.circle(e.x, e.y, e.fin() * 300);
+                Lines.stroke(e.fout() * 3f);
+                Lines.circle(e.x, e.y, e.fin() * 180);
+                Lines.stroke(e.fout() * 3.2f);
+                Angles.randLenVectors(e.id, 30, 18 + 80 * e.fin(), (x, y) -> {
+                    lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), e.fslope() * 14 + 5);
+                });
+                Draw.color(Color.white);
+                Drawf.light(e.x, e.y, e.fout() * 120, heatColor, 0.7f);
+            });
+
+            ammo(NHItems.darkEnergy, TurretBullets.eternity_darkEnergy);
+
+            shoot = new ShootPattern();
+
             drawer = new DrawTurret() {{
                 parts.add(
                         new RegionPart("-side") {{
@@ -3762,7 +3319,7 @@ public class TurretBlock {
 
                 parts.add(new ArcCharge() {{
                     progress = PartProgress.smoothReload.inv().curve(Interp.pow5Out);
-                    color = NHColor.darkEnrColor;
+                    color = NHColor.darkEnergy;
                     chargeY = t -> -35f;
                     shootY = t -> 90 * curve.apply(1 - t.smoothReload);
                 }});
@@ -3935,65 +3492,8 @@ public class TurretBlock {
                     super.onRemoved();
                 }
             };
-            shoot = new ShootPattern();
-            inaccuracy = 0;
-
-            ammoPerShot = 40;
-            coolantMultiplier = 0.8f;
-            rotateSpeed = 0.25f;
-
-            float chargeCircleFrontRad = 12f;
-
-            shootEffect = new Effect(120f, 2000f, e -> {
-                float scl = 1f;
-                if (e.data instanceof Float) scl *= (float) e.data;
-                Draw.color(heatColor, Color.white, e.fout() * 0.25f);
-
-                float rand = Mathf.randomSeed(e.id, 60f);
-                float extend = Mathf.curve(e.fin(Interp.pow10Out), 0.075f, 1f) * scl;
-                float rot = e.fout(Interp.pow10In);
-
-                for (int i : Mathf.signs) {
-                    DrawFunc.tri(e.x, e.y, chargeCircleFrontRad * 1.2f * e.foutpowdown() * scl, 200 + 500 * extend,
-                            e.rotation + (90 + rand) * rot + 90 * i - 45);
-                }
-
-                for (int i : Mathf.signs) {
-                    DrawFunc.tri(e.x, e.y, chargeCircleFrontRad * 1.2f * e.foutpowdown() * scl, 200 + 500 * extend,
-                            e.rotation + (90 + rand) * rot + 90 * i + 45);
-                }
-            });
-
-            smokeEffect = new Effect(50, e -> {
-                Draw.color(heatColor);
-                Lines.stroke(e.fout() * 5f);
-                Lines.circle(e.x, e.y, e.fin() * 300);
-                Lines.stroke(e.fout() * 3f);
-                Lines.circle(e.x, e.y, e.fin() * 180);
-                Lines.stroke(e.fout() * 3.2f);
-                Angles.randLenVectors(e.id, 30, 18 + 80 * e.fin(), (x, y) -> {
-                    lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), e.fslope() * 14 + 5);
-                });
-                Draw.color(Color.white);
-                Drawf.light(e.x, e.y, e.fout() * 120, heatColor, 0.7f);
-            });
-
-            recoil = 18f;
-            shake = 80f;
-            shootSound = Sounds.shootCorvus;
-            health = 800000;
-            shootCone = 5f;
-            maxAmmo = 80;
+            coolant = consume(new ConsumeLiquid(NHLiquids.antiMatter, 1));
             consumePowerCond(800f, TurretBuild::isActive);
-            reload = 1800f;
-
-            ammo(NHItems.darkEnergy, TurretBullets.eternity_darkEnergy);
-
-            requirements(Category.turret, BuildVisibility.shown, with(
-                    NHItems.hadronicomp, 2500,
-                    NHItems.hyperProcessor, 2500,
-                    NHItems.darkEnergy, 2000
-            ));
         }};
 
     }

@@ -1,26 +1,15 @@
 package newhorizon.expand.bullets.type.raid;
 
-import newhorizon.expand.bullets.drawer.*;
-
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-
 import arc.struct.Seq;
 import mindustry.entities.Mover;
 import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
 import mindustry.gen.Bullet;
 import mindustry.gen.Entityc;
+import newhorizon.content.bullets.*;
 import newhorizon.expand.logic.RaidBulletUtil;
-import newhorizon.content.bullets.AirRaidBullets;
-import newhorizon.content.bullets.RaidBullets;
-import newhorizon.content.bullets.SpecialBullets;
-import newhorizon.content.bullets.TurretBullets;
-import newhorizon.content.bullets.UnitBullets;
 
-public class RandomRaidBulletType extends BasicRaidBulletType {
+public class RandomRaidBulletType extends BulletType {
     public static final float proxySpeed = 10f;
     public static final float proxyLifetime = 120f;
     public static final Seq<BulletType> pool = new Seq<>();

@@ -1,89 +1,44 @@
 package newhorizon.content.weapons;
 
-import newhorizon.expand.bullets.*;
-
-
-import arc.Core;
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.Angles;
-import arc.math.Interp;
-import arc.math.Mathf;
-import arc.math.Rand;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.Time;
-import arc.util.Tmp;
-import arc.util.pooling.Pools;
-import mindustry.Vars;
-import mindustry.entities.Effect;
-import mindustry.graphics.Pal;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.NHSetting;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.graphic.DrawFunc;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.*;
-
-import static mindustry.Vars.*;
-
+import arc.func.Cons;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
+import arc.graphics.g2d.Lines;
+import arc.math.Interp;
 import arc.math.geom.Vec2;
-import mindustry.content.StatusEffects;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.graphics.Drawf;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.EffectWrapper;import arc.func.Cons;
-
 import mindustry.content.Fx;
-import mindustry.entities.*;
-import mindustry.entities.abilities.*;
-import mindustry.entities.bullet.*;
-import mindustry.entities.part.HaloPart;
+import mindustry.content.StatusEffects;
+import mindustry.entities.Effect;
+import mindustry.entities.bullet.BulletType;
+import mindustry.entities.bullet.ShrapnelBulletType;
+import mindustry.entities.effect.MultiEffect;
 import mindustry.entities.part.RegionPart;
-import mindustry.entities.pattern.*;
+import mindustry.entities.pattern.ShootPattern;
+import mindustry.entities.pattern.ShootSpread;
 import mindustry.entities.units.WeaponMount;
-import mindustry.gen.*;
-import mindustry.graphics.Layer;
+import mindustry.gen.Sounds;
+import mindustry.gen.Unit;
 import mindustry.type.Weapon;
 import mindustry.type.weapons.PointDefenseWeapon;
-
+import newhorizon.NHSetting;
 import newhorizon.NewHorizon;
 import newhorizon.content.*;
 import newhorizon.content.bullets.UnitBullets;
-import newhorizon.content.bullets.WeaponBullets;
 import newhorizon.content.weapons.special.MainCannonWeapon;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
+import newhorizon.expand.bullets.BulletBehavior;
+import newhorizon.expand.bullets.behavior.common.ChainBehavior;
+import newhorizon.expand.bullets.behavior.common.UltFireSpreadBehavior;
+import newhorizon.expand.bullets.behavior.laser.SapLaserBehavior;
+import newhorizon.expand.bullets.behavior.point.PosLightningBehavior;
 import newhorizon.expand.bullets.drawer.AdaptLaserDrawer;
-import newhorizon.expand.entities.UltFire;
+import newhorizon.expand.bullets.type.DelayedPointBulletType;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.type.NHLaserBulletType;
+import newhorizon.expand.bullets.type.NHPointBulletType;
+import newhorizon.util.func.NHInterp;
+import newhorizon.util.game.PosLightning;
+import newhorizon.util.graphic.EffectWrapper;
 
 public class NHWeapons {
     public static Weapon
@@ -190,28 +145,33 @@ public class NHWeapons {
 
                     fragBullets = 2;
                     fragBullet =
-                            new ChainBulletType(80) {{
-                                length = 0;
+                            new NHBasicBulletType(0.01f, 80f) {{
+                                effect(1f);
+                                instantDisappear = true;
                                 collidesAir = collidesGround = true;
-                                quietShoot = true;
                                 hitColor = NHColor.ancientLightMid;
                                 lightColor =
                                         lightningColor =
                                                 trailColor =
                                                         NHColor
                                                                 .lightSkyMiddle;
-                                thick = 7f;
-                                maxHit = 3;
                                 hitEffect = FxPresets.lightningHitSmall;
-                                effectController =
-                                        (t, f) -> {
-                                            DelayedPointBulletType.laser.at(
-                                                    f.getX(),
-                                                    f.getY(),
-                                                    thick,
-                                                    hitColor,
-                                                    new Vec2().set(t));
-                                        };
+
+                                behavior(new ChainBehavior() {{
+                                    length = 0;
+                                    quietShoot = true;
+                                    thick = 7f;
+                                    maxHit = 3;
+                                    effectController =
+                                            (t, f) -> {
+                                                DelayedPointBulletType.laser.at(
+                                                        f.getX(),
+                                                        f.getY(),
+                                                        thick,
+                                                        hitColor,
+                                                        new Vec2().set(t));
+                                            };
+                                }});
                             }};
 
                     shootEffect =
@@ -361,12 +321,8 @@ public class NHWeapons {
                     drag = 0.015f;
                     hitShake = 2f;
                     hitSound = Sounds.explosion;
-                }
 
-                @Override
-                public void hit(Bullet b) {
-                    super.hit(b);
-                    UltFire.createChance(b, 12, 0.05f);
+                    behavior(new UltFireSpreadBehavior(12f, 0.05f));
                 }
             };
         }

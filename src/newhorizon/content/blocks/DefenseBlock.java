@@ -1,47 +1,21 @@
 package newhorizon.content.blocks;
 
-import arc.Core;
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.Angles;
-import arc.math.Interp;
-import arc.math.Rand;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.math.geom.Vec2;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.Time;
-import arc.util.Tmp;
-import arc.util.pooling.Pools;
-import mindustry.Vars;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.graphics.Pal;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
+import arc.math.Angles;
+import arc.math.Interp;
 import arc.math.Mathf;
+import arc.math.Rand;
+import mindustry.Vars;
 import mindustry.content.Fx;
 import mindustry.content.Items;
 import mindustry.content.StatusEffects;
 import mindustry.entities.Effect;
 import mindustry.entities.Lightning;
+import mindustry.entities.bullet.FlakBulletType;
+import mindustry.entities.effect.MultiEffect;
 import mindustry.gen.Bullet;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
@@ -54,33 +28,21 @@ import mindustry.world.blocks.defense.ShieldWall;
 import mindustry.world.blocks.defense.Wall;
 import mindustry.world.consumers.ConsumeCoolant;
 import mindustry.world.draw.*;
-import newhorizon.NHSetting;
-import newhorizon.content.FxBuilder;
-import newhorizon.content.FxPresets;
-import newhorizon.content.NHColor;
-import newhorizon.content.NHItems;
-import newhorizon.content.NHLiquids;
-import newhorizon.content.NHStatusEffects;
+import newhorizon.content.*;
 import newhorizon.expand.block.commandable.AirRaider;
 import newhorizon.expand.block.commandable.BombLauncher;
-import newhorizon.expand.block.defence.AdaptRegenProjector;
-import newhorizon.expand.block.defence.AdaptWall;
-import newhorizon.expand.block.defence.ChargeWall;
-import newhorizon.expand.block.defence.FireExtinguisher;
-import newhorizon.expand.block.defence.LaserWallBlock;
-import newhorizon.expand.block.defence.QuantumVortexProjector;
-import newhorizon.expand.block.defence.ShieldGenerator;
-import newhorizon.expand.block.defence.ShockwaveGenerator;
+import newhorizon.expand.block.defence.*;
+import newhorizon.expand.bullets.behavior.common.AmbientLightningBehavior;
 import newhorizon.expand.bullets.behavior.common.LightningLinkerPreset;
+import newhorizon.expand.bullets.drawer.LayerCircleDrawer;
+import newhorizon.expand.bullets.drawer.SurroundDrawer;
 import newhorizon.expand.bullets.type.NHBasicBulletType;
-import mindustry.entities.bullet.FlakBulletType;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.OptionalMultiEffect;
 
 import static arc.graphics.g2d.Draw.color;
+import static arc.graphics.g2d.Lines.circle;
 import static arc.graphics.g2d.Lines.stroke;
+import static arc.math.Angles.randLenVectors;
 import static mindustry.Vars.renderer;
 import static mindustry.type.ItemStack.with;
 
@@ -181,7 +143,7 @@ public class DefenseBlock {
             shieldHealth = 1000f;
             breakCooldown = 30f * 10f;
             regenSpeed = 5f;
-            glowColor = NHColor.darkEnrColor.cpy().lerp(NHColor.lightSkyFront, 0.3f).a(0.5f);
+            glowColor = NHColor.darkEnergy.cpy().lerp(NHColor.lightSkyFront, 0.3f).a(0.5f);
             consumePower(8f / 60f);
             crushDamageMultiplier = 0.05f;
 
@@ -229,7 +191,7 @@ public class DefenseBlock {
             shieldHealth = 1200f * healthMult2;
             breakCooldown = 30f * 10f;
             regenSpeed = 5f * healthMult2;
-            glowColor = NHColor.darkEnrColor.cpy().lerp(NHColor.lightSkyFront, 0.3f).a(0.5f);
+            glowColor = NHColor.darkEnergy.cpy().lerp(NHColor.lightSkyFront, 0.3f).a(0.5f);
             consumePower(8f / 60f * healthMult2);
 
             armor = 30f;
@@ -473,19 +435,19 @@ public class DefenseBlock {
             generateLiLen = 12;
             generateLenRand = 20;
             gettingBoltNum = 1;
-            lightningColor = NHColor.darkEnrColor;
+            lightningColor = NHColor.darkEnergy;
             generateEffect = new MultiEffect(new Effect(40f, 600, e -> {
-                color(NHColor.darkEnrColor);
+                color(NHColor.darkEnergy);
                 stroke(e.fout() * 3.7f);
                 circle(e.x, e.y, e.fin(Interp.pow3Out) * 240 + 15);
                 rand.setSeed(e.id);
                 randLenVectors(e.id, 12, 8 + 60 * e.fin(Interp.pow5Out), (x, y) ->
                         Fill.circle(e.x + x, e.y + y, e.fout(Interp.circleIn) * (6f + rand.random(6f)))
                 );
-                Drawf.light(e.x, e.y, e.fout() * 320f, NHColor.darkEnrColor, 0.7f);
-            }), FxBuilder.circleOut(NHColor.darkEnrColor, 120f));
+                Drawf.light(e.x, e.y, e.fout() * 320f, NHColor.darkEnergy, 0.7f);
+            }), FxBuilder.circleOut(NHColor.darkEnergy, 120f));
             acceptEffect = new Effect(20f, e -> {
-                color(NHColor.darkEnrColor);
+                color(NHColor.darkEnergy);
                 randLenVectors(e.id, 3, 5 + 30 * e.fin(), (x, y) -> Fill.circle(e.x + x, e.y + y, e.fout() * 4f));
             });
             //blastSound = Sounds.explosionbig;
@@ -498,7 +460,7 @@ public class DefenseBlock {
             consumeItem(NHItems.zeta, 3);
 
             drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawArcSmelt() {{
-                midColor = flameColor = NHColor.darkEnrColor;
+                midColor = flameColor = NHColor.darkEnergy;
                 circleStroke = 1.125f;
                 circleSpace = 1.9f;
             }}, new DrawDefault());
@@ -523,8 +485,8 @@ public class DefenseBlock {
                 particles = 20;
                 particleSize = 2.6f;
                 particleRad = 7f;
-                flameColor = NHColor.darkEnrColor;
-                midColor = NHColor.darkEnrColor.cpy().lerp(Color.white, 0.1f);
+                flameColor = NHColor.darkEnergy;
+                midColor = NHColor.darkEnergy.cpy().lerp(Color.white, 0.1f);
             }}, new DrawDefault());
 
             size = 3;
@@ -534,7 +496,6 @@ public class DefenseBlock {
 
         bombLauncher = new BombLauncher("bomb-launcher") {{
             requirements(Category.defense, with(NHItems.multipleSteel, 100, NHItems.presstanium, 300, NHItems.juniorProcessor, 200, Items.surgeAlloy, 75));
-            //NHTechTree.add(Blocks.massDriver, this);
             size = 3;
             storage = 2;
 
@@ -606,36 +567,18 @@ public class DefenseBlock {
                             FxBuilder.blast(hitColor, splashDamageRadius * 0.8f),
                             FxBuilder.circleOut(hitColor, splashDamageRadius * 0.8f)
                     );
-                }
 
-                @Override
-                public void update(Bullet b) {
-                    super.update(b);
-
-                    if (NHSetting.enableDetails() && b.timer(1, 6)) for (int j = 0; j < 2; j++) {
-                        NHFunc.randFadeLightningEffect(b.x, b.y, Mathf.random(360), Mathf.random(7, 12), backColor, Mathf.chance(0.5));
-                    }
-                }
-
-                @Override
-                public void draw(Bullet b) {
-                    Draw.color(backColor);
-                    DrawFunc.surround(b.id, b.x, b.y, size * 1.45f, 14, 7, 11, (b.fin(NHInterp.parabola4Reversed) + 1f) / 2 * b.fout(0.1f));
-
-                    drawTrail(b);
-
-                    color(backColor);
-                    Fill.circle(b.x, b.y, size);
-
-                    Draw.z(FxPresets.EFFECT_MASK);
-                    color(frontColor);
-                    Fill.circle(b.x, b.y, size * 0.62f);
-                    Draw.z(FxPresets.EFFECT_BOTTOM);
-                    color(frontColor);
-                    Fill.circle(b.x, b.y, size * 0.66f);
-                    Draw.z(Layer.bullet);
-
-                    Drawf.light(b.x, b.y, size * 1.85f, backColor, 0.7f);
+                    behavior(new AmbientLightningBehavior());
+                    behavior(new SurroundDrawer() {{
+                        color = backColor;
+                        radius = 4.35f;
+                    }});
+                    behavior(new LayerCircleDrawer() {{
+                        outerColor = backColor;
+                        innerColor = frontColor;
+                        lightColor = backColor;
+                        circleRadius = 3f;
+                    }});
                 }
             };
 

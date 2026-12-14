@@ -3,7 +3,10 @@ package newhorizon.content.blocks;
 import mindustry.content.Items;
 import mindustry.type.Category;
 import mindustry.world.Block;
-import mindustry.world.draw.*;
+import mindustry.world.draw.DrawDefault;
+import mindustry.world.draw.DrawMulti;
+import mindustry.world.draw.DrawPlasma;
+import mindustry.world.draw.DrawRegion;
 import mindustry.world.meta.BuildVisibility;
 import newhorizon.content.FxPresets;
 import newhorizon.content.NHColor;
@@ -11,7 +14,6 @@ import newhorizon.content.NHItems;
 import newhorizon.content.NHLiquids;
 import newhorizon.expand.block.defence.HyperSpaceWarper;
 import newhorizon.expand.block.editor.UnitSpawner;
-import newhorizon.expand.block.special.JumpGate.JumpGateBuild;
 import newhorizon.expand.block.special.JumpGate;
 
 import static mindustry.type.ItemStack.with;
@@ -110,8 +112,8 @@ public class UnitBlock {
             completeEffect = FxPresets.square45_4_45;
 
             drawer = new DrawMulti(new DrawRegion("-bottom"), new DrawPlasma() {{
-                plasma1 = NHColor.darkEnrColor;
-                plasma2 = NHColor.darkEnr;
+                plasma1 = NHColor.darkEnergy;
+                plasma2 = NHColor.darkEnergyBack;
             }}, new DrawDefault());
 
             hasPower = hasItems = hasLiquids = true;

@@ -4,9 +4,7 @@ import arc.util.Time;
 import newhorizon.expand.logic.ParseUtil;
 import newhorizon.expand.logic.components.Action;
 
-import static mindustry.Vars.control;
-import static mindustry.Vars.headless;
-import static mindustry.Vars.tilesize;
+import static mindustry.Vars.*;
 
 public class CameraControlAction extends Action {
     public float worldX, worldY;

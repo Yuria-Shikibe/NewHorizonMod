@@ -9,11 +9,11 @@ import arc.math.Mathf;
 import arc.math.Rand;
 import arc.util.Time;
 import arc.util.Tmp;
+import mindustry.gen.Sounds;
 import mindustry.gen.WeatherState;
+import mindustry.graphics.Pal;
 import mindustry.type.Weather;
 import mindustry.world.meta.Attribute;
-import mindustry.graphics.Pal;
-import mindustry.gen.Sounds;
 import newhorizon.expand.weather.MatterStorm;
 import newhorizon.util.func.MathUtil;
 
@@ -55,7 +55,7 @@ public class NHWeathers {
             statusDuration = 15f;
             rotateBullets = true;
             buildingEmp = 0.4f;
-            textureColor = primaryColor = NHColor.darkEnrColor;
+            textureColor = primaryColor = NHColor.darkEnergy;
             secondaryColor = NHColor.lightSkyBack;
             bulletSpawnChance *= 1.5f;
         }};
@@ -125,7 +125,7 @@ public class NHWeathers {
             float pulse = MathUtil.timeValue(0.16f, 0.78f, pulsePeriod, pulseAngle);
             float alpha = pulse * alphaBase * lifeAlpha * intensity * opacity;
 
-            Draw.color(NHColor.darkEnrFront);
+            Draw.color(NHColor.darkEnergyFront);
             Draw.alpha(alpha);
 
             if ((i & 1) == 0) {

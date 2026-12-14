@@ -1,6 +1,5 @@
 package newhorizon.content.blocks;
 
-import newhorizon.expand.block.inner.LinkBlock;
 import newhorizon.expand.block.inner.PlaceholderBlock;
 
 /**

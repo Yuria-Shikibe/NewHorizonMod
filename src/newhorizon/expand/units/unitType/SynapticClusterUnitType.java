@@ -2,9 +2,9 @@ package newhorizon.expand.units.unitType;
 
 import arc.graphics.Color;
 import arc.graphics.Pixmap;
-import mindustry.graphics.MultiPacker;
 import mindustry.entities.units.AIController;
 import mindustry.gen.Unit;
+import mindustry.graphics.MultiPacker;
 import newhorizon.content.NHColor;
 import newhorizon.expand.units.advanced.SynapticNetworkRenderer;
 import newhorizon.expand.units.unitEntity.SynapticClusterEntity;

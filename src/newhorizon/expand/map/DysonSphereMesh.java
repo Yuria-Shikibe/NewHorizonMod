@@ -41,12 +41,12 @@ public class DysonSphereMesh extends PlanetMesh {
             @Override
             public void getColor(Vec3 position, Color out) {
                 if (cornerRange(position, 3)) {
-                    out.set(NHColor.darkEnrFront);
+                    out.set(NHColor.darkEnergyFront);
                 } else if (cornerRange(position, 5, 9)) {
                     out.set(Pal.darkerMetal);
                 } else if (!cornerRange(position, 9)) {
                     if (edgeRange(position, 3f)) {
-                        out.set(NHColor.darkEnrFront);
+                        out.set(NHColor.darkEnergyFront);
                     } else if (edgeRange(position, 5f)) {
                         out.set(Pal.darkerMetal);
                     } else {

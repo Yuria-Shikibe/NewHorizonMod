@@ -17,7 +17,6 @@ import arc.scene.ui.ScrollPane;
 import arc.scene.ui.Slider;
 import arc.scene.ui.layout.Stack;
 import arc.scene.ui.layout.Table;
-import arc.struct.ObjectMap;
 import arc.struct.IntSeq;
 import arc.struct.Seq;
 import arc.util.Align;
@@ -31,23 +30,19 @@ import mindustry.content.Items;
 import mindustry.content.StatusEffects;
 import mindustry.core.World;
 import mindustry.entities.Effect;
-import mindustry.entities.Fires;
 import mindustry.entities.bullet.BasicBulletType;
 import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
 import mindustry.gen.Building;
-import mindustry.gen.Bullet;
 import mindustry.gen.Icon;
 import mindustry.gen.Tex;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.io.TypeIO;
-import mindustry.ctype.UnlockableContent;
 import mindustry.type.Item;
 import mindustry.ui.Styles;
 import mindustry.ui.dialogs.BaseDialog;
-import mindustry.world.Tile;
 import mindustry.world.meta.BlockStatus;
 import mindustry.world.modules.ItemModule;
 import newhorizon.NewHorizon;
@@ -55,11 +50,12 @@ import newhorizon.content.FxBuilder;
 import newhorizon.content.FxPresets;
 import newhorizon.content.NHItems;
 import newhorizon.content.NHStatusEffects;
-import newhorizon.content.NHTechTree;
+import newhorizon.content.bullets.AirRaidBullets;
+import newhorizon.content.bullets.RaidBullets;
+import newhorizon.content.bullets.TurretBullets;
 import newhorizon.expand.bullets.behavior.common.AccelBehavior;
 import newhorizon.expand.bullets.behavior.common.LightningLinkerPreset;
-import newhorizon.expand.bullets.type.raid.BasicRaidBulletType;
-import newhorizon.expand.entities.UltFire;
+import newhorizon.expand.bullets.behavior.common.RaidBulletPreset;
 import newhorizon.expand.game.RaidLogic;
 import newhorizon.expand.game.RaidSync;
 import newhorizon.expand.logic.ThreatLevel;
@@ -70,15 +66,11 @@ import newhorizon.expand.logic.cutscene.types.RaidPreset;
 import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.OptionalMultiEffect;
 import newhorizon.util.ui.TableFunc;
-import newhorizon.content.bullets.AirRaidBullets;
-import newhorizon.content.bullets.RaidBullets;
-import newhorizon.content.bullets.TurretBullets;
 
 import static mindustry.Vars.*;
 import static newhorizon.NHVars.cutscene;
 import static newhorizon.NHVars.cutsceneUI;
 import static newhorizon.util.ui.TableFunc.LEN;
-import static newhorizon.util.ui.TableFunc.OFFSET;
 import static newhorizon.util.ui.TableFunc.ui;
 
 public class AirRaider extends CommandableBlock {
@@ -101,8 +93,6 @@ public class AirRaider extends CommandableBlock {
     public static final float DAMAGE_QUALITY_REF = 5.2f;
     public static final float SPLASH_QUALITY_REF = 4.5f;
     public static final float ACCEL_POWER = 1.55f;
-
-    private static final ObjectMap<Item, Integer> itemTechDepth = new ObjectMap<>();
 
     public final WeaponMode[] weapons = new WeaponMode[WEAPON_COUNT];
     public final SlotDef[] slotDefs = new SlotDef[SLOT_COUNT];
@@ -191,33 +181,6 @@ public class AirRaider extends CommandableBlock {
         slotDefs[3].allowed.set(shell);
     }
 
-    private static void ensureTechDepth() {
-        if (itemTechDepth.size > 0) return;
-        if (NHTechTree.itemProductionTree == null) return;
-        for (NHTechTree.ProductionNode root : NHTechTree.itemProductionTree) {
-            walkTech(root, 0);
-        }
-    }
-
-    private static void walkTech(NHTechTree.ProductionNode node, int depth) {
-        if (node == null || node.content == null) return;
-        UnlockableContent content = node.content;
-        if (content instanceof Item item) {
-            int prev = itemTechDepth.get(item, -1);
-            if (depth > prev) itemTechDepth.put(item, depth);
-        }
-        if (node.children != null) {
-            for (NHTechTree.ProductionNode child : node.children) {
-                walkTech(child, depth + 1);
-            }
-        }
-    }
-
-    public static int techDepth(Item item) {
-        ensureTechDepth();
-        return itemTechDepth.get(item, 0);
-    }
-
     public static int itemThreat(Item item) {
         if (item == null) return 0;
         int threat = 0;
@@ -226,8 +189,7 @@ public class AirRaider extends CommandableBlock {
                 threat = Math.max(threat, entry.key);
             }
         }
-        if (threat > 0) return Mathf.clamp(threat, 0, MAX_ITEM_THREAT);
-        return Mathf.clamp(techDepth(item), 0, MAX_ITEM_THREAT);
+        return Mathf.clamp(threat, 0, MAX_ITEM_THREAT);
     }
 
     public static float accel01(float x) {
@@ -758,7 +720,7 @@ public class AirRaider extends CommandableBlock {
                 copy.splashDamage = stats.splash;
                 copy.splashDamageRadius = stats.splashRadius;
                 copy.buildingDamageMultiplier = 1f;
-                if (copy instanceof BasicRaidBulletType) {
+                if (RaidBulletPreset.find(copy) != null) {
                     copy.damage = Math.max(stats.damage, stats.splash);
                 }
                 applyRaidLightning(copy, stats.lightning, stats.lightningLength, stats.lightningDamage);
@@ -865,7 +827,7 @@ public class AirRaider extends CommandableBlock {
                 }
             }
 
-            if (copy instanceof BasicRaidBulletType) {
+            if (RaidBulletPreset.find(copy) != null) {
                 copy.hitShake = copy.despawnShake = 8f + stats.size * 0.15f;
             }
             return copy;

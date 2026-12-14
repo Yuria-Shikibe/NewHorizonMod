@@ -1,22 +1,6 @@
 package newhorizon.content;
 
 
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.content.bullets.VanillaTurretBullets;
-import newhorizon.content.units.AirUnitTypes;
-import newhorizon.content.units.AncientUnitTypes;
-import newhorizon.content.units.NavyUnitTypes;
-
 import arc.Events;
 import arc.func.Cons;
 import arc.func.Intc;
@@ -44,13 +28,7 @@ import mindustry.game.EventType.BlockDestroyEvent;
 import mindustry.game.SpawnGroup;
 import mindustry.game.Teams;
 import mindustry.game.Waves;
-import mindustry.gen.BlockUnitUnit;
-import mindustry.gen.BlockUnitc;
-import mindustry.gen.Building;
-import mindustry.gen.Player;
-import mindustry.gen.Sounds;
-import mindustry.gen.Teamc;
-import mindustry.gen.Unit;
+import mindustry.gen.*;
 import mindustry.logic.LAccess;
 import mindustry.type.Item;
 import mindustry.type.ItemStack;
@@ -68,11 +46,18 @@ import mindustry.world.blocks.storage.CoreBlock;
 import mindustry.world.consumers.ConsumeCoolant;
 import mindustry.world.consumers.ConsumeItemFilter;
 import mindustry.world.consumers.ConsumeLiquid;
-import mindustry.world.consumers.ConsumePower;
 import mindustry.world.meta.*;
 import newhorizon.NHSetting;
+import newhorizon.content.bullets.VanillaTurretBullets;
+import newhorizon.content.units.AirUnitTypes;
+import newhorizon.content.units.AncientUnitTypes;
 import newhorizon.content.units.GroundUnitTypes;
+import newhorizon.content.units.NavyUnitTypes;
 import newhorizon.expand.ability.passive.PassiveShield;
+import newhorizon.expand.bullets.behavior.basic.ArtilleryBehavior;
+import newhorizon.expand.bullets.behavior.point.LightningBehavior;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.type.NHPointBulletType;
 import newhorizon.expand.logic.cutscene.ExtendedCutsceneZoom;
 
 import java.lang.reflect.Field;
@@ -400,7 +385,7 @@ public class NHPostProcess {
         for (Block block : content.blocks()) {
             if (block.name.startsWith("new-horizon")) {
                 block.shownPlanets.clear();
-                block.shownPlanets.addAll(Planets.serpulo, Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+                block.shownPlanets.addAll(Planets.serpulo, Planets.erekir, NHPlanets.midantha);
             }
         }
 
@@ -417,14 +402,12 @@ public class NHPostProcess {
 
         content.items().each(item -> {
             item.shownPlanets.remove(NHPlanets.midantha);
-            item.shownPlanets.remove(NHPlanets.ringWorld);
         });
         content.liquids().each(liquid -> {
             liquid.shownPlanets.remove(NHPlanets.midantha);
-            liquid.shownPlanets.remove(NHPlanets.ringWorld);
         });
-        items.each(item -> item.shownPlanets.addAll(Planets.serpulo, Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld));
-        liquids.each(liquid -> liquid.shownPlanets.addAll(Planets.serpulo, Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld));
+        items.each(item -> item.shownPlanets.addAll(Planets.serpulo, Planets.erekir, NHPlanets.midantha));
+        liquids.each(liquid -> liquid.shownPlanets.addAll(Planets.serpulo, Planets.erekir, NHPlanets.midantha));
     }
 
     public static Seq<SpawnGroup> generate(float difficulty, boolean airOnly) {
@@ -698,52 +681,52 @@ public class NHPostProcess {
         adjustContent(Blocks.message, content -> {
             MessageBlock logicBlock = (MessageBlock) content;
             logicBlock.requirements = ItemStack.with(Items.silicon, 5);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.reinforcedMessage, content -> {
             MessageBlock logicBlock = (MessageBlock) content;
             logicBlock.requirements = ItemStack.with(Items.silicon, 5);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.switchBlock, content -> {
             SwitchBlock logicBlock = (SwitchBlock) content;
             logicBlock.requirements = ItemStack.with(Items.silicon, 5);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.microProcessor, content -> {
             LogicBlock logicBlock = (LogicBlock) content;
             logicBlock.requirements = ItemStack.with(Items.silicon, 50, Items.titanium, 50);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.logicProcessor, content -> {
             LogicBlock logicBlock = (LogicBlock) content;
             logicBlock.requirements = ItemStack.with(NHItems.juniorProcessor, 50, NHItems.presstanium, 50);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.hyperProcessor, content -> {
             LogicBlock logicBlock = (LogicBlock) content;
             logicBlock.requirements = ItemStack.with(NHItems.juniorProcessor, 100, NHItems.zeta, 200, Items.surgeAlloy, 150);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.memoryCell, content -> {
             MemoryBlock logicBlock = (MemoryBlock) content;
             logicBlock.requirements = ItemStack.with(Items.silicon, 30);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.memoryBank, content -> {
             MemoryBlock logicBlock = (MemoryBlock) content;
             logicBlock.requirements = ItemStack.with(Items.silicon, 80, Items.phaseFabric, 40);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.logicDisplay, content -> {
             LogicDisplay logicBlock = (LogicDisplay) content;
             logicBlock.requirements = ItemStack.with(Items.silicon, 50);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
         adjustContent(Blocks.largeLogicDisplay, content -> {
             LogicDisplay logicBlock = (LogicDisplay) content;
             logicBlock.requirements = ItemStack.with(Items.silicon, 150, Items.phaseFabric, 75);
-            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha, NHPlanets.ringWorld);
+            logicBlock.shownPlanets.addAll(Planets.erekir, NHPlanets.midantha);
         });
     }
 

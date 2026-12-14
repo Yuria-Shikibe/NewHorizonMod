@@ -1,8 +1,5 @@
 package newhorizon.content.register;
 
-import newhorizon.content.units.NavyUnitTypes;
-import newhorizon.content.units.AncientUnitTypes;
-
 import arc.func.Cons;
 import mindustry.content.Items;
 import mindustry.content.UnitTypes;
@@ -12,7 +9,9 @@ import mindustry.world.Block;
 import newhorizon.content.NHItems;
 import newhorizon.content.blocks.UnitBlock;
 import newhorizon.content.units.AirUnitTypes;
+import newhorizon.content.units.AncientUnitTypes;
 import newhorizon.content.units.GroundUnitTypes;
+import newhorizon.content.units.NavyUnitTypes;
 import newhorizon.expand.block.special.JumpGate;
 import newhorizon.expand.logic.UnitProductionRecipe;
 import newhorizon.expand.type.Recipe;

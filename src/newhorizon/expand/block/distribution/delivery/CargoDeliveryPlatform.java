@@ -1,36 +1,5 @@
 package newhorizon.expand.block.distribution.delivery;
 
-import arc.Core;
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.Angles;
-import arc.math.Interp;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.math.geom.Vec2;
-import arc.scene.ui.layout.Scl;
-import mindustry.Vars;
-import mindustry.content.Fx;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.gen.Fire;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.NHSetting;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.DrawFunc;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
-import newhorizon.content.FxBuilder;
 import arc.audio.Sound;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -61,12 +30,10 @@ import mindustry.world.Block;
 import mindustry.world.meta.Env;
 import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
-import newhorizon.content.FxPresets;
+import newhorizon.content.FxBuilder;
 import newhorizon.content.NHStats;
 
-import static mindustry.Vars.headless;
-import static mindustry.Vars.tilesize;
-import static mindustry.Vars.world;
+import static mindustry.Vars.*;
 
 public class CargoDeliveryPlatform extends Block {
     protected static final Rand rand = new Rand();

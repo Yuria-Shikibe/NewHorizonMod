@@ -1,15 +1,13 @@
 package newhorizon.expand.bullets.type;
 
-import newhorizon.expand.bullets.*;
-
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-
 import mindustry.entities.bullet.LaserBulletType;
+import mindustry.gen.Building;
 import mindustry.gen.Bullet;
 import mindustry.gen.Hitboxc;
+import newhorizon.expand.bullets.BehaviorForwarder;
+import newhorizon.expand.bullets.BehaviorHolder;
+import newhorizon.expand.bullets.BulletBehavior;
+import newhorizon.expand.bullets.BulletData;
 
 public class NHLaserBulletType extends LaserBulletType implements BehaviorHolder {
     private BehaviorForwarder forwarder = new BehaviorForwarder();
@@ -70,9 +68,14 @@ public class NHLaserBulletType extends LaserBulletType implements BehaviorHolder
 
     @Override
     public void draw(Bullet b) {
-        if (!forwarder.replaceDraw()) super.draw(b);
+        if (forwarder.replaceDraw()) {
+            if (!forwarder.drawsTrail()) drawTrail(b);
+        } else {
+            super.draw(b);
+        }
         forwarder.draw(this, b);
     }
+
 
     @Override
     public void updateTrail(Bullet b) {
@@ -95,6 +98,12 @@ public class NHLaserBulletType extends LaserBulletType implements BehaviorHolder
     public void hit(Bullet b, float x, float y) {
         if (!forwarder.preHit(this, b, x, y)) super.hit(b, x, y);
         forwarder.hit(this, b, x, y);
+    }
+
+    @Override
+    public void hitTile(Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
+        super.hitTile(b, build, x, y, initialHealth, direct);
+        forwarder.hitTile(this, b, build, x, y, initialHealth, direct);
     }
 
     @Override
@@ -124,6 +133,11 @@ public class NHLaserBulletType extends LaserBulletType implements BehaviorHolder
     @Override
     public float estimateDPS() {
         return forwarder.estimateDPS(this, super.estimateDPS());
+    }
+
+    @Override
+    public float continuousDamage() {
+        return forwarder.continuousDamage(this, super.continuousDamage());
     }
 
     @Override

@@ -1,12 +1,12 @@
 package newhorizon.expand.units.probe;
 
 import arc.util.Time;
-import mindustry.gen.Building;
 import mindustry.game.Team;
+import mindustry.gen.Building;
 import newhorizon.expand.game.DefaultRaid;
 
-import static mindustry.Vars.state;
 import static mindustry.Vars.net;
+import static mindustry.Vars.state;
 
 public final class ProbeAirRaid {
     private ProbeAirRaid() {

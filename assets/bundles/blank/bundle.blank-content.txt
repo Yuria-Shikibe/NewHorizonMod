@@ -1251,12 +1251,6 @@ status.new-horizon-black-wall.description =
 #[[REGION PLANET]]
 
 
-planet.new-horizon-blue-giant.name = 
-planet.new-horizon-blue-giant.description = 
-#planet.new-horizon-blue-giant.detail = 
-planet.new-horizon-ring-world.name = 
-planet.new-horizon-ring-world.description = 
-#planet.new-horizon-ring-world.detail = 
 planet.new-horizon-midantha.name = 
 planet.new-horizon-midantha.description = 
 #planet.new-horizon-midantha.detail = 

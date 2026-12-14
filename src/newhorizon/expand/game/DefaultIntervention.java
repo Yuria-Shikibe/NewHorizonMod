@@ -1,9 +1,5 @@
 package newhorizon.expand.game;
 
-import newhorizon.content.units.AirUnitTypes;
-import newhorizon.content.units.AncientUnitTypes;
-
-
 import arc.Core;
 import arc.Events;
 import arc.func.Prov;
@@ -25,9 +21,10 @@ import mindustry.type.UnitType;
 import mindustry.world.Tile;
 import mindustry.world.meta.BlockFlag;
 import newhorizon.NHGroups;
-import newhorizon.content.NHBullets;
 import newhorizon.content.NHLogic;
 import newhorizon.content.NHStatusEffects;
+import newhorizon.content.units.AirUnitTypes;
+import newhorizon.content.units.AncientUnitTypes;
 import newhorizon.expand.logic.components.Action;
 import newhorizon.expand.logic.components.ActionBus;
 import newhorizon.expand.logic.components.action.EventInterventionAction;

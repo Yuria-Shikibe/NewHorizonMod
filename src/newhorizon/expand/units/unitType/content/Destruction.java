@@ -1,17 +1,9 @@
 package newhorizon.expand.units.unitType.content;
 
-import arc.graphics.g2d.Lines;
-import arc.math.Mathf;
-import arc.math.geom.Vec2;
 import mindustry.content.Fx;
-import mindustry.entities.Effect;
 import mindustry.entities.abilities.RepairFieldAbility;
 import mindustry.entities.bullet.BulletType;
-import mindustry.entities.bullet.RailBulletType;
 import mindustry.entities.pattern.ShootPattern;
-import mindustry.gen.Building;
-import mindustry.gen.Bullet;
-import mindustry.graphics.Drawf;
 import mindustry.graphics.Pal;
 import mindustry.type.Weapon;
 import mindustry.world.meta.BlockFlag;
@@ -21,14 +13,13 @@ import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
 import newhorizon.content.NHStatusEffects;
 import newhorizon.expand.ability.passive.AccumulateAccelerate;
+import newhorizon.expand.bullets.behavior.common.TileDebuffBehavior;
+import newhorizon.expand.bullets.type.NHRailBulletType;
 import newhorizon.expand.units.ai.SniperAI;
 import newhorizon.expand.units.unitType.NHUnitType;
 
-import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.stroke;
-
 public class Destruction extends NHUnitType {
-    public BulletType gauss = new RailBulletType() {
+    public BulletType gauss = new NHRailBulletType() {
         {
             length = 360f;
             damage = 300f;
@@ -47,13 +38,8 @@ public class Destruction extends NHUnitType {
             shootEffect = FxPresets.triShoot;
 
             lineEffect = FxBuilder.triLine(40, 2f, 1200f);
-        }
 
-        @Override
-        public void hitTile(Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
-            super.hitTile(b, build, x, y, initialHealth, direct);
-
-            build.applySlowdown(0.25f, 180f);
+            behavior(new TileDebuffBehavior(0.25f, 180f));
         }
     };
 

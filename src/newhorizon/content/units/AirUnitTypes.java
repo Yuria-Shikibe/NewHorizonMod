@@ -1,72 +1,19 @@
 package newhorizon.content.units;
 
 
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.Rand;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.math.geom.Vec2;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.pooling.Pools;
-import mindustry.Vars;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import static newhorizon.content.NHUnitTypes.*;
-import static newhorizon.content.weapons.NHWeapons.*;
-
 import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
+import arc.math.Angles;
+import arc.math.Interp;
 import arc.math.Mathf;
+import arc.math.Rand;
 import arc.struct.ObjectSet;
 import arc.util.Time;
 import arc.util.Tmp;
-
-import arc.math.Angles;
-import arc.math.Interp;
-import mindustry.entities.*;
-import mindustry.entities.bullet.*;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.entities.part.RegionPart;
-import mindustry.entities.part.ShapePart;
-import mindustry.entities.pattern.*;
-import mindustry.gen.*;
-import mindustry.graphics.Layer;
-import mindustry.type.Weapon;
-import mindustry.type.weapons.PointDefenseWeapon;
-import mindustry.type.weapons.RepairBeamWeapon;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
-import newhorizon.expand.bullets.type.NHBasicBulletType;
-import newhorizon.expand.bullets.behavior.common.AccelBehavior;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHInterp;import mindustry.ai.UnitCommand;
+import mindustry.ai.UnitCommand;
 import mindustry.ai.types.BuilderAI;
 import mindustry.ai.types.FlyingAI;
 import mindustry.ai.types.MinerAI;
@@ -74,37 +21,42 @@ import mindustry.content.Fx;
 import mindustry.content.Items;
 import mindustry.content.StatusEffects;
 import mindustry.entities.Effect;
-import mindustry.entities.abilities.Ability;
-import mindustry.entities.abilities.EnergyFieldAbility;
-import mindustry.entities.abilities.ForceFieldAbility;
-import mindustry.entities.abilities.MoveLightningAbility;
-import mindustry.entities.abilities.RepairFieldAbility;
-import mindustry.entities.abilities.ShieldArcAbility;
-import mindustry.gen.EntityMapping;
-import mindustry.gen.Mechc;
-import mindustry.gen.Payloadc;
-import mindustry.gen.Sounds;
-import mindustry.gen.Unit;
+import mindustry.entities.abilities.*;
+import mindustry.entities.bullet.BasicBulletType;
+import mindustry.entities.bullet.BulletType;
+import mindustry.entities.bullet.ContinuousFlameBulletType;
+import mindustry.entities.effect.MultiEffect;
+import mindustry.entities.part.RegionPart;
+import mindustry.entities.part.ShapePart;
+import mindustry.entities.pattern.*;
+import mindustry.gen.*;
 import mindustry.graphics.Drawf;
+import mindustry.graphics.Layer;
 import mindustry.graphics.MultiPacker;
 import mindustry.graphics.Pal;
 import mindustry.type.Item;
 import mindustry.type.StatusEffect;
+import mindustry.type.Weapon;
+import mindustry.type.weapons.PointDefenseWeapon;
+import mindustry.type.weapons.RepairBeamWeapon;
 import mindustry.world.meta.BlockFlag;
-
-import newhorizon.NewHorizon;
-import newhorizon.content.FxBuilder;
-import newhorizon.content.FxPresets;
-import newhorizon.content.NHColor;
-import newhorizon.content.NHContent;
 import newhorizon.NHSetting;
-import newhorizon.content.NHBullets;
-import newhorizon.content.NHItems;
-import newhorizon.content.NHSounds;
-import newhorizon.content.NHStatusEffects;
+import newhorizon.NewHorizon;
+import newhorizon.content.*;
+import newhorizon.content.bullets.TurretBullets;
+import newhorizon.content.bullets.UnitBullets;
 import newhorizon.content.weapons.AirWeapons;
 import newhorizon.content.weapons.special.CollapserLaserWeapon;
 import newhorizon.content.weapons.special.GuardianWeapon;
+import newhorizon.expand.bullets.behavior.basic.FlakBehavior;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.drawer.BeamBladeDrawer;
+import newhorizon.expand.bullets.drawer.SpriteBulletDrawer;
+import newhorizon.expand.bullets.trail.TracerTrailType;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.type.NHContinuousLaserBulletType;
+import newhorizon.expand.bullets.type.NHLaserBulletType;
+import newhorizon.expand.entities.UltFire;
 import newhorizon.expand.units.BoostAbility;
 import newhorizon.expand.units.EnergyUnit;
 import newhorizon.expand.units.ablility.HealFieldAbility;
@@ -113,12 +65,16 @@ import newhorizon.expand.units.ai.SniperAI;
 import newhorizon.expand.units.ai.SurroundAI;
 import newhorizon.expand.units.unitType.NHUnitType;
 import newhorizon.expand.units.unitType.content.Destruction;
+import newhorizon.util.func.NHFunc;
+import newhorizon.util.func.NHInterp;
 import newhorizon.util.func.NHPixmap;
 import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.content.bullets.TurretBullets;
-import newhorizon.content.bullets.UnitBullets;
-import newhorizon.content.bullets.WeaponBullets;
+
+import static arc.graphics.g2d.Draw.color;
+import static arc.graphics.g2d.Lines.*;
+import static newhorizon.content.NHUnitTypes.OColor;
+import static newhorizon.content.weapons.NHWeapons.*;
 
 public class AirUnitTypes {
     public static NHUnitType
@@ -370,15 +326,6 @@ public class AirUnitTypes {
                                     killShooter = true;
                                     keepVelocity = false;
                                 }
-
-                                @Override
-                                public void init(Bullet b) {
-                                    super.init(b);
-
-                                    if (killShooter && b.owner() instanceof Healthc) {
-                                        ((Healthc) b.owner()).kill();
-                                    }
-                                }
                             };
                 }});
             }
@@ -446,7 +393,7 @@ public class AirUnitTypes {
 
                 bullet = new NHBasicBulletType() {
                     {
-                        MultiTrailBehavior trail = new MultiTrailBehavior();
+                        TrailBehavior trail = new TrailBehavior();
                         TracerTrailType tracer = trail.tracer();
                         tracer.randRange = 3f;
                         tracer.updateSpacing = 0.2f;
@@ -490,78 +437,6 @@ public class AirUnitTypes {
                         smokeEffect = Fx.shootSmallSmoke;
 
                         buildingDamageMultiplier = 0.05f;
-                    }
-
-                    public void updateHoming(Bullet b) {
-                        if (homingPower > 0.0001f && b.time >= homingDelay) {
-                            float realAimX = b.aimX < 0 ? b.x : b.aimX;
-                            float realAimY = b.aimY < 0 ? b.y : b.aimY;
-
-                            Teamc target;
-                            // home in on allies if possible
-                            if (heals()) {
-                                target =
-                                        Units.closestTarget(
-                                                null,
-                                                realAimX,
-                                                realAimY,
-                                                homingRange,
-                                                e ->
-                                                        e.checkTarget(
-                                                                        collidesAir,
-                                                                        collidesGround)
-                                                                && e.team != b.team
-                                                                && !b.hasCollided(e.id),
-                                                t ->
-                                                        collidesGround
-                                                                && (t.team != b.team
-                                                                        || t.damaged())
-                                                                && !b.hasCollided(t.id));
-                            } else {
-                                if (b.aimTile != null
-                                        && b.aimTile.build != null
-                                        && b.aimTile.build.team != b.team
-                                        && collidesGround
-                                        && !b.hasCollided(b.aimTile.build.id)) {
-                                    target = b.aimTile.build;
-                                        } else {
-                                    target =
-                                            Units.closestTarget(
-                                                    b.team,
-                                                    realAimX,
-                                                    realAimY,
-                                                    homingRange,
-                                                    e ->
-                                                            e != null
-                                                                    && e.checkTarget(
-                                                                            collidesAir,
-                                                                            collidesGround)
-                                                                    && !b.hasCollided(e.id),
-                                                    t ->
-                                                            t != null
-                                                                    && collidesGround
-                                                                    && !b.hasCollided(
-                                                                            t.id));
-                                        }
-                            }
-
-                            if (target != null) {
-                                b.vel.setAngle(
-                                        Angles.moveToward(
-                                                b.rotation(),
-                                                b.angleTo(target),
-                                                homingPower * Time.delta * 50f));
-                            } else {
-                                if (followAimSpeed > 0f && b.shooter instanceof Unit u) {
-                                    float angle = b.angleTo(u.aimX, u.aimY);
-                                    b.vel.setAngle(
-                                            Angles.moveToward(
-                                                    b.vel.angle(),
-                                                    angle,
-                                                    followAimSpeed * Time.delta));
-                                }
-                            }
-                        }
                     }
                 };
             }});
@@ -827,7 +702,7 @@ public class AirUnitTypes {
                     shootStatusDuration = 360f;
 
                     bullet =
-                            new BulletType() {
+                            new NHContinuousLaserBulletType() {
                                 {
                                     impact = true;
                                     keepVelocity = false;
@@ -854,6 +729,7 @@ public class AirUnitTypes {
                                     status = StatusEffects.melting;
                                     statusDuration = 60f;
                                     maxRange = 80f;
+                                    length = 80f;
                                     speed = 0.0001f;
 
                                     lightColor =
@@ -866,71 +742,11 @@ public class AirUnitTypes {
                                             FxBuilder.instShoot(
                                                     hitColor, NHColor.lightSkyFront);
                                     smokeEffect = FxBuilder.square(hitColor, 45f, 5, 60f, 5f);
-                                }
 
-                                @Override
-                                public float continuousDamage() {
-                                    return damage / 5f * 60f;
-                                }
-
-                                @Override
-                                public float estimateDPS() {
-                                    // assume firing maxTimer is about 100 by default, may not
-                                    // be
-                                    // accurate there's no way of knowing in this method
-                                    // assume it pierces 3 blocks/units
-                                    return damage * 100f / 5f * 3f;
-                                }
-
-                                @Override
-                                public void hit(Bullet b, float x, float y) {
-                                    super.hit(b, x, y);
-
-                                    if (b.owner instanceof Healthc)
-                                        ((Healthc) b.owner).heal(b.damage / 3);
-                                }
-
-                                @Override
-                                public void update(Bullet b) {
-
-                                    // damage every 5 ticks
-                                    if (b.timer(1, 5f)) {
-                                        Damage.collideLine(
-                                                b,
-                                                b.team,
-                                                b.x,
-                                                b.y,
-                                                b.rotation(),
-                                                maxRange,
-                                                true,
-                                                false);
-                                    }
-
-                                    if (shake > 0) {
-                                        Effect.shake(shake, shake, b);
-                                    }
-                                }
-
-                                @Override
-                                public void draw(Bullet b) {
-                                    float f =
-                                            Mathf.curve(b.fin(), 0, 0.015f)
-                                                    * Mathf.curve(b.fout(), 0, 0.025f);
-                                    float sine = 1 + Mathf.absin(0.7f, 0.075f);
-                                    float stroke = 6f;
-                                    float offset = 8f;
-                                    float rot = b.rotation();
-                                    Draw.color(hitColor);
-                                    Tmp.v1.trns(rot, 0, stroke).scl(f * sine);
-                                    Tmp.v2.trns(rot, 0, stroke + stroke).scl(f * sine);
-                                    Tmp.v3.trns(rot, maxRange).scl(f);
-                                    for (int i : Mathf.signs) {
-                                        Fill.tri(
-                                                b.x + Tmp.v1.x * i, b.y + Tmp.v1.y * i,
-                                                b.x + Tmp.v2.x * i, b.y + Tmp.v2.y * i,
-                                                b.x + Tmp.v3.x, b.y + Tmp.v3.y);
-                                    }
-                                    Draw.reset();
+                                    behavior(new HealOwnerOnHitBehavior() {{
+                                        damageHealFactor = 1f / 3f;
+                                    }});
+                                    behavior(new BeamBladeDrawer());
                                 }
                             };
                 }});
@@ -1062,24 +878,8 @@ public class AirUnitTypes {
                                         trailWidth = 2f;
                                         trailLength = 12;
                                     }
-                                }
 
-                                @Override
-                                public void updateHoming(Bullet b) {
-                                    if (b.time >= this.homingDelay) {
-                                        if (b.owner instanceof Unit u) {
-                                            if (u.isPlayer()) {
-                                                Player p = u.getPlayer();
-                                                b.vel.setAngle(
-                                                        Angles.moveToward(
-                                                                b.rotation(),
-                                                                b.angleTo(p.mouseX, p.mouseY),
-                                                                homingPower
-                                                                        * Time.delta
-                                                                        * 50f));
-                                            } else super.updateHoming(b);
-                                        } else super.updateHoming(b);
-                                    }
+                                    behavior(new PlayerAimHomingBehavior());
                                 }
                             };
 
@@ -1362,13 +1162,8 @@ public class AirUnitTypes {
                                                     FxBuilder.sharpBlast(
                                                             backColor, frontColor, 120f, 40f));
                                     despawnHit = true;
-                                }
 
-                                @Override
-                                public void hit(Bullet b, float x, float y) {
-                                    super.hit(b, x, y);
-
-                                    UltFire.createChance(x, y, 12, 0.15f, b.team);
+                                    behavior(new UltFireSpreadBehavior(12f, 0.15f));
                                 }
                             };
 
@@ -1762,13 +1557,11 @@ public class AirUnitTypes {
                                                 Fill.circle(e.x, e.y, e.fout() * 20);
                                             });
                                             smokeEffect = (FxBuilder.dualRingShockwave(NHColor.lightSkyBack, 40f, 0f));
-                                        }
 
-                                        @Override
-                                        public void despawned(Bullet b) {
-                                            super.despawned(b);
-
-                                            UltFire.createChance(b, splashDamageRadius / 2f, 0.5f);
+                                            behavior(new UltFireSpreadBehavior(120f, 0.5f) {{
+                                                onHit = false;
+                                                onDespawn = true;
+                                            }});
                                         }
                                     };
                             shootSound = Sounds.shootLaser;
@@ -1790,13 +1583,18 @@ public class AirUnitTypes {
                             recoil = 1.7f;
                             shootSound = Sounds.beamPlasma;
 
-                            bullet = new ChainBulletType(400f) {{
-                                length = 360f;
+                            bullet = new NHBasicBulletType(0.01f, 400f) {{
+                                effect(1f);
+                                instantDisappear = true;
                                 status = StatusEffects.shocked;
                                 hitColor = lightColor = lightningColor = NHColor.lightSkyBack;
                                 shootEffect = FxPresets.hitSparkLarge;
                                 hitEffect = FxPresets.lightningHitSmall;
                                 smokeEffect = FxPresets.hugeSmokeGray;
+
+                                behavior(new ChainBehavior() {{
+                                    length = 360f;
+                                }});
                             }};
 
                             shoot =
@@ -1956,66 +1754,64 @@ public class AirUnitTypes {
                                 });
                 deathExplosionEffect =
                         new OptionalMultiEffect(
-                                new Effect[]{
-                                    FxBuilder.blast(NHColor.thurmixRed, 400f),
-                                    new Effect(300f, 1600f, e -> {
-                                        Rand rand = NHFunc.rand;
-                                        float rad = 150f;
-                                        rand.setSeed(e.id);
+                                FxBuilder.blast(NHColor.thurmixRed, 400f),
+                                new Effect(300f, 1600f, e -> {
+                                    Rand rand = NHFunc.rand;
+                                    float rad = 150f;
+                                    rand.setSeed(e.id);
 
-                                        Draw.color(Color.white, NHColor.thurmixRed, e.fin() + 0.6f);
-                                        float circleRad = e.fin(Interp.circleOut) * rad * 4f;
-                                        Lines.stroke(12 * e.fout());
-                                        Lines.circle(e.x, e.y, circleRad);
-                                        for (int i = 0; i < 16; i++) {
-                                            Tmp.v1.set(1, 0).setToRandomDirection(rand).scl(circleRad);
-                                            DrawFunc.tri(
-                                                    e.x + Tmp.v1.x, e.y + Tmp.v1.y,
-                                                    rand.random(circleRad / 16, circleRad / 12) * e.fout(),
-                                                    rand.random(circleRad / 4, circleRad / 1.5f) * (1 + e.fin()) / 2,
-                                                    Tmp.v1.angle() - 180
-                                            );
-                                        }
+                                    Draw.color(Color.white, NHColor.thurmixRed, e.fin() + 0.6f);
+                                    float circleRad = e.fin(Interp.circleOut) * rad * 4f;
+                                    Lines.stroke(12 * e.fout());
+                                    Lines.circle(e.x, e.y, circleRad);
+                                    for (int i = 0; i < 16; i++) {
+                                        Tmp.v1.set(1, 0).setToRandomDirection(rand).scl(circleRad);
+                                        DrawFunc.tri(
+                                                e.x + Tmp.v1.x, e.y + Tmp.v1.y,
+                                                rand.random(circleRad / 16, circleRad / 12) * e.fout(),
+                                                rand.random(circleRad / 4, circleRad / 1.5f) * (1 + e.fin()) / 2,
+                                                Tmp.v1.angle() - 180
+                                        );
+                                    }
 
-                                        e.scaled(120f, i -> {
-                                            Draw.color(Color.white, NHColor.thurmixRed, i.fin() + 0.4f);
-                                            Fill.circle(i.x, i.y, rad * i.fout());
-                                            Lines.stroke(18 * i.fout());
-                                            Lines.circle(i.x, i.y, i.fin(Interp.circleOut) * rad * 1.2f);
-                                            Angles.randLenVectors(i.id, 40, rad / 3, rad * i.fin(Interp.pow2Out), (x, y) -> {
-                                                lineAngle(i.x + x, i.y + y, Mathf.angle(x, y), i.fslope() * 25 + 10);
-                                            });
-
-                                            if (NHSetting.enableDetails())
-                                                Angles.randLenVectors(i.id, (int) (rad / 4), rad / 6, rad * (1 + i.fout(Interp.circleOut)) / 1.5f, (x, y) -> {
-                                                    float angle = Mathf.angle(x, y);
-                                                    float width = i.foutpowdown() * rand.random(rad / 6, rad / 3);
-                                                    float length = rand.random(rad / 2, rad * 5) * i.fout(Interp.circleOut);
-
-                                                    Draw.color(NHColor.thurmixRed);
-                                                    DrawFunc.tri(i.x + x, i.y + y, width, rad / 3 * i.fout(Interp.circleOut), angle - 180);
-                                                    DrawFunc.tri(i.x + x, i.y + y, width, length, angle);
-
-                                                    Draw.color(Color.black);
-
-                                                    width *= i.fout();
-
-                                                    DrawFunc.tri(
-                                                            i.x + x, i.y + y,
-                                                            width / 2,
-                                                            rad / 3 * i.fout(Interp.circleOut) * 0.9f * i.fout(),
-                                                            angle - 180
-                                                    );
-                                                    DrawFunc.tri(i.x + x, i.y + y, width / 2, length / 1.5f * i.fout(), angle);
-                                                });
-
-                                            Draw.color(Color.black);
-                                            Fill.circle(i.x, i.y, rad * i.fout() * 0.75f);
+                                    e.scaled(120f, i -> {
+                                        Draw.color(Color.white, NHColor.thurmixRed, i.fin() + 0.4f);
+                                        Fill.circle(i.x, i.y, rad * i.fout());
+                                        Lines.stroke(18 * i.fout());
+                                        Lines.circle(i.x, i.y, i.fin(Interp.circleOut) * rad * 1.2f);
+                                        Angles.randLenVectors(i.id, 40, rad / 3, rad * i.fin(Interp.pow2Out), (x, y) -> {
+                                            lineAngle(i.x + x, i.y + y, Mathf.angle(x, y), i.fslope() * 25 + 10);
                                         });
 
-                                        Drawf.light(e.x, e.y, rad * e.fslope() * 4f, NHColor.thurmixRed, 0.7f);
-                                    }).layer(Layer.effect + 0.001f)
-                                });
+                                        if (NHSetting.enableDetails())
+                                            Angles.randLenVectors(i.id, (int) (rad / 4), rad / 6, rad * (1 + i.fout(Interp.circleOut)) / 1.5f, (x, y) -> {
+                                                float angle = Mathf.angle(x, y);
+                                                float width = i.foutpowdown() * rand.random(rad / 6, rad / 3);
+                                                float length = rand.random(rad / 2, rad * 5) * i.fout(Interp.circleOut);
+
+                                                Draw.color(NHColor.thurmixRed);
+                                                DrawFunc.tri(i.x + x, i.y + y, width, rad / 3 * i.fout(Interp.circleOut), angle - 180);
+                                                DrawFunc.tri(i.x + x, i.y + y, width, length, angle);
+
+                                                Draw.color(Color.black);
+
+                                                width *= i.fout();
+
+                                                DrawFunc.tri(
+                                                        i.x + x, i.y + y,
+                                                        width / 2,
+                                                        rad / 3 * i.fout(Interp.circleOut) * 0.9f * i.fout(),
+                                                        angle - 180
+                                                );
+                                                DrawFunc.tri(i.x + x, i.y + y, width / 2, length / 1.5f * i.fout(), angle);
+                                            });
+
+                                        Draw.color(Color.black);
+                                        Fill.circle(i.x, i.y, rad * i.fout() * 0.75f);
+                                    });
+
+                                    Drawf.light(e.x, e.y, rad * e.fslope() * 4f, NHColor.thurmixRed, 0.7f);
+                                }).layer(Layer.effect + 0.001f));
                 fallEffect = FxBuilder.blast(NHColor.thurmixRed, 120f);
                 targetGround = true;
                 targetAir = true;

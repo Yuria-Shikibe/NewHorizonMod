@@ -17,11 +17,9 @@ public class LightningLinkerDrawer implements BulletBehavior {
     }
 
     @Override
-    public void draw(BulletType type, Bullet b) {
+    public void drawBullet(BulletType type, Bullet b) {
         LightningLinkerPreset preset = LightningLinkerPreset.find(type);
         if (preset == null || !(type instanceof BasicBulletType basic)) return;
-
-        type.drawTrail(b);
 
         if (preset.drawCircle) {
             Draw.color(basic.backColor);

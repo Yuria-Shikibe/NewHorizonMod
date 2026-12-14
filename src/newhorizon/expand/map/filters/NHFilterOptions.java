@@ -16,7 +16,8 @@ import mindustry.ui.Styles;
 import mindustry.world.Block;
 import newhorizon.util.ui.dialog.RuinStepsDialog;
 
-import static mindustry.Vars.*;
+import static mindustry.Vars.iconSmall;
+import static mindustry.Vars.updateEditorOnChange;
 
 public class NHFilterOptions{
 

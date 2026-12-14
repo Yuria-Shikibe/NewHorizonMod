@@ -1,7 +1,5 @@
 package newhorizon.expand.bullets.behavior.basic;
 
-import newhorizon.expand.bullets.*;
-
 import arc.audio.Sound;
 import arc.math.Interp;
 import mindustry.content.Fx;

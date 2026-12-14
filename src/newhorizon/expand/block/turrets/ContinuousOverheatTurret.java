@@ -52,7 +52,7 @@ public class ContinuousOverheatTurret extends ContinuousTurret {
         addBar("charge",
                 (ContinuousOverheatTurretBuild entity) -> new Bar(
                         () -> Core.bundle.format("nh.bar.charge", Strings.autoFixed(Mathf.clamp(Mathf.clamp(entity.chargeProgress / chargeTime), 0, chargeTime) * 100, 0)),
-                        () -> Tmp.c1.set(NHColor.lightSky).lerp(NHColor.darkEnrFront, Mathf.clamp(entity.chargeProgress / chargeTime)),
+                        () -> Tmp.c1.set(NHColor.lightSky).lerp(NHColor.darkEnergyFront, Mathf.clamp(entity.chargeProgress / chargeTime)),
                         () -> entity.chargeProgress / chargeTime
                 )
         );

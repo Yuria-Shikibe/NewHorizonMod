@@ -15,9 +15,7 @@ import mindustry.gen.Building;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Pal;
 
-import static mindustry.Vars.net;
-import static mindustry.Vars.tilesize;
-import static mindustry.Vars.world;
+import static mindustry.Vars.*;
 
 public abstract class CargoDeliveryBuild extends Building {
     public final IntSeq links = new IntSeq();

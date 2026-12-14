@@ -1,7 +1,5 @@
 package newhorizon.expand.bullets.behavior.basic;
 
-import newhorizon.expand.bullets.*;
-
 import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.content.Fx;
@@ -12,6 +10,7 @@ import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
 import newhorizon.expand.bullets.BehaviorHolder;
 import newhorizon.expand.bullets.BulletBehavior;
+import newhorizon.expand.bullets.BulletData;
 
 public class FlakBehavior implements BulletBehavior {
     private static final int FUSE_SLOT = BulletData.floatSlot(FlakBehavior.class);

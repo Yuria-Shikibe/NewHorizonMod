@@ -1,10 +1,10 @@
 package newhorizon.expand.block.stream;
 
-import newhorizon.content.NHStats;
 import arc.math.Mathf;
 import arc.math.geom.Point2;
 import arc.struct.Seq;
 import mindustry.input.Placement;
+import newhorizon.content.NHStats;
 
 public class StreamRepeater extends StreamBlock {
 

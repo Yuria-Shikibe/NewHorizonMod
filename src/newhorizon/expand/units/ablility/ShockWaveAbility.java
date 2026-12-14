@@ -16,8 +16,8 @@ import mindustry.entities.abilities.Ability;
 import mindustry.gen.Unit;
 import mindustry.type.StatusEffect;
 import mindustry.type.UnitType;
-import newhorizon.content.NHColor;
 import newhorizon.content.FxPresets;
+import newhorizon.content.NHColor;
 import newhorizon.content.NHSounds;
 import newhorizon.util.game.PosLightning;
 

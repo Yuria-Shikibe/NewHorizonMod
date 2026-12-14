@@ -8,7 +8,6 @@ import arc.scene.style.TextureRegionDrawable;
 import mindustry.Vars;
 import mindustry.ctype.Content;
 import mindustry.ctype.ContentType;
-import mindustry.editor.EditorTool;
 import mindustry.game.MapObjectives;
 import mindustry.gen.Icon;
 import mindustry.graphics.CacheLayer;
@@ -33,13 +32,11 @@ public class NHContent extends Content {
 
     public static CacheLayer quantumLayer, luminousQuantumLayer, armorLayer;
 
-    public static TextureRegion
-            crossRegion, sourceCenter, timeIcon, xenIcon,
-            iconLevel, ammoInfo, arrowRegion, pointerRegion, icon, icon2, upgrade, upgrade2, danger,
-            linkArrow, activeBoost,
-            beamLaser, beamLaserEnd, beamLaserInner, beamLaserInnerEnd,
-            // UI
-            raid, objective, fleet, capture, adfsds;
+    public static TextureRegion crossRegion, sourceCenter;
+    public static TextureRegion icon, icon2, xenIcon, timeIcon, iconLevel, upgrade, upgrade2, ammoInfo;
+    public static TextureRegion arrowRegion, pointerRegion, linkArrow, activeBoost, danger;
+    public static TextureRegion beamLaser, beamLaserEnd, beamLaserInner, beamLaserInnerEnd;
+    public static TextureRegion raid, objective, fleet, capture, adfsds;
 
     public static Attribute quantum, density;
 
@@ -62,17 +59,7 @@ public class NHContent extends Content {
     }
 
     public static void loadLast() {
-
         ThreatLevel.init();
-
-        //registerStatement("gravitywell", GravityWell::new, GravityWell::new);
-        //registerStatement("linetarget", LineTarget::new, LineTarget::new);
-        //registerStatement("randspawn", RandomSpawn::new, RandomSpawn::new);
-        //registerStatement("randtarget", RandomTarget::new, RandomTarget::new);
-        //registerStatement("teamthreat", TeamThreat::new, TeamThreat::new);
-        //registerStatement("raidcontrol", RaidControl::new, RaidControl::new);
-        //registerStatement("defaultraid", DefaultRaid::new, DefaultRaid::new);
-
         MapObjectives.registerMarker(RaidIndicator::new);
     }
 
@@ -84,63 +71,59 @@ public class NHContent extends Content {
     public void load() {
         if (Vars.headless) return;
 
-        Icon.icons.put("midantha", new TextureRegionDrawable(Core.atlas.find(NewHorizon.name("midantha"))));
-        Icon.icons.put("nh", new TextureRegionDrawable(Core.atlas.find(NewHorizon.name("icon-2"))));
+        Icon.icons.put("midantha", new TextureRegionDrawable(region("midantha")));
+        Icon.icons.put("nh", new TextureRegionDrawable(region("icon-2")));
 
         UltFire.load();
 
         crossRegion = Core.atlas.find("cross");
-        sourceCenter = Core.atlas.find(NewHorizon.name("source-center"));
-        xenIcon = Core.atlas.find(NewHorizon.name("xen-icon"));
-        upgrade = Core.atlas.find(NewHorizon.name("upgrade"));
-        upgrade2 = Core.atlas.find(NewHorizon.name("upgrade2"));
-        arrowRegion = Core.atlas.find(NewHorizon.name("jump-gate-arrow"));
-        ammoInfo = Core.atlas.find(NewHorizon.name("upgrade-info"));
-        iconLevel = Core.atlas.find(NewHorizon.name("level-up"));
-        pointerRegion = Core.atlas.find(NewHorizon.name("jump-gate-pointer"));
-        icon = Core.atlas.find(NewHorizon.name("icon-white"));
-        icon2 = Core.atlas.find(NewHorizon.name("icon-2"));
+        sourceCenter = region("source-center");
 
-        raid = Core.atlas.find(NewHorizon.name("event-default-raid-t1"));
-        objective = Core.atlas.find(NewHorizon.name("objective"));
-        fleet = Core.atlas.find(NewHorizon.name("fleet"));
-        capture = Core.atlas.find(NewHorizon.name("capture"));
+        icon = region("icon-white");
+        icon2 = region("icon-2");
+        xenIcon = region("xen-icon");
+        iconLevel = region("level-up");
+        upgrade = region("upgrade");
+        upgrade2 = region("upgrade2");
+        ammoInfo = region("upgrade-info");
 
-        danger = Core.atlas.find(NewHorizon.name("danger"));
-        adfsds = Core.atlas.find(NewHorizon.name("ADFSDS"));
+        arrowRegion = region("jump-gate-arrow");
+        pointerRegion = region("jump-gate-pointer");
+        linkArrow = region("linked-arrow");
+        activeBoost = region("active-boost");
+        danger = region("danger");
 
-        linkArrow = Core.atlas.find(NewHorizon.name("linked-arrow"));
-        activeBoost = Core.atlas.find(NewHorizon.name("active-boost"));
+        beamLaser = region("stream-beam");
+        beamLaserEnd = region("stream-beam-end");
+        beamLaserInner = region("stream-beam-inner");
+        beamLaserInnerEnd = region("stream-beam-inner-end");
 
-        beamLaser = Core.atlas.find(NewHorizon.name("stream-beam"));
-        beamLaserEnd = Core.atlas.find(NewHorizon.name("stream-beam-end"));
-        beamLaserInner = Core.atlas.find(NewHorizon.name("stream-beam-inner"));
-        beamLaserInnerEnd = Core.atlas.find(NewHorizon.name("stream-beam-inner-end"));
+        raid = region("event-default-raid-t1");
+        objective = region("objective");
+        fleet = region("fleet");
+        capture = region("capture");
+        adfsds = region("ADFSDS");
 
         FloatPlatformDrawer.load();
 
-        smoothNoise = loadTex("smooth-noise", t -> {
-            t.setFilter(Texture.TextureFilter.linear);
-            t.setWrap(Texture.TextureWrap.repeat);
-        });
+        smoothNoise = loadNoiseTex("smooth-noise");
+        particleNoise = loadNoiseTex("particle-noise");
+        darkerNoise = loadNoiseTex("darker-noise");
+        noise = loadNoiseTex("noise");
+    }
 
-        particleNoise = loadTex("particle-noise", t -> {
-            t.setFilter(Texture.TextureFilter.linear);
-            t.setWrap(Texture.TextureWrap.repeat);
-        });
+    private static TextureRegion region(String name) {
+        return Core.atlas.find(NewHorizon.name(name));
+    }
 
-        darkerNoise = loadTex("darker-noise", t -> {
-            t.setFilter(Texture.TextureFilter.linear);
-            t.setWrap(Texture.TextureWrap.repeat);
-        });
-
-        noise = loadTex("noise", t -> {
+    private static Texture loadNoiseTex(String name) {
+        return loadTex(name, t -> {
             t.setFilter(Texture.TextureFilter.linear);
             t.setWrap(Texture.TextureWrap.repeat);
         });
     }
 
-    Texture loadTex(String name, Cons<Texture> modifier) {
+    private static Texture loadTex(String name, Cons<Texture> modifier) {
         Texture tex = new Texture(NewHorizon.MOD.root.child("textures").child(name + (name.endsWith(".png") ? "" : ".png")));
         modifier.get(tex);
 

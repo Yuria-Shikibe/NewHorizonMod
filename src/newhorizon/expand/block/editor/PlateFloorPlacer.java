@@ -1,6 +1,5 @@
 package newhorizon.expand.block.editor;
 
-import arc.util.Log;
 import mindustry.content.Fx;
 import mindustry.gen.Building;
 import mindustry.gen.Sounds;

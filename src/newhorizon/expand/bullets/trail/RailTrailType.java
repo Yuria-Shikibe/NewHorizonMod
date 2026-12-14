@@ -3,7 +3,6 @@ package newhorizon.expand.bullets.trail;
 import arc.util.Tmp;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
-import mindustry.graphics.Trail;
 
 public class RailTrailType extends TrailType {
     public float railSpacing = 8f;

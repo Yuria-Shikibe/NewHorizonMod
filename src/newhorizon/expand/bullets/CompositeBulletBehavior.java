@@ -1,6 +1,7 @@
 package newhorizon.expand.bullets;
 
 import mindustry.entities.bullet.BulletType;
+import mindustry.gen.Building;
 import mindustry.gen.Bullet;
 import mindustry.gen.Hitboxc;
 
@@ -47,6 +48,14 @@ public final class CompositeBulletBehavior implements BulletBehavior {
     }
 
     @Override
+    public boolean drawsTrail() {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.drawsTrail()) return true;
+        }
+        return false;
+    }
+
+    @Override
     public boolean replaceTrailEffects() {
         for (BulletBehavior behavior : behaviors) {
             if (behavior.replaceTrailEffects()) return true;
@@ -79,6 +88,22 @@ public final class CompositeBulletBehavior implements BulletBehavior {
     }
 
     @Override
+    public boolean replaceRemoved() {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.replaceRemoved()) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean replaceDespawn() {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.replaceDespawn()) return true;
+        }
+        return false;
+    }
+
+    @Override
     public void attach(BulletType type) {
         for (BulletBehavior behavior : behaviors) behavior.attach(type);
     }
@@ -105,7 +130,22 @@ public final class CompositeBulletBehavior implements BulletBehavior {
 
     @Override
     public void draw(BulletType type, Bullet b) {
-        for (BulletBehavior behavior : behaviors) behavior.draw(type, b);
+        drawBehaviors(type, b);
+    }
+
+    @Override
+    public void drawBullet(BulletType type, Bullet b) {
+        drawBehaviors(type, b);
+    }
+
+    private void drawBehaviors(BulletType type, Bullet b) {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.replaceDraw()) {
+                behavior.drawBullet(type, b);
+            } else {
+                behavior.draw(type, b);
+            }
+        }
     }
 
     @Override
@@ -129,6 +169,11 @@ public final class CompositeBulletBehavior implements BulletBehavior {
     @Override
     public void hit(BulletType type, Bullet b, float x, float y) {
         for (BulletBehavior behavior : behaviors) behavior.hit(type, b, x, y);
+    }
+
+    @Override
+    public void hitTile(BulletType type, Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
+        for (BulletBehavior behavior : behaviors) behavior.hitTile(type, b, build, x, y, initialHealth, direct);
     }
 
     @Override
@@ -176,6 +221,15 @@ public final class CompositeBulletBehavior implements BulletBehavior {
         for (BulletBehavior behavior : behaviors) {
             float dps = behavior.estimateDPS(type, base);
             if (dps >= 0f) return dps;
+        }
+        return -1f;
+    }
+
+    @Override
+    public float continuousDamage(BulletType type) {
+        for (BulletBehavior behavior : behaviors) {
+            float damage = behavior.continuousDamage(type);
+            if (damage >= 0f) return damage;
         }
         return -1f;
     }

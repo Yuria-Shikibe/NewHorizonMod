@@ -1,9 +1,5 @@
 package newhorizon.expand.entities;
 
-import newhorizon.content.FxBuilder;
-import newhorizon.content.units.AirUnitTypes;
-
-
 import arc.Events;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -33,6 +29,7 @@ import mindustry.io.TypeIO;
 import mindustry.type.UnitType;
 import mindustry.world.blocks.storage.CoreBlock;
 import newhorizon.content.FxPresets;
+import newhorizon.content.units.AirUnitTypes;
 import newhorizon.util.func.GridUtil;
 import newhorizon.util.struct.GridData;
 

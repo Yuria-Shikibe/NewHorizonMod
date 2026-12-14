@@ -9,9 +9,7 @@ import mindustry.world.Tile;
 import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 
-import static mindustry.Vars.pathfinder;
-import static mindustry.Vars.tilesize;
-import static mindustry.Vars.world;
+import static mindustry.Vars.*;
 
 public final class ProbeFactoryLayout {
     private static final float RESOURCE_DISTANCE = 10f * tilesize;

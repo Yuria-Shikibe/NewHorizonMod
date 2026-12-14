@@ -1,9 +1,5 @@
 package newhorizon.expand.game;
 
-import newhorizon.content.units.AirUnitTypes;
-import newhorizon.content.units.AncientUnitTypes;
-
-
 import arc.Events;
 import arc.struct.IntMap;
 import arc.struct.Seq;
@@ -17,6 +13,8 @@ import mindustry.game.Team;
 import newhorizon.content.NHItems;
 import newhorizon.content.NHLogic;
 import newhorizon.content.NHStatusEffects;
+import newhorizon.content.units.AirUnitTypes;
+import newhorizon.content.units.AncientUnitTypes;
 import newhorizon.expand.logic.components.ActionBus;
 import newhorizon.expand.logic.components.action.EventInterventionAction;
 
@@ -24,7 +22,8 @@ import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
 
-import static mindustry.Vars.*;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import static newhorizon.NHVars.cutscene;
 import static newhorizon.expand.game.SpecialEvent.Triggers;
 

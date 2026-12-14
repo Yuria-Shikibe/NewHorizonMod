@@ -1,48 +1,17 @@
 package newhorizon.content.blocks;
 
-import arc.graphics.g2d.*;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.math.geom.Vec2;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.pooling.Pools;
-import mindustry.Vars;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.NHSetting;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static mindustry.Vars.state;
 import arc.Core;
-import arc.graphics.Blending;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
-import arc.graphics.g2d.TextureRegion;
 import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
-import arc.math.Rand;
-import arc.util.Time;
-import arc.util.Tmp;
 import mindustry.content.Fx;
 import mindustry.entities.Effect;
 import mindustry.entities.effect.MultiEffect;
-import mindustry.gen.Building;
 import mindustry.gen.Sounds;
-import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.type.Category;
@@ -56,8 +25,6 @@ import newhorizon.content.*;
 import newhorizon.expand.block.drawer.*;
 import newhorizon.expand.block.production.factory.HeatBoostCrafter;
 import newhorizon.expand.block.production.factory.MultiBlockCrafter;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.EffectWrapper;
 
 import static arc.graphics.g2d.Draw.alpha;
@@ -1857,14 +1824,14 @@ public class CraftingBlock {
             outputItems = with(NHItems.nodexPlate, 2);
 
             drawer = new DrawPrinter(NHItems.nodexPlate) {{
-                printColor = NHColor.darkEnrColor;
+                printColor = NHColor.darkEnergy;
                 lightColor = Color.valueOf("#E1BAFF");
                 moveLength = 4.2f;
                 time = 25f;
             }};
 
             craftEffect = new Effect(25f, e -> {
-                Draw.color(NHColor.darkEnrColor);
+                Draw.color(NHColor.darkEnergy);
                 Angles.randLenVectors(e.id, 4, 24 * e.fout() * e.fout(), (x, y) -> {
                     Lines.stroke(e.fout() * 1.7f);
                     Lines.square(e.x + x, e.y + y, 2f + e.fout() * 6f);

@@ -1,11 +1,7 @@
 package newhorizon.expand.logic.wproc;
 
 import arc.scene.ui.layout.Table;
-import mindustry.logic.LAssembler;
-import mindustry.logic.LCategory;
-import mindustry.logic.LExecutor;
-import mindustry.logic.LStatement;
-import mindustry.logic.LVar;
+import mindustry.logic.*;
 import newhorizon.content.NHLogic;
 import newhorizon.expand.game.WeatherEventState;
 

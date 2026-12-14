@@ -11,12 +11,12 @@ import newhorizon.NewHorizon;
 import newhorizon.expand.units.AdaptedTimedKillUnit;
 import newhorizon.expand.units.EnergyUnit;
 import newhorizon.expand.units.EnergyUnitII;
+import newhorizon.expand.units.probe.ProbeMiningEntity;
+import newhorizon.expand.units.probe.ProbeScannerEntity;
 import newhorizon.expand.units.unitEntity.NucleoidEntity;
 import newhorizon.expand.units.unitEntity.PesterEntity;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 import newhorizon.expand.units.unitEntity.SynapticClusterEntity;
-import newhorizon.expand.units.probe.ProbeMiningEntity;
-import newhorizon.expand.units.probe.ProbeScannerEntity;
 
 public class EntityRegister {
 

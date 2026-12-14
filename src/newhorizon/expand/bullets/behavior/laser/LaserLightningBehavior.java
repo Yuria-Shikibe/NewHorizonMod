@@ -1,7 +1,5 @@
 package newhorizon.expand.bullets.behavior.laser;
 
-import newhorizon.expand.bullets.*;
-
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
 import newhorizon.expand.bullets.BulletBehavior;

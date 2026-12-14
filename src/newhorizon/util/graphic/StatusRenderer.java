@@ -36,6 +36,7 @@ import static mindustry.Vars.renderer;
 //render a screen-space effect for StatusEffect.
 public class StatusRenderer {
     public static final float FADE_TIME = 90f;
+    public static final float RESET_FADE_TIME = 30f;
     public static final float STATUS_RENDER_BEGIN = Layer.space + 0.0001f;
     public static final float STATUS_RENDER_STEP = 0.001f;
     public static final float STATUS_RENDER_RANGE = 0.0001f;
@@ -48,6 +49,7 @@ public class StatusRenderer {
 
     protected LastSeq lastSeq;
     protected IntMap<Runnable> drawTask = new IntMap<>();
+    protected int lastUnitId = -1;
 
     public StatusRenderer() {
 
@@ -254,18 +256,26 @@ public class StatusRenderer {
     }
 
     public void update() {
-        if (Vars.player.unit() == null || Vars.player.unit().statusBits() == null) return;
+        Unit unit = Vars.player.unit();
+        int unitId = unit == null ? -1 : unit.id;
 
-        registered.each(effect -> {
-            if (Vars.player.unit().statusBits().get(effect.id)) {
-                StatusDrawer d = getRenderer(effect);
-                lastSeq.add(effect.id);
-                if (!drawTask.containsKey(effect.id)) {
-                    drawTask.put(effect.id,
-                            () -> d.draw(Mathf.clamp(lastSeq.get(effect.id) / FADE_TIME), Vars.player.unit()));
+        if (unitId != lastUnitId) {
+            lastUnitId = unitId;
+            lastSeq.fadeFast(RESET_FADE_TIME);
+        }
+
+        if (unit != null && unit.statusBits() != null) {
+            registered.each(effect -> {
+                if (unit.statusBits().get(effect.id)) {
+                    StatusDrawer d = getRenderer(effect);
+                    lastSeq.add(effect.id);
+                    if (!drawTask.containsKey(effect.id)) {
+                        drawTask.put(effect.id,
+                                () -> d.draw(Mathf.clamp(lastSeq.get(effect.id) / FADE_TIME), Vars.player.unit()));
+                    }
                 }
-            }
-        });
+            });
+        }
 
         lastSeq.update();
     }
@@ -273,10 +283,13 @@ public class StatusRenderer {
     public void clear() {
         drawTask.clear();
         lastSeq.clear();
+        lastUnitId = -1;
+        ScreenShaderDrawer.reset();
     }
 
     protected static class LastEffectTime implements Pool.Poolable {
         public float time;
+        public float fadeRate = 1f;
         public boolean newly = true;
 
         public LastEffectTime(float time) {
@@ -285,12 +298,14 @@ public class StatusRenderer {
 
         public void refill() {
             time = Math.min(FADE_TIME + 15f, time + Time.delta * 5f);
+            fadeRate = 1f;
         }
 
         @Override
         public void reset() {
             newly = true;
             time = 0;
+            fadeRate = 1f;
         }
     }
 
@@ -363,6 +378,12 @@ public class StatusRenderer {
             }
         }
 
+        public void fadeFast(float duration) {
+            for (LastEffectTime l : arr) {
+                if (l != null) l.fadeRate = Math.max(l.fadeRate, l.time / duration);
+            }
+        }
+
         public void update() {
             for (int i = 0; i < arr.length; i++) {
                 LastEffectTime l = arr[i];
@@ -374,7 +395,7 @@ public class StatusRenderer {
                         continue;
                     }
                     l.newly = false;
-                    l.time -= Time.delta;
+                    l.time -= Time.delta * l.fadeRate;
                 }
             }
         }

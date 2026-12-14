@@ -29,7 +29,12 @@ public class UpgradePointLaserDrawer implements BulletBehavior {
     }
 
     @Override
-    public void draw(BulletType type, Bullet b) {
+    public boolean drawsTrail() {
+        return true;
+    }
+
+    @Override
+    public void drawBullet(BulletType type, Bullet b) {
         if (!(type instanceof PointLaserBulletType laser) || !(type instanceof BehaviorHolder holder)) return;
 
         UpgradePointLaserBehavior behavior = holder.findBehavior(UpgradePointLaserBehavior.class);

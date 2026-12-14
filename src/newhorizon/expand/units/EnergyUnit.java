@@ -1,36 +1,13 @@
 package newhorizon.expand.units;
 
-import arc.Core;
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.scene.ui.layout.Scl;
-import arc.util.pooling.Pools;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.graphics.Drawf;
-import mindustry.graphics.Pal;
-import mindustry.gen.Fire;
-import mindustry.ui.Fonts;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.DrawFunc;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
-import arc.graphics.g2d.Fill;
+import arc.graphics.g2d.Lines;
 import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.Rand;
+import arc.math.geom.Position;
 import arc.math.geom.Vec2;
 import arc.struct.Seq;
 import arc.util.Interval;
@@ -57,8 +34,8 @@ import newhorizon.expand.entities.GravityTrapField;
 import newhorizon.util.func.NHFunc;
 
 import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
+import static arc.graphics.g2d.Lines.lineAngle;
+import static arc.graphics.g2d.Lines.stroke;
 
 public class EnergyUnit extends PayloadUnit {
     private static final Effect trailPoly_energyUnit = new Effect(60f, 600f, e -> {

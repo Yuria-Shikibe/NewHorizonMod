@@ -1,10 +1,5 @@
 package newhorizon.content.weapons.special;
 
-import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.*;
-
-import static mindustry.Vars.*;
-
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
@@ -12,31 +7,19 @@ import arc.math.Mathf;
 import arc.struct.IntFloatMap;
 import arc.util.Time;
 import arc.util.Tmp;
-
 import mindustry.Vars;
-import mindustry.entities.*;
-import mindustry.entities.abilities.*;
-import mindustry.entities.bullet.*;
+import mindustry.entities.bullet.BulletType;
 import mindustry.entities.part.DrawPart;
 import mindustry.entities.part.RegionPart;
-import mindustry.entities.pattern.*;
 import mindustry.entities.units.WeaponMount;
-import mindustry.gen.*;
+import mindustry.gen.Unit;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.type.Weapon;
-
 import newhorizon.NewHorizon;
-import newhorizon.content.*;
+import newhorizon.content.NHSounds;
 import newhorizon.content.bullets.UnitBullets;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
 import newhorizon.util.graphic.DrawFunc;
 
 public class LymphWeapon extends Weapon {

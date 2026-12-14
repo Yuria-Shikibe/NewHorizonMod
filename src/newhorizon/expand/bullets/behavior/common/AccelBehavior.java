@@ -1,7 +1,5 @@
 package newhorizon.expand.bullets.behavior.common;
 
-import newhorizon.expand.bullets.*;
-
 import arc.math.Interp;
 import arc.math.Mathf;
 import arc.struct.FloatSeq;

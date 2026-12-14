@@ -1,34 +1,5 @@
 package newhorizon.util.game;
 
-import arc.Core;
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.Angles;
-import arc.math.Interp;
-import arc.scene.ui.layout.Scl;
-import arc.util.Time;
-import arc.util.pooling.Pools;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.graphics.Drawf;
-import mindustry.graphics.Pal;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.DrawFunc;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
 import arc.func.Cons;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
@@ -58,9 +29,13 @@ import mindustry.gen.Entityc;
 import mindustry.gen.Healthc;
 import mindustry.graphics.Layer;
 import newhorizon.NHSetting;
-import newhorizon.content.FxPresets;
-import newhorizon.expand.bullets.type.EffectBulletType;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.util.struct.Vec2Seq;
+
+import static arc.graphics.g2d.Draw.color;
+import static arc.graphics.g2d.Lines.lineAngle;
+import static arc.graphics.g2d.Lines.stroke;
+import static arc.math.Angles.randLenVectors;
 
 /**
  * Provide methods that can generate Position to Position Lightning.<p>
@@ -107,7 +82,8 @@ public class PosLightning {
     });
 
 
-    public static final BulletType hitter = new EffectBulletType(5f) {{
+    public static final BulletType hitter = new NHBasicBulletType() {{
+        effect(5f);
         absorbable = true;
         collides = collidesAir = collidesGround = collidesTiles = true;
         status = StatusEffects.shocked;

@@ -12,9 +12,7 @@ import mindustry.logic.LExecutor;
 import mindustry.logic.LVar;
 import mindustry.world.blocks.logic.LogicBlock;
 
-import static mindustry.Vars.control;
-import static mindustry.Vars.headless;
-import static mindustry.Vars.renderer;
+import static mindustry.Vars.*;
 
 /** Extends the vanilla cutscene zoom instruction while keeping its statement syntax unchanged. */
 public final class ExtendedCutsceneZoom {

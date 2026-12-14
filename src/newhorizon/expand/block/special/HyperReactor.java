@@ -1,39 +1,12 @@
 package newhorizon.expand.block.special;
 
-import arc.graphics.g2d.*;
-import arc.math.Angles;
-import arc.math.Rand;
-import arc.math.geom.Rect;
-import arc.scene.ui.layout.Scl;
-import arc.util.pooling.Pools;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.NHSetting;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
 import arc.Core;
 import arc.audio.Sound;
 import arc.func.Cons;
 import arc.graphics.Color;
-import arc.graphics.g2d.Draw;
-import arc.graphics.g2d.Fill;
-import arc.graphics.g2d.Lines;
-import arc.math.Interp;
 import arc.math.Mathf;
-import arc.math.geom.Vec2;
 import arc.math.geom.Position;
+import arc.math.geom.Vec2;
 import arc.struct.EnumSet;
 import arc.struct.Seq;
 import arc.util.Strings;
@@ -48,10 +21,8 @@ import mindustry.entities.Effect;
 import mindustry.entities.Units;
 import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
-import mindustry.gen.Bullet;
 import mindustry.gen.Sounds;
 import mindustry.graphics.Drawf;
-import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.type.StatusEffect;
 import mindustry.ui.Bar;
@@ -63,12 +34,15 @@ import mindustry.world.meta.StatValues;
 import newhorizon.content.FxBuilder;
 import newhorizon.content.FxPresets;
 import newhorizon.content.NHSounds;
-import newhorizon.expand.bullets.type.EffectBulletType;
-import newhorizon.util.func.NHFunc;
+import newhorizon.expand.bullets.behavior.common.HyperReactorBurstBehavior;
+import newhorizon.expand.bullets.drawer.ReactorBurstDrawer;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.util.game.PosLightning;
 import newhorizon.util.graphic.DrawFunc;
-import newhorizon.content.bullets.TurretBullets;
 
+import static arc.graphics.g2d.Draw.color;
+import static arc.graphics.g2d.Lines.*;
+import static arc.math.Angles.randLenVectors;
 import static mindustry.Vars.tilesize;
 
 
@@ -180,116 +154,50 @@ public class HyperReactor extends PowerGenerator {
         super.init();
         if (effectCircleSize < 0) effectCircleSize = size * Vars.tilesize / 6f;
         clipSize = Math.max(clipSize, tilesize * size * 8f);
-        destroyed = new EffectBulletType(600f) {
-            private final Effect updateEffect1, updateEffect2;
+        destroyed = new NHBasicBulletType() {{
+            effect(600f);
 
-            {
-                absorbable = hittable = false;
-                speed = 0;
-                lightningLen = lightningLenRand = 4;
-                lightningDamage = HyperReactor.this.lightningDamage / 2;
-                lightning = 3;
-                damage = splashDamage = lightningDamage / 1.5f;
-                splashDamageRadius = 38f;
+            absorbable = hittable = false;
+            speed = 0f;
+            lightning = 3;
+            lightningDamage = HyperReactor.this.lightningDamage / 2f;
+            damage = splashDamage = lightningDamage / 1.5f;
+            splashDamageRadius = 38f;
 
-                hitColor = lightColor = lightningColor = effectColor;
+            hitColor = lightColor = lightningColor = HyperReactor.this.effectColor;
 
-                despawnEffect = FxBuilder.circleOut(hitColor, lightningRange * 1.5f);
-                hitEffect = FxPresets.collapserBulletExplode;
-                updateEffect2 = FxBuilder.blast(hitColor, lightningRange / 2f);
-                updateEffect1 = FxBuilder.circleOut(effectColor, lightningRange * 0.75f);
+            despawnEffect = FxBuilder.circleOut(hitColor, HyperReactor.this.lightningRange * 1.5f);
+            hitEffect = FxPresets.collapserBulletExplode;
+            hitShake = despawnShake = 80f;
+            despawnSound = NHSounds.blastArc9000;
 
-                hitShake = despawnShake = 80f;
-                despawnSound = NHSounds.blastArc9000;
-            }
+            HyperReactorBurstBehavior burst = new HyperReactorBurstBehavior();
+            burst.lightningRange = HyperReactor.this.lightningRange;
+            burst.attract = HyperReactor.this.attract;
+            burst.size = HyperReactor.this.size;
+            burst.explosionRadius = HyperReactor.this.explosionRadius;
+            burst.baseExplosiveness = HyperReactor.this.baseExplosiveness;
+            burst.minVelScl = HyperReactor.this.minVelScl;
+            burst.maxVelScl = HyperReactor.this.maxVelScl;
+            burst.minTimeScl = HyperReactor.this.minTimeScl;
+            burst.maxTimeScl = HyperReactor.this.maxTimeScl;
+            burst.subNum = HyperReactor.this.subNum;
+            burst.subNumRand = HyperReactor.this.subNumRand;
+            burst.updateLightning = HyperReactor.this.updateLightning;
+            burst.updateLightningRand = HyperReactor.this.updateLightningRand;
+            burst.effectColor = HyperReactor.this.effectColor;
+            burst.updateEffect2 = FxBuilder.blast(hitColor, HyperReactor.this.lightningRange / 2f);
+            burst.updateEffect1 = FxBuilder.circleOut(HyperReactor.this.effectColor, HyperReactor.this.lightningRange * 0.75f);
+            behavior(burst);
 
-            @Override
-            public void init(Bullet b) {
-                super.init(b);
-                Units.nearby(Tmp.r1.setCenter(b.x, b.y).setSize(lightningRange * 4), unit -> {
-                    unit.impulse(Tmp.v3.set(unit).sub(b.x, b.y).nor().scl(b.dst(unit) * unit.mass() / 160f));
-                });
-            }
-
-            @Override
-            public void draw(Bullet b) {
-                super.draw(b);
-                float f = Mathf.curve(b.fout(), 0, 0.15f);
-                float f2 = Mathf.curve(b.fin(), 0, 0.1f);
-                Draw.color(effectColor);
-                Fill.circle(b.x, b.y, size * tilesize / 3f * f);
-
-                for (int i : Mathf.signs) {
-                    Drawf.tri(b.x, b.y, triWidth * f2 * f, triLength * 1.3f * f2 * f, (i + 1) * 90 + Time.time * 2);
-                    Drawf.tri(b.x, b.y, triWidth * f2 * f, triLength * 1.3f * f2 * f, (i + 1) * 90 - Time.time * 2 + 90);
-                }
-
-                Draw.color(Color.black);
-                Draw.z(Layer.effect + 0.01f);
-                Fill.circle(b.x, b.y, size * tilesize / 5f * f);
-                Draw.z(Layer.bullet);
-
-                Drawf.light(b, lightningRange * 4f * b.fout(Interp.pow2Out), effectColor, 0.75f);
-            }
-
-            @Override
-            public void update(Bullet b) {
-                super.update(b);
-                Units.nearby(Tmp.r1.setCenter(b.x, b.y).setSize(lightningRange * 3f), unit -> {
-                    unit.impulse(Tmp.v3.set(unit).sub(b.x, b.y).nor().scl(-attract * 100.0f));
-                });
-
-                if (Mathf.chanceDelta((b.fin() * 3 + 1) / 4f * 0.65f)) {
-                    NHFunc.randFadeLightningEffect(b.x, b.y, lightningRange * 1.5f, Mathf.random(12f, 20f), lightningColor, Mathf.chance(0.5));
-                }
-
-                if (Mathf.chanceDelta(0.2)) {
-                    updateEffect2.at(b.x + Mathf.range(size * tilesize * 0.75f), b.y + Mathf.range(size * tilesize * 0.75f));
-                }
-
-                if (Mathf.chanceDelta(0.075)) {
-                    updateEffect1.at(b.x + Mathf.range(size * tilesize), b.y + Mathf.range(size * tilesize));
-                }
-
-                Effect.shake(10f, 30f, b);
-
-                if (b.timer(3, 8))
-                    PosLightning.createRange(b, b, Team.derelict, lightningRange * 2f, 255, effectColor, true, lightningDamage, subNum + Mathf.random(subNumRand), PosLightning.WIDTH, updateLightning + Mathf.random(updateLightningRand), point -> {
-                        FxPresets.lightningHitSmall.at(point);
-                        Damage.damage(point.getX(), point.getY(), splashDamageRadius, splashDamage);
-                    });
-
-                if (b.timer(4, 5)) {
-                    float range = size * Vars.tilesize / 1.5f;
-                    FxPresets.hyperExplode.at(b.x + Mathf.range(range), b.y + Mathf.range(range), effectColor);
-                    Sounds.explosion.at(b);
-                    TurretBullets.hyperBlast.create(b, Team.derelict, b.x, b.y, Mathf.random(360), TurretBullets.hyperBlast.damage * baseExplosiveness, Mathf.random(minVelScl, maxVelScl), Mathf.random(minTimeScl, maxTimeScl), new Object());
-                }
-
-                if (b.timer(5, 8)) {
-                    float range = size * Vars.tilesize / 1.5f;
-                    FxPresets.hitSparkLarge.at(b.x + Mathf.range(range), b.y + Mathf.range(range), effectColor);
-                    TurretBullets.hyperBlast_linker.create(b, Team.derelict, b.x, b.y, Mathf.random(360), TurretBullets.hyperBlast.damage * baseExplosiveness, Mathf.random(minVelScl, maxVelScl), Mathf.random(minTimeScl, maxTimeScl), new Object());
-                }
-            }
-
-            @Override
-            public void despawned(Bullet b) {
-                super.despawned(b);
-                Units.nearby(Tmp.r1.setCenter(b.x, b.y).setSize(lightningRange * 4), unit -> {
-                    unit.vel.set(Tmp.v1.set(unit).sub(b).nor().scl(6));
-                    unit.kill();
-                });
-
-                for (int i = 0; i < 7; ++i) {
-                    Time.run((float) Mathf.random(80), () -> {
-                        FxPresets.hyperExplode.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), effectColor);
-                        FxPresets.hyperCloud.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), effectColor);
-                        FxPresets.circle.at(b.x + Mathf.range(size * Vars.tilesize), b.y + Mathf.range(size * Vars.tilesize), explosionRadius, effectColor);
-                    });
-                }
-            }
-        };
+            ReactorBurstDrawer drawer = new ReactorBurstDrawer();
+            drawer.color = HyperReactor.this.effectColor;
+            drawer.size = HyperReactor.this.size;
+            drawer.triWidth = HyperReactor.this.triWidth;
+            drawer.triLength = HyperReactor.this.triLength;
+            drawer.lightningRange = HyperReactor.this.lightningRange;
+            behavior(drawer);
+        }};
     }
 
 

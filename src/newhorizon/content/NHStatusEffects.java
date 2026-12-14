@@ -1,11 +1,8 @@
 package newhorizon.content;
 
-import arc.graphics.Blending;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
-import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
-import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.Rand;
 import arc.math.geom.Geometry;
@@ -22,11 +19,7 @@ import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.type.StatusEffect;
 import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.EffectWrapper;
-
-import static arc.graphics.g2d.Draw.color;
 
 public class NHStatusEffects {
     public static Rand rand = new Rand();
@@ -170,7 +163,7 @@ public class NHStatusEffects {
         end = new NHStatusEffect("end") {
             {
                 damage = 200;
-                color = NHColor.darkEnrColor;
+                color = NHColor.darkEnergy;
 
                 damageMultiplier = 0.5f;
                 reloadMultiplier = 0.5f;
@@ -202,7 +195,7 @@ public class NHStatusEffects {
         }};
 
         quantization = new NHStatusEffect("quantization") {{
-            color = NHColor.darkEnrColor;
+            color = NHColor.darkEnergy;
             effectChance = 0.1f;
             damage = -2f;
             effect = FxBuilder.squareRand(color, 5f, 13f);
@@ -311,7 +304,7 @@ public class NHStatusEffects {
                 float scl = time / getTimeThreshold(unit);
 
                 Draw.z(Layer.effect);
-                Draw.color(NHColor.darkEnrFront);
+                Draw.color(NHColor.darkEnergyFront);
                 Lines.stroke(Mathf.clamp(unit.hitSize / 40, 0.5f, 2.5f));
 
                 Lines.arc(unit.x, unit.y, unit.hitSize * 1.50f, scl);

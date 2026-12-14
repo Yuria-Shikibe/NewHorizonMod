@@ -1,32 +1,5 @@
 package newhorizon.expand.weather;
 
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.math.geom.Vec2;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.pooling.Pools;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.graphics.Layer;
-import mindustry.graphics.Pal;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.DrawFunc;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
 import arc.Core;
 import arc.audio.Sound;
 import arc.graphics.Color;
@@ -46,12 +19,7 @@ import mindustry.content.StatusEffects;
 import mindustry.entities.Effect;
 import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
-import mindustry.gen.Bullet;
-import mindustry.gen.Building;
-import mindustry.gen.Groups;
-import mindustry.gen.Sounds;
-import mindustry.gen.Unit;
-import mindustry.gen.WeatherState;
+import mindustry.gen.*;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.MultiPacker;
 import mindustry.graphics.Shaders;
@@ -59,16 +27,16 @@ import mindustry.type.Weather;
 import newhorizon.NHGroups;
 import newhorizon.NHSetting;
 import newhorizon.NewHorizon;
-import newhorizon.content.NHShaders;
 import newhorizon.content.FxBuilder;
 import newhorizon.content.FxPresets;
+import newhorizon.content.NHShaders;
 import newhorizon.content.NHSounds;
-import newhorizon.content.NHStatusEffects;
 import newhorizon.expand.bullets.behavior.common.AccelBehavior;
-import newhorizon.expand.bullets.type.NHBasicBulletType;
-import newhorizon.expand.bullets.behavior.common.MultiTrailBehavior;
+import newhorizon.expand.bullets.behavior.common.InitFxBehavior;
+import newhorizon.expand.bullets.behavior.common.TrailBehavior;
+import newhorizon.expand.bullets.behavior.common.UltFireSpreadBehavior;
 import newhorizon.expand.bullets.trail.TracerTrailType;
-import newhorizon.expand.entities.UltFire;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.func.NHInterp;
 import newhorizon.util.func.NHPixmap;
@@ -135,7 +103,7 @@ public class MatterStorm extends Weather {
             impact = true;
             behavior(new AccelBehavior().disableAccel());
 
-            MultiTrailBehavior trail = new MultiTrailBehavior();
+            TrailBehavior trail = new TrailBehavior();
             TracerTrailType tracer = trail.tracer();
             tracer.width = 4f;
             tracer.updateSpacing = 1f;
@@ -171,25 +139,10 @@ public class MatterStorm extends Weather {
             hitSound = Sounds.explosion;
             despawnSound = Sounds.explosion;
             hitSoundVolume = 0.2f;
+
+            behavior(new UltFireSpreadBehavior(-1f, 0.2f));
+            behavior(new InitFxBehavior(FxPresets.square45_8_45, Sounds.shootArc));
         }
-
-            @Override
-            public void hit(Bullet bullet, float x, float y) {
-                super.hit(bullet, x, y);
-                UltFire.createChance(x, y, splashDamageRadius, 0.2f, bullet.team);
-            }
-
-            @Override
-            public void draw(Bullet bullet) {
-                drawTrail(bullet);
-            }
-
-            @Override
-            public void init(Bullet bullet) {
-                super.init(bullet);
-                despawnEffect.at(bullet.x, bullet.y, 0f, hitColor);
-                Sounds.shootArc.at(bullet);
-            }
         };
     }
 

@@ -13,7 +13,7 @@ import newhorizon.expand.bullets.BulletBehavior;
 import newhorizon.util.game.PosLightning;
 
 public class UpgradePointLaserBehavior extends PointLaserBehavior {
-    public Color from = NHColor.lightSky, to = NHColor.darkEnrColor;
+    public Color from = NHColor.lightSky, to = NHColor.darkEnergy;
     public float chargeReload = 300f;
     public float lerpReload = 10f;
     public float maxDamageMultiplier = 5f;

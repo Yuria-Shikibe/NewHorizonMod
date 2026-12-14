@@ -21,9 +21,7 @@ import newhorizon.expand.logic.cutscene.types.RaidPreset;
 import newhorizon.expand.net.NHCall;
 import newhorizon.util.ui.NHUIFunc;
 
-import static mindustry.Vars.headless;
-import static mindustry.Vars.net;
-import static mindustry.Vars.tilesize;
+import static mindustry.Vars.*;
 import static newhorizon.util.ui.TableFunc.OFFSET;
 
 public class EventRaidAction extends Action {

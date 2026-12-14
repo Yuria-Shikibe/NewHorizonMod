@@ -4,6 +4,8 @@ import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.TextureRegion;
+import arc.math.geom.Geometry;
+import arc.math.geom.Point2;
 import arc.util.Eachable;
 import arc.util.Time;
 import arc.util.Tmp;
@@ -19,9 +21,6 @@ import mindustry.world.Tile;
 import mindustry.world.blocks.distribution.*;
 import mindustry.world.blocks.storage.Unloader;
 import newhorizon.util.graphic.SpriteUtil;
-import arc.math.geom.Geometry;
-import arc.math.geom.Point2;
-
 
 import static mindustry.Vars.*;
 

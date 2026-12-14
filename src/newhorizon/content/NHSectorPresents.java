@@ -2,9 +2,9 @@ package newhorizon.content;
 
 import arc.Core;
 import arc.Events;
-import mindustry.content.Planets;
 import mindustry.Vars;
 import mindustry.content.Blocks;
+import mindustry.content.Planets;
 import mindustry.game.EventType;
 import mindustry.game.Rules;
 import mindustry.gen.Call;

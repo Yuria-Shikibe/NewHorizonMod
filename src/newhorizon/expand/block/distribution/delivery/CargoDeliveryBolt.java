@@ -17,9 +17,7 @@ import mindustry.gen.Building;
 import mindustry.gen.Bullet;
 import mindustry.graphics.Trail;
 
-import static mindustry.Vars.headless;
-import static mindustry.Vars.state;
-import static mindustry.Vars.world;
+import static mindustry.Vars.*;
 
 public class CargoDeliveryBolt extends BulletType {
 

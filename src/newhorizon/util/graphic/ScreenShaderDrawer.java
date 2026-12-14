@@ -28,6 +28,11 @@ public class ScreenShaderDrawer {
         });
     }
 
+    public static void reset() {
+        drawDisplaceGlitch = false;
+        capturing = false;
+    }
+
     private static boolean hasActiveEffects() {
         return drawDisplaceGlitch;
     }

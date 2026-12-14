@@ -1,9 +1,9 @@
 package newhorizon.expand.block.distribution.delivery;
 
+import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
-import arc.graphics.Color;
 import arc.math.Angles;
 import arc.math.Mathf;
 import arc.struct.IntSeq;
@@ -11,11 +11,8 @@ import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.gen.Building;
 import mindustry.graphics.Layer;
-import newhorizon.NHVars;
 
-import static mindustry.Vars.headless;
-import static mindustry.Vars.tilesize;
-import static mindustry.Vars.world;
+import static mindustry.Vars.*;
 
 public class CargoDeliveryDraw {
     public static void drawNodeLinks(Building build) {

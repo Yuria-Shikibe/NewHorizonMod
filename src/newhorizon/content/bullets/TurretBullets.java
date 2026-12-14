@@ -1,86 +1,42 @@
 package newhorizon.content.bullets;
 
 
-import arc.Core;
-import arc.graphics.g2d.*;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.pooling.Pools;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
 import arc.graphics.Blending;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
-import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
-import arc.math.geom.Vec2;
-import arc.util.Time;
+import arc.math.Rand;
 import arc.util.Tmp;
-import mindustry.Vars;
 import mindustry.content.Fx;
 import mindustry.content.Items;
 import mindustry.content.StatusEffects;
-import mindustry.entities.*;
-import mindustry.entities.bullet.*;
+import mindustry.entities.Effect;
+import mindustry.entities.bullet.BulletType;
 import mindustry.entities.effect.MultiEffect;
-import mindustry.game.Team;
-import mindustry.gen.*;
+import mindustry.gen.Sounds;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
-import mindustry.graphics.Pal;
 import newhorizon.NHSetting;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.config.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
-import newhorizon.expand.bullets.behavior.common.AccelBehavior;
+import newhorizon.content.*;
 import newhorizon.expand.bullets.behavior.basic.FlakBehavior;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.behavior.point.LightningBehavior;
+import newhorizon.expand.bullets.config.*;
+import newhorizon.expand.bullets.drawer.DarkEnergyChargeDrawer;
+import newhorizon.expand.bullets.drawer.LayerCircleDrawer;
+import newhorizon.expand.bullets.drawer.SurroundDrawer;
 import newhorizon.expand.bullets.type.NHBasicBulletType;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.graphic.DrawFunc;
+import newhorizon.expand.bullets.type.NHContinuousFlameBulletType;
+import newhorizon.expand.bullets.type.NHPointBulletType;
 import newhorizon.util.graphic.EffectWrapper;
 import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.content.NHBullets;
-import newhorizon.content.NHColor;
-import newhorizon.content.FxBuilder;
-import newhorizon.content.FxPresets;
-import newhorizon.content.NHItems;
-import newhorizon.content.NHStatusEffects;
+
 import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.*;
+import static arc.graphics.g2d.Lines.circleVertices;
 import static arc.math.Angles.randLenVectors;
-import static newhorizon.content.FxPresets.EFFECT_BOTTOM;
-import static newhorizon.content.FxPresets.EFFECT_MASK;
-import mindustry.gen.Sounds;
-import newhorizon.content.*;
-import arc.math.Rand;
-import mindustry.entities.Damage;
-import mindustry.entities.Effect;
-import mindustry.entities.Lightning;
-import mindustry.gen.Bullet;
-import mindustry.gen.Hitboxc;
-import static arc.graphics.g2d.Lines.lineAngle;
 import static newhorizon.content.NHColor.zetaBulletBack;
 import static newhorizon.content.NHColor.zetaBulletFront;
 
@@ -436,22 +392,6 @@ public class TurretBullets {
                     splashDamageRadius = 6f;
                 }});
             }
-
-            @Override
-            public void update(Bullet b) {
-                if (homingPower > 0.0001f && b.time >= homingDelay) {
-                    Teamc target = Units.closestTarget(b.team, b.x, b.y, homingRange, e -> !b.collided.contains(e.id), t -> collidesGround);
-                    if (target != null) {
-                        b.vel.setAngle(Angles.moveToward(b.rotation(), b.angleTo(target), homingPower * Time.delta * 50f));
-                    }
-                }
-
-                if (trailChance > 0) {
-                    if (Mathf.chanceDelta(trailChance)) {
-                        trailEffect.at(b.x, b.y, trailParam, trailColor);
-                    }
-                }
-            }
         };
 
         synchro_titanium = new NHBasicBulletType(8f, 60f) {{
@@ -806,24 +746,24 @@ public class TurretBullets {
                 sprite = "bullet";
                 width = 16f;
                 height = 50f;
-                backColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+                backColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnergy, 0.6f);
                 frontColor = NHItems.irayrondPanel.color;
             }});
 
             behavior(new TrailConfig() {{
-                trailColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+                trailColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnergy, 0.6f);
                 trailLength = 18;
                 trailWidth = 2f;
                 trailInterval = 1f;
                 trailRotation = true;
                 trailChance = 0.4f;
-                trailEffect = FxBuilder.instTrail(NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f), 40, true);
+                trailEffect = FxBuilder.instTrail(NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnergy, 0.6f), 40, true);
             }});
 
-            lightColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+            lightColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnergy, 0.6f);
 
             behavior(new LightningConfig() {{
-                lightningColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+                lightningColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnergy, 0.6f);
                 lightning = 6;
                 lightningLength = 12;
                 lightningLengthRand = 20;
@@ -836,7 +776,7 @@ public class TurretBullets {
             }});
 
             behavior(new EffectConfig() {{
-                hitColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnrColor, 0.6f);
+                hitColor = NHItems.irayrondPanel.color.cpy().lerp(NHColor.darkEnergy, 0.6f);
                 chargeEffect = FxBuilder.railShoot(NHItems.darkEnergy.color, 620 + rangeChange + 20, 10, 90, 25);
                 shootEffect = FxBuilder.instShoot(lightningColor, lightningColor.cpy().lerp(Color.white, 0.2f));
                 hitEffect = FxBuilder.instHit(lightningColor);
@@ -849,11 +789,11 @@ public class TurretBullets {
             intervalBullet = new NHPointBulletType() {{
                 behavior(new LightningBehavior());
                 behavior(new LightningConfig() {{
-                    lightningColor = NHColor.darkEnrColor;
+                    lightningColor = NHColor.darkEnergy;
                     lightningLength = 4;
                     lightningLengthRand = 15;
                 }});
-                trailColor = hitColor = lightColor = NHColor.darkEnrColor;
+                trailColor = hitColor = lightColor = NHColor.darkEnergy;
                 behavior(new DamageConfig() {{
                     damage = 200f;
                 }});
@@ -870,7 +810,7 @@ public class TurretBullets {
             }});
         }};
 
-        atomSeparator_beam = new ContinuousFlameBulletType(300) {
+        atomSeparator_beam = new NHContinuousFlameBulletType(300) {
             {
                 shake = 3;
                 hitColor = flareColor = lightColor = lightningColor = NHColor.lightSkyBack;
@@ -895,29 +835,8 @@ public class TurretBullets {
                 lightningDamage = damage / 6f;
                 despawnHit = false;
                 pierceArmor = true;
-            }
 
-            @Override
-            public void update(Bullet b) {
-                super.update(b);
-
-                if (Mathf.chanceDelta(0.11)) for (int i = 0; i < lightning; i++) {
-                    Lightning.create(b, lightningColor, lightningDamage < 0 ? damage : lightningDamage, b.x, b.y,
-                            b.rotation() + Mathf.range(lightningCone / 2) + lightningAngle,
-                            lightningLength + Mathf.random(lightningLengthRand));
-                }
-            }
-
-            @Override
-            public void hit(Bullet b, float x, float y) {
-                hitEffect.at(x, y, b.rotation(), hitColor);
-                hitSound.at(x, y, hitSoundPitch, hitSoundVolume);
-
-                Effect.shake(hitShake, hitShake, b);
-
-                Lightning.create(b, lightningColor, lightningDamage < 0 ? damage : lightningDamage, x, y,
-                        b.rotation() + Mathf.range(lightningCone / 2) + lightningAngle,
-                        lightningLength + Mathf.random(lightningLengthRand));
+                behavior(new RandomLightningBehavior(0.11f));
             }
         };
 
@@ -955,7 +874,7 @@ public class TurretBullets {
                 trailLength = 15;
                 trailWidth = 2.2f;
             }});
-            behavior(new LightRenderConfig() {{
+            behavior(new LightConfig() {{
                 lightColor = NHItems.thermoCorePositive.color.cpy().lerp(Color.white, 0.15f);
                 lightRadius = 45f;
                 lightOpacity = 0.55f;
@@ -1016,7 +935,7 @@ public class TurretBullets {
                 trailLength = 15;
                 trailWidth = 1.5f;
             }});
-            behavior(new LightRenderConfig() {{
+            behavior(new LightConfig() {{
                 lightColor = NHItems.thermoCoreNegative.color;
                 lightRadius = 45f;
                 lightOpacity = 0.55f;
@@ -1174,14 +1093,14 @@ public class TurretBullets {
 
             behavior(new DrawConfig() {{
                 sprite = "shell";
-                backColor = NHColor.darkEnrColor;
-                frontColor = NHColor.darkEnrFront;
+                backColor = NHColor.darkEnergy;
+                frontColor = NHColor.darkEnergyFront;
                 width = 17f;
                 height = 42f;
             }});
 
             behavior(new TrailConfig() {{
-                trailColor = NHColor.darkEnrColor;
+                trailColor = NHColor.darkEnergy;
                 trailLength = 14;
                 trailWidth = 2.7f;
                 trailRotation = true;
@@ -1190,10 +1109,10 @@ public class TurretBullets {
                 trailChance = 0f;
             }});
 
-            lightColor = NHColor.darkEnrColor;
+            lightColor = NHColor.darkEnergy;
 
             behavior(new EffectConfig() {{
-                hitColor = NHColor.darkEnrColor;
+                hitColor = NHColor.darkEnergy;
                 despawnEffect = hitEffect = FxPresets.darkErnExplosion;
                 smokeEffect = Fx.shootBigSmoke2;
             }});
@@ -1214,7 +1133,7 @@ public class TurretBullets {
                 splashDamageRadius = 60f;
             }});
             behavior(new LightningConfig() {{
-                lightningColor = NHColor.darkEnrColor;
+                lightningColor = NHColor.darkEnergy;
                 lightning = 3;
                 lightningLength = 8;
             }});
@@ -1225,11 +1144,12 @@ public class TurretBullets {
         }};
 
         endOfEra_darkEnergy = new NHBasicBulletType(2.75f, 200) {
-            LightningLinkerPreset preset = LightningLinkerPreset.apply(this);
-
             {
+                LightningLinkerPreset preset = new LightningLinkerPreset();
+                behavior(preset);
+
                 behavior(new TrailConfig() {{
-                    trailColor = NHColor.darkEnrColor;
+                    trailColor = NHColor.darkEnergy;
                     trailWidth = 4.5f;
                     trailLength = 66;
                     trailEffect = FxPresets.hitSparkHuge;
@@ -1261,10 +1181,10 @@ public class TurretBullets {
 
                 behavior(new DrawConfig() {{
                     sprite = "bullet";
-                    backColor = NHColor.darkEnrColor;
-                    frontColor = NHColor.darkEnr;
+                    backColor = NHColor.darkEnergy;
+                    frontColor = NHColor.darkEnergyBack;
                 }});
-                lightColor = lightningColor = hitColor = NHColor.darkEnrColor;
+                lightColor = lightningColor = hitColor = NHColor.darkEnergy;
                 preset.spreadEffect = preset.slopeEffect = Fx.none;
                 preset.randomGenerateRange = 340f;
                 preset.randomLightningNum = 3;
@@ -1304,37 +1224,19 @@ public class TurretBullets {
                 hitEffect = FxPresets.largeDarkEnergyHit;
                 shootEffect = FxPresets.darkEnergyShootBig;
                 smokeEffect = FxPresets.darkEnergySmokeBig;
+                behavior(new SurroundDrawer() {{
+                    color = NHColor.darkEnergy;
+                    radius = preset.size * 1.45f;
+                }});
+                behavior(new LayerCircleDrawer() {{
+                    outerColor = NHColor.darkEnergy;
+                    innerColor = NHColor.darkEnergyBack;
+                    lightColor = NHColor.darkEnergy;
+                    circleRadius = preset.size;
+                }});
                 preset.hitSpacing = 3;
-            }
 
-            @Override
-            public void update(Bullet b) {
-                super.update(b);
-
-                if (NHSetting.enableDetails() && b.timer(1, 6)) for (int j = 0; j < 2; j++) {
-                    NHFunc.randFadeLightningEffect(b.x, b.y, Mathf.random(360), Mathf.random(7, 12), backColor, Mathf.chance(0.5));
-                }
-            }
-
-            @Override
-            public void draw(Bullet b) {
-                Draw.color(backColor);
-                DrawFunc.surround(b.id, b.x, b.y, preset.size * 1.45f, 14, 7, 11, (b.fin(NHInterp.parabola4Reversed) + 1f) / 2 * b.fout(0.1f));
-
-                drawTrail(b);
-
-                color(backColor);
-                Fill.circle(b.x, b.y, preset.size);
-
-                Draw.z(FxPresets.EFFECT_MASK);
-                color(frontColor);
-                Fill.circle(b.x, b.y, preset.size * 0.62f);
-                Draw.z(FxPresets.EFFECT_BOTTOM);
-                color(frontColor);
-                Fill.circle(b.x, b.y, preset.size * 0.66f);
-                Draw.z(Layer.bullet);
-
-                Drawf.light(b.x, b.y, preset.size * 1.85f, backColor, 0.7f);
+                behavior(new AmbientLightningBehavior());
             }
         };
 
@@ -1355,7 +1257,7 @@ public class TurretBullets {
                 }});
 
                 behavior(new TrailConfig() {{
-                    trailColor = NHColor.darkEnrColor;
+                    trailColor = NHColor.darkEnergy;
                     trailWidth = 12f;
                     trailLength = 120;
                     trailInterp = Interp.pow10Out;
@@ -1370,7 +1272,7 @@ public class TurretBullets {
                     despawnShake = 100f;
                 }});
                 behavior(new LightningConfig() {{
-                    lightningColor = NHColor.darkEnrColor;
+                    lightningColor = NHColor.darkEnergy;
                     lightning = 12;
                     lightningDamage = 2000f;
                     lightningLength = 50;
@@ -1535,7 +1437,7 @@ public class TurretBullets {
                     splashDamage = 4000f;
                     splashDamageRadius = 400f;
                 }});
-                hitColor = lightColor = NHColor.darkEnrColor;
+                hitColor = lightColor = NHColor.darkEnergy;
                 Effect effect = FxBuilder.crossBlast(hitColor, 420f, 45, 180f);
                 despawnEffect = FxBuilder.circleOut(hitColor, splashDamageRadius);
                 hitEffect = new OptionalMultiEffect(
@@ -1565,122 +1467,14 @@ public class TurretBullets {
                             Draw.blend(Blending.additive);
                             Draw.z(Layer.flyingUnit - 0.8f);
                             float radius = e.fin(Interp.pow3Out) * 230;
-                            Fill.light(e.x, e.y, circleVertices(radius), radius, Color.clear, Tmp.c1.set(NHColor.darkEnrColor).a(e.fout(Interp.pow10Out)));
+                            Fill.light(e.x, e.y, circleVertices(radius), radius, Color.clear, Tmp.c1.set(NHColor.darkEnergy).a(e.fout(Interp.pow10Out)));
                             Draw.blend();
                         })
                 );
-            }
 
-            @Override
-            public void draw(Bullet b) {
-                super.draw(b);
-
-                Draw.color(NHColor.darkEnrColor, Color.white, b.fout() * 0.25f);
-
-                float rand = Mathf.randomSeed(b.id, 60f);
-                float extend = Mathf.curve(b.fin(Interp.pow10Out), 0.075f, 1f);
-                float rot = b.fout(Interp.pow10In);
-
-                float chargeCircleFrontRad = 20;
-                float width = chargeCircleFrontRad * 1.2f;
-                Fill.circle(b.x, b.y, width * (b.fout() + 4) / 3.5f);
-
-                float rotAngle = b.fdata;
-
-                for (int i : Mathf.signs) {
-                    DrawFunc.tri(b.x, b.y, width * b.foutpowdown(), 200 + 570 * extend, rotAngle + 90 * i - 45);
-                }
-
-                for (int i : Mathf.signs) {
-                    DrawFunc.tri(b.x, b.y, width * b.foutpowdown(), 200 + 570 * extend, rotAngle + 90 * i + 45);
-                }
-
-                if (NHSetting.enableDetails()) {
-                    float cameraFin = (1 + 2 * DrawFunc.cameraDstScl(b.x, b.y, Vars.mobile ? 200 : 320)) / 3f;
-                    float triWidth = b.fout() * chargeCircleFrontRad * cameraFin;
-
-                    for (int i : Mathf.signs) {
-                        Fill.tri(
-                                b.x, b.y + triWidth,
-                                b.x, b.y - triWidth,
-                                b.x + i * cameraFin * chargeCircleFrontRad * (23 + Mathf.absin(10f, 0.75f)) * (b.fout() * 1.25f + 1f),
-                                b.y
-                        );
-                    }
-                }
-
-                float rad = splashDamageRadius * b.fin(Interp.pow5Out) * Interp.circleOut.apply(b.fout(0.15f));
-                Lines.stroke(8f * b.fin(Interp.pow2Out));
-                Lines.circle(b.x, b.y, rad);
-
-                Draw.color(Color.white);
-                Fill.circle(b.x, b.y, width * (b.fout() + 4) / 5.5f);
-
-                Drawf.light(b.x, b.y, rad, hitColor, 0.5f);
-            }
-
-            @Override
-            public void init(Bullet b) {
-                super.init(b);
-                b.fdata = Mathf.randomSeed(b.id, 90);
-            }
-
-            @Override
-            public void update(Bullet b) {
-                super.update(b);
-                b.fdata += b.vel.len() / 3f;
-            }
-
-            @Override
-            public void despawned(Bullet b) {
-                super.despawned(b);
-
-                float rad = 120;
-                float spacing = 3f;
-
-                Angles.randLenVectors(b.id, 8, splashDamageRadius / 1.25f, (x, y) -> {
-                    float nowX = b.x + x;
-                    float nowY = b.y + y;
-
-                    //					hitEffect.at(nowX, nowY, 0, hitColor);
-                    //					hit(b, nowX, nowY);
-
-                    Vec2 vec2 = new Vec2(nowX, nowY);
-                    Team team = b.team;
-                    float mul = b.damageMultiplier();
-                    Time.run(Mathf.random(6f, 24f) + Mathf.sqrt(x * x + y * y) / splashDamageRadius * 3f, () -> {
-                        if (Mathf.chanceDelta(0.4f)) hitSound.at(vec2.x, vec2.y, hitSoundPitch, hitSoundVolume);
-                        despawnSound.at(vec2);
-                        Effect.shake(hitShake, hitShake, vec2);
-
-                        for (int i = 0; i < lightning / 2; i++) {
-                            Lightning.create(
-                                    team, lightningColor, lightningDamage, vec2.x, vec2.y, Mathf.random(360f),
-                                    lightningLength + Mathf.random(lightningLengthRand)
-                            );
-                        }
-
-                        hitEffect.at(vec2.x, vec2.y, 0, hitColor);
-                        hitSound.at(vec2.x, vec2.y, hitSoundPitch, hitSoundVolume);
-
-                        if (fragBullet != null) {
-                            for (int i = 0; i < fragBullets; i++) {
-                                fragBullet.create(
-                                        team.cores().firstOpt(), team, vec2.x, vec2.y, Mathf.random(360),
-                                        Mathf.random(fragVelocityMin, fragVelocityMax), Mathf.random(fragLifeMin, fragLifeMax)
-                                );
-                            }
-                        }
-
-                        if (splashDamageRadius > 0 && !b.absorbed) {
-                            Damage.damage(team, vec2.x, vec2.y, splashDamageRadius, splashDamage * mul, collidesAir, collidesGround);
-
-                            if (status != StatusEffects.none) {
-                                Damage.status(team, vec2.x, vec2.y, splashDamageRadius, status, statusDuration, collidesAir, collidesGround);
-                            }
-                        }
-                    });
-                });
+                behavior(new EternityChargeBehavior());
+                behavior(new DelayedRadialDetonationBehavior());
+                behavior(new DarkEnergyChargeDrawer());
             }
         };
     }

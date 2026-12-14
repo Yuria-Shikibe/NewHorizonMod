@@ -1,30 +1,16 @@
 package newhorizon.content.weapons.special;
 
 
-import static arc.graphics.g2d.Lines.*;
-
-import static mindustry.Vars.*;
-
 import arc.math.Mathf;
 import arc.math.geom.Vec2;
-
 import mindustry.content.Fx;
-import mindustry.entities.*;
-import mindustry.entities.abilities.*;
-import mindustry.entities.bullet.*;
-import mindustry.entities.pattern.*;
+import mindustry.entities.bullet.BulletType;
 import mindustry.entities.units.WeaponMount;
-import mindustry.gen.*;
+import mindustry.gen.Bullet;
+import mindustry.gen.Unit;
 import mindustry.type.weapons.PointDefenseWeapon;
-
-import newhorizon.content.*;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
+import newhorizon.content.FxPresets;
+import newhorizon.content.NHSounds;
 
 public class PesterPointDefenseWeapon extends PointDefenseWeapon {
     public PesterPointDefenseWeapon(float engineOffset) {

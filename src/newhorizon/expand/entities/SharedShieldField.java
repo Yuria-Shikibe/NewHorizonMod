@@ -1,14 +1,14 @@
 package newhorizon.expand.entities;
 
+import arc.math.Mathf;
 import arc.math.geom.Intersector;
 import arc.math.geom.Rect;
-import arc.math.Mathf;
 import arc.struct.Seq;
 import arc.util.Time;
 import mindustry.entities.Effect;
-import newhorizon.expand.block.defence.QuantumVortexProjector;
-import mindustry.gen.Building;
 import mindustry.game.Team;
+import mindustry.gen.Building;
+import newhorizon.expand.block.defence.QuantumVortexProjector;
 
 import java.util.Iterator;
 

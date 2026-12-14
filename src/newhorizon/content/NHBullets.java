@@ -3,13 +3,7 @@ package newhorizon.content;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Sounds;
 import newhorizon.NewHorizon;
-import newhorizon.content.bullets.AirRaidBullets;
-import newhorizon.content.bullets.RaidBullets;
-import newhorizon.content.bullets.SpecialBullets;
-import newhorizon.content.bullets.TurretBullets;
-import newhorizon.content.bullets.UnitBullets;
-import newhorizon.content.bullets.WeaponBullets;
-import newhorizon.content.bullets.VanillaTurretBullets;
+import newhorizon.content.bullets.*;
 import newhorizon.expand.bullets.behavior.common.LightningLinkerPreset;
 import newhorizon.expand.bullets.type.NHBasicBulletType;
 

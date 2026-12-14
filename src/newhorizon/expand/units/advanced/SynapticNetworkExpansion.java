@@ -1,11 +1,7 @@
 package newhorizon.expand.units.advanced;
 
 import arc.math.Mathf;
-import arc.struct.IntMap;
-import arc.struct.IntSeq;
-import arc.struct.IntSet;
-import arc.struct.LongMap;
-import arc.struct.Seq;
+import arc.struct.*;
 import mindustry.core.World;
 import mindustry.gen.Groups;
 import mindustry.gen.Unit;

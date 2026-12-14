@@ -4,7 +4,6 @@ import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
-import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.Rand;
 import arc.math.geom.Vec2;
@@ -19,7 +18,9 @@ import mindustry.Vars;
 import mindustry.ai.types.MissileAI;
 import mindustry.content.Fx;
 import mindustry.core.World;
-import mindustry.entities.*;
+import mindustry.entities.Effect;
+import mindustry.entities.Sized;
+import mindustry.entities.Units;
 import mindustry.entities.bullet.BulletType;
 import mindustry.game.Team;
 import mindustry.gen.*;
@@ -29,7 +30,9 @@ import mindustry.type.UnitType;
 import mindustry.world.meta.BlockGroup;
 import newhorizon.NHSetting;
 import newhorizon.content.*;
-import newhorizon.expand.bullets.type.EffectBulletType;
+import newhorizon.content.bullets.UnitBullets;
+import newhorizon.expand.bullets.behavior.common.TeamColorFxBehavior;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.expand.entities.EntityRegister;
 import newhorizon.expand.game.NHUnitSorts;
 import newhorizon.util.func.NHFunc;
@@ -38,7 +41,6 @@ import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.OptionalMultiEffect;
 
 import java.nio.FloatBuffer;
-import newhorizon.content.bullets.UnitBullets;
 
 import static mindustry.Vars.world;
 
@@ -55,73 +57,29 @@ public class PesterEntity extends UnitEntity {
 
     public static final float CHECK_RANGE = 320;
     public static final ObjectIntMap<Healthc> checked = new ObjectIntMap<>();
-    public static final BulletType hitter = new EffectBulletType(15f) {
-        {
-            speed = 0;
+    public static final BulletType hitter = new NHBasicBulletType() {{
+        effect(15f);
+        speed = 0;
 
-            scaledSplashDamage = true;
-            collidesTiles = collidesGround = collides = collidesAir = true;
-            damage = 500;
-            splashDamage = 600f;
-            lightningDamage = 200f;
-            lightColor = lightningColor = trailColor = hitColor = NHColor.thurmixRed;
-            lightning = 5;
-            lightningLength = 12;
-            lightningLengthRand = 16;
-            splashDamageRadius = 60f;
-            hitShake = despawnShake = 20f;
-            hitSound = despawnSound = Sounds.explosion;
-            hitEffect = despawnEffect = new OptionalMultiEffect(FxPresets.square45_8_45, FxPresets.hitSparkHuge, FxPresets.crossBlast_45);
-        }
+        scaledSplashDamage = true;
+        collidesTiles = collidesGround = collides = collidesAir = true;
+        damage = 500;
+        splashDamage = 600f;
+        lightningDamage = 200f;
+        lightColor = lightningColor = trailColor = hitColor = NHColor.thurmixRed;
+        lightning = 5;
+        lightningLength = 12;
+        lightningLengthRand = 16;
+        splashDamageRadius = 60f;
+        hitShake = despawnShake = 20f;
+        hitSound = despawnSound = Sounds.explosion;
+        hitEffect = despawnEffect = new OptionalMultiEffect(FxPresets.square45_8_45, FxPresets.hitSparkHuge, FxPresets.crossBlast_45);
 
-        public Color color(Bullet b) {
-            return b.team.color;
-        }
-
-        @Override
-        public void despawned(Bullet b) {
-            if (despawnHit) {
-                hit(b);
-            } else {
-                createUnits(b, b.x, b.y);
-            }
-
-            if (!fragOnHit) {
-                createFrags(b, b.x, b.y);
-            }
-
-            despawnEffect.at(b.x, b.y, b.rotation(), color(b));
-            despawnSound.at(b);
-
-            Effect.shake(despawnShake, despawnShake, b);
-        }
-
-        @Override
-        public void hit(Bullet b, float x, float y) {
-            hitEffect.at(x, y, b.rotation(), color(b));
-            hitSound.at(x, y, hitSoundPitch, hitSoundVolume);
-
-            Effect.shake(hitShake, hitShake, b);
-
-            if (fragOnHit) {
-                createFrags(b, x, y);
-            }
-            createPuddles(b, x, y);
-            createIncend(b, x, y);
-            createUnits(b, x, y);
-
-            if (suppressionRange > 0) {
-                //bullets are pooled, require separate Vec2 instance
-                Damage.applySuppression(b.team, b.x, b.y, suppressionRange, suppressionDuration, 0f, suppressionEffectChance, new Vec2(b.x, b.y));
-            }
-
-            createSplashDamage(b, x, y);
-
-            for (int i = 0; i < lightning; i++) {
-                Lightning.create(b, color(b), lightningDamage < 0 ? damage : lightningDamage, b.x, b.y, b.rotation() + Mathf.range(lightningCone / 2) + lightningAngle, lightningLength + Mathf.random(lightningLengthRand));
-            }
-        }
-    };
+        TeamColorFxBehavior fx = new TeamColorFxBehavior();
+        fx.despawn = true;
+        fx.playDespawnSound = true;
+        behavior(fx);
+    }};
     public static final Effect toBeBlasted = FxBuilder.blastWarning_pester(SHOOT_DELAY);
     public static Building tmpBuilding = null;
     public boolean isBoss = false;

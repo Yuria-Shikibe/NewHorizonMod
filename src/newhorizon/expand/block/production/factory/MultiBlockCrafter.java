@@ -1,7 +1,6 @@
 package newhorizon.expand.block.production.factory;
 
 import arc.Core;
-import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.TextureRegion;
 import arc.math.Mathf;
 import arc.struct.EnumSet;
@@ -9,7 +8,6 @@ import arc.struct.Seq;
 import arc.util.Eachable;
 import arc.util.Nullable;
 import arc.util.Time;
-import arc.util.Tmp;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
 import mindustry.content.Fx;
@@ -21,7 +19,6 @@ import mindustry.graphics.Pal;
 import mindustry.logic.LAccess;
 import mindustry.type.Item;
 import mindustry.type.ItemStack;
-import mindustry.type.Liquid;
 import mindustry.type.LiquidStack;
 import mindustry.ui.Bar;
 import mindustry.world.Tile;
@@ -33,11 +30,10 @@ import mindustry.world.meta.BlockFlag;
 import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
 import mindustry.world.meta.StatValues;
-import newhorizon.expand.block.BasicMultiBlock;
-import newhorizon.expand.block.inner.LinkBlock;
 import newhorizon.content.NHStats;
+import newhorizon.expand.block.BasicMultiBlock;
 
-import static mindustry.Vars.*;
+import static mindustry.Vars.world;
 
 public class MultiBlockCrafter extends BasicMultiBlock {
     public @Nullable ItemStack outputItem;

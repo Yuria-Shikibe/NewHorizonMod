@@ -1,7 +1,5 @@
 package newhorizon.expand.bullets.behavior.laser;
 
-import newhorizon.expand.bullets.*;
-
 import arc.Core;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;

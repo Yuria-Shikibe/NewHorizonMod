@@ -28,7 +28,6 @@ import newhorizon.expand.block.production.factory.MultiBlockCrafter;
 import newhorizon.expand.block.production.factory.RecipeGenericCrafter;
 import newhorizon.util.graphic.DrawFunc;
 
-
 import static mindustry.Vars.tilesize;
 import static mindustry.Vars.world;
 

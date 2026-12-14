@@ -18,7 +18,7 @@ import newhorizon.util.graphic.DrawFunc;
 
 public class HollowTriLaserDrawer extends TriLaserDrawer {
     @Override
-    public void draw(BulletType type, Bullet b) {
+    public void drawBullet(BulletType type, Bullet b) {
         if (!(type instanceof LaserBulletType laser)) return;
 
         super.draw(type, b);

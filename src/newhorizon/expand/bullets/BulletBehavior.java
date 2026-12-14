@@ -1,6 +1,7 @@
 package newhorizon.expand.bullets;
 
 import mindustry.entities.bullet.BulletType;
+import mindustry.gen.Building;
 import mindustry.gen.Bullet;
 import mindustry.gen.Hitboxc;
 
@@ -45,6 +46,14 @@ public interface BulletBehavior {
         return false;
     }
 
+    default boolean replaceRemoved() {
+        return false;
+    }
+
+    default boolean replaceDespawn() {
+        return false;
+    }
+
     default void attach(BulletType type) {
     }
 
@@ -63,6 +72,13 @@ public interface BulletBehavior {
     default void draw(BulletType type, Bullet b) {
     }
 
+    default void drawBullet(BulletType type, Bullet b) {
+    }
+
+    default boolean drawsTrail() {
+        return false;
+    }
+
     default void updateTrail(BulletType type, Bullet b) {
     }
 
@@ -74,6 +90,9 @@ public interface BulletBehavior {
     }
 
     default void hit(BulletType type, Bullet b, float x, float y) {
+    }
+
+    default void hitTile(BulletType type, Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
     }
 
     default boolean hitEntity(BulletType type, Bullet b, Hitboxc entity, float health) {
@@ -98,6 +117,10 @@ public interface BulletBehavior {
     }
 
     default float estimateDPS(BulletType type, float base) {
+        return -1f;
+    }
+
+    default float continuousDamage(BulletType type) {
         return -1f;
     }
 

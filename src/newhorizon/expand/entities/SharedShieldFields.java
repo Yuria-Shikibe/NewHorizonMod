@@ -1,9 +1,9 @@
 package newhorizon.expand.entities;
 
 import arc.struct.Seq;
-import newhorizon.expand.block.defence.QuantumVortexProjector;
-import mindustry.gen.Building;
 import mindustry.game.Team;
+import mindustry.gen.Building;
+import newhorizon.expand.block.defence.QuantumVortexProjector;
 
 public class SharedShieldFields {
     private static final Seq<SharedShieldField> fields = new Seq<>(true, 16, SharedShieldField.class);

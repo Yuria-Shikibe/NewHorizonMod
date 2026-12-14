@@ -2,11 +2,11 @@ package newhorizon.expand.logic.components.action;
 
 import arc.graphics.Color;
 import arc.util.Time;
-import newhorizon.content.NHContent;
-import newhorizon.expand.logic.components.ui.HudMarker;
 import mindustry.game.Team;
+import newhorizon.content.NHContent;
 import newhorizon.expand.logic.ParseUtil;
 import newhorizon.expand.logic.components.Action;
+import newhorizon.expand.logic.components.ui.HudMarker;
 import newhorizon.expand.logic.components.ui.MarkStyle;
 
 import static mindustry.Vars.headless;

@@ -2,6 +2,10 @@ apply plugin: "java"
 
 sourceSets.main.java.srcDirs = ["src"]
 
+tasks.withType(JavaCompile).configureEach{
+    options.encoding = "UTF-8"
+}
+
 repositories{
     mavenCentral()
 

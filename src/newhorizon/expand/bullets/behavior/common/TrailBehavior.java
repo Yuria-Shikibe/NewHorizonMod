@@ -1,30 +1,27 @@
 
 package newhorizon.expand.bullets.behavior.common;
 
-import newhorizon.expand.bullets.*;
-
-import newhorizon.expand.bullets.trail.*;
-
 import arc.struct.Seq;
 import mindustry.Vars;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
 import newhorizon.expand.bullets.BulletBehavior;
 import newhorizon.expand.bullets.BulletDataBehavior;
+import newhorizon.expand.bullets.trail.*;
 
-public class MultiTrailBehavior extends BulletDataBehavior {
+public class TrailBehavior extends BulletDataBehavior {
     public final Seq<TrailType> trails = new Seq<>();
     public boolean replaceVanilla = true;
     private BulletType bulletType;
 
-    public MultiTrailBehavior() {
+    public TrailBehavior() {
     }
 
-    public MultiTrailBehavior(TrailType... types) {
+    public TrailBehavior(TrailType... types) {
         add(types);
     }
 
-    public MultiTrailBehavior add(TrailType... types) {
+    public TrailBehavior add(TrailType... types) {
         for (TrailType type : types) {
             if (type != null) trails.add(type);
         }
@@ -36,6 +33,13 @@ public class MultiTrailBehavior extends BulletDataBehavior {
         trails.add(type);
         return type;
     }
+
+    public EffectTrailType effect() {
+        EffectTrailType type = new EffectTrailType();
+        trails.add(type);
+        return type;
+    }
+
 
     public TracerTrailType tracer() {
         TracerTrailType type = new TracerTrailType();
@@ -57,7 +61,7 @@ public class MultiTrailBehavior extends BulletDataBehavior {
 
     @Override
     public BulletBehavior copy() {
-        MultiTrailBehavior copy = new MultiTrailBehavior();
+        TrailBehavior copy = new TrailBehavior();
         copy.replaceVanilla = replaceVanilla;
         for (TrailType type : trails) copy.trails.add(type.copy());
         return copy;
@@ -89,6 +93,11 @@ public class MultiTrailBehavior extends BulletDataBehavior {
             if (type.enabled(bulletType) && type.ownsTrailEffects()) return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean replaceRemoved() {
+        return replaceVanilla;
     }
 
     @Override
@@ -142,6 +151,11 @@ public class MultiTrailBehavior extends BulletDataBehavior {
                 if (state != null) state.removed(b);
             }
         }
+
+        if (b.frags == 0 && bulletType.fragOnDespawn && bulletType.fragBullet != null) {
+            bulletType.createFrags(b, b.x, b.y);
+        }
+
         clear(b);
     }
 }

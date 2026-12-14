@@ -1,17 +1,11 @@
 package newhorizon.expand.bullets.behavior.point;
 
-import newhorizon.expand.bullets.*;
-
 import arc.func.Cons;
 import arc.math.geom.Position;
 import mindustry.entities.Damage;
 import mindustry.entities.Effect;
 import mindustry.entities.bullet.BulletType;
-import mindustry.gen.Building;
-import mindustry.gen.Bullet;
-import mindustry.gen.Healthc;
-import mindustry.gen.Hitboxc;
-import mindustry.gen.Sounds;
+import mindustry.gen.*;
 import newhorizon.expand.bullets.BulletBehavior;
 import newhorizon.util.game.PosLightning;
 

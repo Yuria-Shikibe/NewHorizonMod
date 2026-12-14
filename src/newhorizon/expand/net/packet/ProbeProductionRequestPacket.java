@@ -1,8 +1,8 @@
 package newhorizon.expand.net.packet;
 
+import arc.Core;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
-import arc.Core;
 import mindustry.Vars;
 import mindustry.ctype.ContentType;
 import mindustry.gen.Groups;

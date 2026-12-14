@@ -17,7 +17,7 @@ import newhorizon.expand.map.filters.RuinFilterUI;
 import newhorizon.expand.map.filters.RuinGenerateFilter;
 import newhorizon.expand.map.filters.RuinStep;
 
-import static mindustry.Vars.*;
+import static mindustry.Vars.iconSmall;
 
 public class RuinStepsDialog extends BaseDialog {
     private final RuinGenerateFilter filter;

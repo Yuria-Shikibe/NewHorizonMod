@@ -1,9 +1,5 @@
 package newhorizon.content.weapons.special;
 
-import static arc.graphics.g2d.Lines.*;
-
-import static mindustry.Vars.*;
-
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Lines;
 import arc.graphics.g2d.TextureRegion;
@@ -13,28 +9,22 @@ import arc.math.Mathf;
 import arc.math.geom.Vec2;
 import arc.util.Time;
 import arc.util.Tmp;
-
 import mindustry.audio.SoundLoop;
 import mindustry.content.Fx;
-import mindustry.entities.*;
-import mindustry.entities.abilities.*;
-import mindustry.entities.bullet.*;
-import mindustry.entities.pattern.*;
+import mindustry.entities.Predict;
+import mindustry.entities.Sized;
+import mindustry.entities.pattern.ShootPattern;
 import mindustry.entities.units.WeaponMount;
-import mindustry.gen.*;
+import mindustry.gen.Sounds;
+import mindustry.gen.Unit;
 import mindustry.graphics.Layer;
 import mindustry.type.Weapon;
-
 import newhorizon.NewHorizon;
-import newhorizon.content.*;
+import newhorizon.content.NHContent;
+import newhorizon.content.NHSounds;
 import newhorizon.content.bullets.UnitBullets;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
+
+import static mindustry.Vars.headless;
 
 public class MainCannonWeapon extends Weapon {
     public MainCannonWeapon() {

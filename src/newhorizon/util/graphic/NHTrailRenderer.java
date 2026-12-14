@@ -1,11 +1,7 @@
 package newhorizon.util.graphic;
 
 import arc.Core;
-import arc.graphics.Blending;
-import arc.graphics.Color;
-import arc.graphics.Gl;
-import arc.graphics.Mesh;
-import arc.graphics.VertexAttribute;
+import arc.graphics.*;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;

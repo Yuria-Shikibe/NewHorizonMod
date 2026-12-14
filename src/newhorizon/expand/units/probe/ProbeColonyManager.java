@@ -1,8 +1,5 @@
 package newhorizon.expand.units.probe;
 
-import newhorizon.content.units.AncientUnitTypes;
-
-
 import arc.Events;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Lines;
@@ -31,8 +28,9 @@ import mindustry.graphics.Layer;
 import mindustry.type.Item;
 import mindustry.type.ItemStack;
 import mindustry.type.UnitType;
-import mindustry.world.Tile;
 import mindustry.world.Block;
+import mindustry.world.Tile;
+import newhorizon.content.units.AncientUnitTypes;
 import newhorizon.expand.logic.ThreatLevel;
 import newhorizon.expand.logic.UnitProductionRecipe;
 import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
@@ -40,9 +38,7 @@ import newhorizon.expand.units.advanced.SynapticNetworkState;
 import newhorizon.expand.units.ai.ProbeAI;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 
-import static mindustry.Vars.net;
-import static mindustry.Vars.state;
-import static mindustry.Vars.world;
+import static mindustry.Vars.*;
 
 public final class ProbeColonyManager {
     public static final float FACTORY_ARRIVAL_RANGE = 12f;

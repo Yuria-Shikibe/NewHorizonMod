@@ -12,13 +12,14 @@ import mindustry.logic.LVar;
 import mindustry.ui.Styles;
 import newhorizon.content.NHContent;
 import newhorizon.content.NHSounds;
-import newhorizon.expand.logic.RaidBulletUtil;
 import newhorizon.expand.game.MapObjectives.TriggerObjective;
+import newhorizon.expand.logic.RaidBulletUtil;
 import newhorizon.util.ui.NHUIFunc;
 
 import java.util.Objects;
 
-import static mindustry.Vars.*;
+import static mindustry.Vars.state;
+import static mindustry.Vars.tilesize;
 import static newhorizon.util.ui.TableFunc.OFFSET;
 
 public class RaidControlI implements LExecutor.LInstruction {

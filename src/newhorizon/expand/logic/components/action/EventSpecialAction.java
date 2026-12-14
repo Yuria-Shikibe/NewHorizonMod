@@ -26,10 +26,7 @@ import newhorizon.expand.logic.components.ui.RaidMarker;
 import newhorizon.expand.net.NHCall;
 import newhorizon.util.ui.NHUIFunc;
 
-import static mindustry.Vars.headless;
-import static mindustry.Vars.net;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
+import static mindustry.Vars.*;
 import static newhorizon.NHVars.worldData;
 import static newhorizon.util.ui.TableFunc.OFFSET;
 

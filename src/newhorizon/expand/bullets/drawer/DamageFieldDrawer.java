@@ -23,7 +23,7 @@ public class DamageFieldDrawer implements BulletBehavior {
     }
 
     @Override
-    public void draw(BulletType type, Bullet b) {
+    public void drawBullet(BulletType type, Bullet b) {
         if (!(type instanceof BehaviorHolder holder)) return;
 
         DamageFieldBehavior field = holder.findBehavior(DamageFieldBehavior.class);

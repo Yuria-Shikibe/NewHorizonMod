@@ -16,14 +16,10 @@ import mindustry.content.Fx;
 import mindustry.entities.Effect;
 import mindustry.gen.Building;
 import mindustry.graphics.Layer;
-import mindustry.graphics.Pal;
 import mindustry.graphics.Trail;
-import mindustry.world.Block;
 import mindustry.world.Tile;
 import mindustry.world.blocks.storage.CoreBlock;
 import newhorizon.content.NHSounds;
-
-import static arc.graphics.g2d.Draw.*;
 
 public class AdaptCore extends CoreBlock {
     public static final Rand rand = new Rand();

@@ -256,7 +256,7 @@ public class RingWorldMesh extends PlanetMesh {
     private static void addReverseTraces(FloatSeq vertices, RingWorldPlanet planet) {
         float radius = planet.outerRadius + 0.2f;
         Color primary = NHColor.lightSkyFront.cpy();
-        Color secondary = NHColor.darkEnrFront.cpy().lerp(Color.white, 0.22f);
+        Color secondary = NHColor.darkEnergyFront.cpy().lerp(Color.white, 0.22f);
 
         for (int line = -4; line <= 4; line++) {
             float centerY = line / 4.5f * planet.halfWidth;

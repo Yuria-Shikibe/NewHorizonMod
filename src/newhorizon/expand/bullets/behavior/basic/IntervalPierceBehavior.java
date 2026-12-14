@@ -1,13 +1,12 @@
 package newhorizon.expand.bullets.behavior.basic;
 
-import newhorizon.expand.bullets.*;
-
 import arc.math.Mathf;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
 import mindustry.gen.Healthc;
 import mindustry.gen.Hitboxc;
 import newhorizon.expand.bullets.BulletBehavior;
+import newhorizon.expand.bullets.BulletData;
 
 public class IntervalPierceBehavior implements BulletBehavior {
     private static final int HIT_SLOT = BulletData.floatSlot(IntervalPierceBehavior.class);

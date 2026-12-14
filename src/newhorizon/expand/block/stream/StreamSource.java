@@ -9,8 +9,8 @@ import arc.util.io.Writes;
 import mindustry.ctype.UnlockableContent;
 import mindustry.world.blocks.ItemSelection;
 import newhorizon.content.NHParticleStreams;
-import newhorizon.expand.type.ParticleStream;
 import newhorizon.content.NHStats;
+import newhorizon.expand.type.ParticleStream;
 
 import static mindustry.Vars.tilesize;
 

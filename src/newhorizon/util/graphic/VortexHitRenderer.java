@@ -6,6 +6,7 @@ import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.gl.FrameBuffer;
+import arc.struct.Seq;
 import arc.util.Disposable;
 import mindustry.Vars;
 import mindustry.graphics.Layer;
@@ -14,7 +15,6 @@ import newhorizon.content.NHShaders.ShieldQuantumBlurShader;
 import newhorizon.expand.entities.SharedShieldField;
 import newhorizon.expand.entities.SharedShieldFields;
 import newhorizon.expand.entities.VortexEvent;
-import arc.struct.Seq;
 
 public class VortexHitRenderer implements Disposable {
     public static final float VORTEX_RENDER_LAYER = Layer.end + 1f;

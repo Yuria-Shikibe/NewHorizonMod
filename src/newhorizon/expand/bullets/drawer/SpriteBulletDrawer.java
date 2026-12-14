@@ -34,7 +34,7 @@ public class SpriteBulletDrawer implements BulletBehavior {
     }
 
     @Override
-    public void draw(BulletType type, Bullet b) {
+    public void drawBullet(BulletType type, Bullet b) {
         if (region == null) return;
 
         float height = type instanceof BasicBulletType basic ? basic.height : 8f;

@@ -1,7 +1,5 @@
 package newhorizon.expand.bullets.behavior.basic;
 
-import newhorizon.expand.bullets.*;
-
 import arc.graphics.Color;
 import mindustry.entities.bullet.BasicBulletType;
 import mindustry.entities.bullet.BulletType;

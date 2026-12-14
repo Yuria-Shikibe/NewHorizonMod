@@ -1,31 +1,9 @@
 package newhorizon.expand.entities;
 
-import arc.Core;
-import arc.graphics.Blending;
-import arc.graphics.Color;
-import arc.graphics.g2d.*;
-import arc.math.Angles;
-import arc.math.Rand;
-import arc.math.geom.Rect;
-import arc.scene.ui.layout.Scl;
-import arc.util.pooling.Pools;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.gen.Fire;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
 import arc.Events;
 import arc.func.Cons;
 import arc.graphics.g2d.Draw;
+import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.TextureRegion;
 import arc.math.Interp;
 import arc.math.Mathf;
@@ -58,14 +36,15 @@ import mindustry.type.StatusEffect;
 import mindustry.type.UnitType;
 import mindustry.ui.Fonts;
 import newhorizon.NHSetting;
-import newhorizon.content.NHContent;
 import newhorizon.content.FxPresets;
+import newhorizon.content.NHContent;
 import newhorizon.content.NHSounds;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.graphic.DrawFunc;
 
 import java.nio.FloatBuffer;
 
+import static arc.math.Angles.randLenVectors;
 import static mindustry.Vars.headless;
 import static mindustry.Vars.tilesize;
 

@@ -1,9 +1,9 @@
 package newhorizon.expand.units.unitEntity;
 
+import arc.math.geom.Vec2;
 import arc.util.Log;
 import arc.util.io.Reads;
 import arc.util.io.Writes;
-import arc.math.geom.Vec2;
 import mindustry.Vars;
 import mindustry.gen.Groups;
 import mindustry.gen.Unit;

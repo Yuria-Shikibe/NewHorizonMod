@@ -1,11 +1,10 @@
 package newhorizon.expand.bullets.behavior.basic;
 
-import newhorizon.expand.bullets.*;
-
 import arc.math.Mathf;
 import mindustry.entities.bullet.BulletType;
 import mindustry.gen.Bullet;
 import newhorizon.expand.bullets.BulletBehavior;
+import newhorizon.expand.bullets.BulletData;
 
 public class LinearBrakeBehavior implements BulletBehavior {
     private static final int SPEED_SLOT = BulletData.floatSlot(LinearBrakeBehavior.class);

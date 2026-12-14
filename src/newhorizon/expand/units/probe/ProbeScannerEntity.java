@@ -1,9 +1,9 @@
 package newhorizon.expand.units.probe;
 
+import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
 import arc.graphics.g2d.Lines;
-import arc.graphics.Color;
 import arc.math.Mathf;
 import arc.math.Rand;
 import arc.math.geom.Vec2;
@@ -19,9 +19,9 @@ import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.world.Tile;
-import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.entities.EntityRegister;
 import newhorizon.expand.units.AdaptedTimedKillUnit;
+import newhorizon.expand.units.advanced.AncientAdvancedAttackFramework;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
 import newhorizon.util.func.MathUtil;
 import newhorizon.util.graphic.DrawFunc;

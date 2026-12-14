@@ -1,7 +1,5 @@
 package newhorizon.expand.block.defence;
 
-import newhorizon.expand.bullets.*;
-
 import arc.Core;
 import arc.func.Cons;
 import arc.graphics.Blending;
@@ -26,11 +24,11 @@ import mindustry.type.Category;
 import mindustry.ui.Bar;
 import mindustry.world.Block;
 import mindustry.world.meta.BlockGroup;
-import newhorizon.content.NHColor;
 import newhorizon.content.FxPresets;
+import newhorizon.content.NHColor;
 import newhorizon.expand.bullets.BulletBehavior;
-import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.expand.bullets.behavior.laser.SapLaserBehavior;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.util.game.PosLightning;
 
 import static mindustry.Vars.tilesize;

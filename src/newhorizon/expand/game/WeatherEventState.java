@@ -2,9 +2,9 @@ package newhorizon.expand.game;
 
 import arc.Core;
 import arc.Events;
+import arc.flabel.FLabel;
 import arc.graphics.Color;
 import arc.graphics.g2d.TextureRegion;
-import arc.flabel.FLabel;
 import arc.math.Rand;
 import arc.scene.style.TextureRegionDrawable;
 import arc.scene.ui.layout.Table;
@@ -12,17 +12,13 @@ import arc.struct.Seq;
 import arc.util.Time;
 import arc.util.Tmp;
 import mindustry.game.EventType;
-import mindustry.gen.Call;
-import mindustry.gen.Groups;
-import mindustry.gen.Player;
-import mindustry.gen.WeatherState;
+import mindustry.gen.*;
 import mindustry.graphics.Pal;
 import mindustry.net.NetConnection;
 import mindustry.type.Weather;
-import mindustry.gen.Tex;
 import mindustry.ui.Styles;
-import newhorizon.NewHorizon;
 import newhorizon.NHUI;
+import newhorizon.NewHorizon;
 import newhorizon.content.NHWeathers;
 import newhorizon.expand.net.packet.WeatherEventAlertPacket;
 import newhorizon.expand.net.packet.WeatherEventSyncPacket;
@@ -35,9 +31,7 @@ import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
 
-import static mindustry.Vars.headless;
-import static mindustry.Vars.net;
-import static mindustry.Vars.state;
+import static mindustry.Vars.*;
 import static newhorizon.util.ui.TableFunc.OFFSET;
 
 /** Automatic ten-minute storm scheduling after an initial five-minute safe period. */

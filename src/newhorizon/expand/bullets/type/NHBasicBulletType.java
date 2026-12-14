@@ -1,15 +1,14 @@
 package newhorizon.expand.bullets.type;
 
-import newhorizon.expand.bullets.*;
-
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-
+import mindustry.content.Fx;
 import mindustry.entities.bullet.BasicBulletType;
+import mindustry.gen.Building;
 import mindustry.gen.Bullet;
 import mindustry.gen.Hitboxc;
+import newhorizon.expand.bullets.BehaviorForwarder;
+import newhorizon.expand.bullets.BehaviorHolder;
+import newhorizon.expand.bullets.BulletBehavior;
+import newhorizon.expand.bullets.BulletData;
 
 public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder {
     private BehaviorForwarder forwarder = new BehaviorForwarder();
@@ -93,9 +92,14 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
 
     @Override
     public void draw(Bullet b) {
-        if (!forwarder.replaceDraw()) super.draw(b);
+        if (forwarder.replaceDraw()) {
+            if (!forwarder.drawsTrail()) drawTrail(b);
+        } else {
+            super.draw(b);
+        }
         forwarder.draw(this, b);
     }
+
 
     @Override
     public void updateTrail(Bullet b) {
@@ -125,6 +129,12 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
     }
 
     @Override
+    public void hitTile(Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
+        super.hitTile(b, build, x, y, initialHealth, direct);
+        forwarder.hitTile(this, b, build, x, y, initialHealth, direct);
+    }
+
+    @Override
     public void hitEntity(Bullet b, Hitboxc entity, float health) {
         if (!forwarder.hitEntity(this, b, entity, health)) {
             super.hitEntity(b, entity, health);
@@ -142,13 +152,13 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
     @Override
     public void despawned(Bullet b) {
         forwarder.despawned(this, b);
-        super.despawned(b);
+        if (!forwarder.replaceDespawn()) super.despawned(b);
     }
 
     @Override
     public void removed(Bullet b) {
         forwarder.removed(this, b);
-        super.removed(b);
+        if (!forwarder.replaceRemoved()) super.removed(b);
         BulletData.clearAll(b);
     }
 
@@ -158,7 +168,24 @@ public class NHBasicBulletType extends BasicBulletType implements BehaviorHolder
     }
 
     @Override
+    public float continuousDamage() {
+        return forwarder.continuousDamage(this, super.continuousDamage());
+    }
+
+    @Override
     protected float calculateRange() {
         return forwarder.calculateRange(this, super.calculateRange());
+    }
+
+    public NHBasicBulletType effect(float lifetime) {
+        this.lifetime = lifetime;
+        speed = 0.0001f;
+        hittable = false;
+        despawnEffect = hitEffect = shootEffect = smokeEffect = trailEffect = Fx.none;
+        absorbable = collides = collidesAir = collidesGround = collidesTeam = collidesTiles = collideFloor = collideTerrain = false;
+        hitSize = 0f;
+        drawSize = 120f;
+        behavior(BulletBehavior.EMPTY_RENDER);
+        return this;
     }
 }

@@ -3,16 +3,10 @@ package newhorizon.expand.logic.cutscene.letterbox;
 import arc.math.Mathf;
 import arc.scene.ui.layout.Table;
 import arc.util.Time;
-import mindustry.logic.LAssembler;
-import mindustry.logic.LCategory;
-import mindustry.logic.LExecutor;
-import mindustry.logic.LStatement;
-import mindustry.logic.LVar;
+import mindustry.logic.*;
 import newhorizon.content.NHLogic;
 
-import static mindustry.Vars.control;
-import static mindustry.Vars.headless;
-import static mindustry.Vars.renderer;
+import static mindustry.Vars.*;
 import static newhorizon.NHVars.cutsceneUI;
 
 public class FreeZoom extends LStatement {

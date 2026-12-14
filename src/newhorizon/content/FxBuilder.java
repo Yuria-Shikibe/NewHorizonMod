@@ -2,7 +2,10 @@ package newhorizon.content;
 
 import arc.graphics.Blending;
 import arc.graphics.Color;
-import arc.graphics.g2d.*;
+import arc.graphics.g2d.Draw;
+import arc.graphics.g2d.Fill;
+import arc.graphics.g2d.Lines;
+import arc.graphics.g2d.TextureRegion;
 import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
@@ -13,9 +16,9 @@ import arc.util.Tmp;
 import mindustry.Vars;
 import mindustry.content.Fx;
 import mindustry.entities.Effect;
-import mindustry.gen.Bullet;
 import mindustry.entities.Fires;
 import mindustry.entities.effect.MultiEffect;
+import mindustry.gen.Bullet;
 import mindustry.gen.Unit;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
@@ -48,7 +51,7 @@ public class FxBuilder {
 
     public static Color energyColor(Color color) {
         if (color == null || color.equals(Color.white) || color.a < 0.02f) {
-            return NHColor.darkEnrColor;
+            return NHColor.darkEnergy;
         }
         return color;
     }
@@ -933,6 +936,18 @@ public class FxBuilder {
         });
     }
 
+    public static Effect shootLine(Color color, float length, float stroke, int num, float angleRange, float lifetime) {
+        return new Effect(lifetime, e -> {
+            color(color, Color.white, e.fout() * 0.7f);
+            rand.setSeed(e.id);
+            DrawFunc.randLenVectors(e.id, num, 4 + (length * 1.2f) * e.fin(), length * 0.15f * e.fin(), e.rotation, angleRange, (x, y) -> {
+                Lines.stroke(stroke * e.fout(0.32f));
+                lineAngle(e.x + x, e.y + y, Mathf.angle(x, y), (e.fslope() + e.fin()) * 0.5f * (length * rand.random(0.15f, 0.5f) + rand.random(2f)) + rand.random(2f));
+                Drawf.light(e.x + x, e.y + y, e.fslope() * (length * 0.5f + 14f) + 3, e.color, 0.7f);
+            });
+        });
+    }
+
     public static Effect shootLineSmall(Color color) {
         return get("shootLineSmall", color, new Effect(37f, e -> {
             color(color, Color.white, e.fout() * 0.7f);
@@ -1288,7 +1303,7 @@ public class FxBuilder {
 
     public static Effect statusCollapse_accumulateFlag(Unit unit) {
         return new Effect(60, e -> {
-            Draw.color(NHColor.darkEnrFront);
+            Draw.color(NHColor.darkEnergyFront);
             Lines.stroke(Mathf.clamp(unit.hitSize / 40, 0.5f, 2.5f));
 
             float scl = e.fout(Interp.pow3Out);
@@ -1312,7 +1327,7 @@ public class FxBuilder {
 
     public static Effect statusCross_executionFlag(float size) {
         return new Effect(120f, size * 2, e -> {
-            color(NHColor.darkEnrFront, Color.white, e.fout() * 0.55f);
+            color(NHColor.darkEnergyFront, Color.white, e.fout() * 0.55f);
             for (int i = 0; i < 4; i++) {
                 DrawFunc.tri(e.x, e.y, size / 20 * (e.fout() * 3f + 1) / 4 * (e.fout(Interp.pow3In) + 0.5f) / 1.5f, size * Mathf.curve(e.fin(), 0, 0.05f) * e.fout(Interp.pow3), i * 90 + 45);
             }
@@ -1333,7 +1348,7 @@ public class FxBuilder {
         float step = scale / 100f;
         return new Effect(75, e -> {
             float alpha = e.fout(Interp.reverse);
-            Draw.color(NHColor.darkEnrFront);
+            Draw.color(NHColor.darkEnergyFront);
             rand.setSeed(e.id);
             Lines.stroke(step / 1.5f);
             for (float i = 0; i < xDst; i += step) {

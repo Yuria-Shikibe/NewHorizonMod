@@ -4,12 +4,12 @@ import arc.Core;
 import arc.math.Mathf;
 import arc.util.Time;
 import mindustry.graphics.Pal;
+import mindustry.type.LiquidStack;
 import mindustry.ui.Bar;
 import mindustry.world.blocks.heat.HeatConsumer;
 import mindustry.world.blocks.production.GenericCrafter;
 import mindustry.world.meta.Stat;
 import mindustry.world.meta.StatUnit;
-import mindustry.type.LiquidStack;
 import newhorizon.content.NHStats;
 
 public class HeatBoostCrafter extends GenericCrafter {

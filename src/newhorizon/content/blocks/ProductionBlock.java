@@ -1,52 +1,14 @@
 package newhorizon.content.blocks;
 
-import arc.Core;
-import arc.graphics.Blending;
-import arc.graphics.g2d.*;
-import arc.math.Rand;
-import arc.math.geom.Position;
-import arc.math.geom.Rect;
-import arc.math.geom.Vec2;
-import arc.scene.ui.layout.Scl;
-import arc.struct.Seq;
-import arc.util.pooling.Pools;
-import mindustry.Vars;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.graphics.Drawf;
-import mindustry.gen.Fire;
-import mindustry.graphics.Trail;
-import mindustry.type.UnitType;
-import mindustry.ui.Fonts;
-import newhorizon.NHSetting;
-import newhorizon.expand.entities.UltFire;
-import newhorizon.util.func.NHFunc;
-import newhorizon.util.func.NHInterp;
-import newhorizon.util.game.PosLightning;
-import newhorizon.util.graphic.DrawFunc;
-import newhorizon.util.graphic.NHTrail;
-import newhorizon.util.graphic.NHTrailPolyRenderer;
-import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.util.struct.Vec2Seq;
-import static arc.graphics.g2d.Draw.rect;
-import static arc.graphics.g2d.Draw.*;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
-import arc.graphics.g2d.Lines;
 import arc.math.Angles;
-import arc.math.Interp;
 import arc.math.Mathf;
-import arc.util.Time;
-import arc.util.Tmp;
 import mindustry.content.Fx;
 import mindustry.content.Items;
 import mindustry.content.Liquids;
 import mindustry.entities.Effect;
-import mindustry.gen.Building;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.type.Category;
@@ -57,20 +19,16 @@ import mindustry.world.blocks.production.GenericCrafter;
 import mindustry.world.blocks.production.SolidPump;
 import mindustry.world.draw.*;
 import mindustry.world.meta.Attribute;
-import newhorizon.content.FxBuilder;
-import newhorizon.content.FxPresets;
-import newhorizon.content.NHColor;
-import newhorizon.content.NHItems;
-import newhorizon.content.NHLiquids;
+import newhorizon.content.*;
 import newhorizon.expand.block.drawer.*;
 import newhorizon.expand.block.production.drill.AdaptDrill;
 import newhorizon.expand.block.production.drill.DrillModule;
 import newhorizon.expand.block.production.drill.LiquidRadiator;
 import newhorizon.expand.block.production.drill.OreCollector;
 import newhorizon.expand.block.production.factory.RecipeGenericCrafter;
+import newhorizon.util.func.NHFunc;
 
 import static mindustry.type.ItemStack.with;
-import static newhorizon.util.func.NHFunc.rand;
 
 public class ProductionBlock {
     public static Block
@@ -175,7 +133,7 @@ public class ProductionBlock {
                     new DrawLiquidTile(NHLiquids.water, 2f),
                     new DrawLiquidTile(NHLiquids.quantumLiquid, 2f),
                     new DrawArcSmelt() {{
-                        midColor = flameColor = NHColor.darkEnrColor.lerp(Color.lightGray, 0.3f);
+                        midColor = flameColor = NHColor.darkEnergy.lerp(Color.lightGray, 0.3f);
                         flameRad = 0.3f;
                         circleSpace = 1f;
                         particleStroke = 0.8f;
@@ -185,7 +143,7 @@ public class ProductionBlock {
                     new DrawRegion()
             );
 
-            craftEffect = FxBuilder.square(NHColor.darkEnrColor, 60, 6, 16, 2);
+            craftEffect = FxBuilder.square(NHColor.darkEnergy, 60, 6, 16, 2);
             updateEffect = FxBuilder.square(NHColor.processorBlue, 60, 2, 12, 2);
         }};
 

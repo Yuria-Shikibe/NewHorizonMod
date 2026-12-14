@@ -30,7 +30,7 @@ public class TriLaserDrawer implements BulletBehavior {
     }
 
     @Override
-    public void draw(BulletType type, Bullet b) {
+    public void drawBullet(BulletType type, Bullet b) {
         if (!(type instanceof LaserBulletType laser)) return;
 
         AimedLaserBehavior behavior = find(type);

@@ -1,41 +1,39 @@
 package newhorizon.content.units;
 
 
-import mindustry.entities.Effect;
-import newhorizon.expand.block.turrets.AdaptedShootHelix;
-
-import static arc.graphics.g2d.Draw.rect;
-
-import newhorizon.content.weapons.special.LymphWeapon;
-import newhorizon.content.weapons.special.PesterPointDefenseWeapon;
-
 import arc.graphics.Color;
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
-import arc.graphics.g2d.Lines;
 import arc.math.Angles;
 import arc.math.Interp;
 import arc.math.Mathf;
 import arc.math.Rand;
 import arc.math.geom.Rect;
-import arc.math.geom.Vec2;
 import arc.util.Time;
 import arc.util.Tmp;
-import mindustry.Vars;
 import mindustry.ai.UnitCommand;
 import mindustry.ai.types.FlyingAI;
 import mindustry.content.Fx;
 import mindustry.content.StatusEffects;
-import mindustry.entities.*;
-import mindustry.entities.abilities.*;
-import mindustry.entities.bullet.*;
+import mindustry.entities.Effect;
+import mindustry.entities.UnitSorts;
+import mindustry.entities.Units;
+import mindustry.entities.abilities.Ability;
+import mindustry.entities.abilities.MoveEffectAbility;
+import mindustry.entities.abilities.ShieldArcAbility;
+import mindustry.entities.bullet.BulletType;
 import mindustry.entities.effect.MultiEffect;
 import mindustry.entities.part.HaloPart;
 import mindustry.entities.part.RegionPart;
-import mindustry.entities.pattern.*;
+import mindustry.entities.pattern.ShootAlternate;
+import mindustry.entities.pattern.ShootBarrel;
+import mindustry.entities.pattern.ShootMulti;
+import mindustry.entities.pattern.ShootPattern;
 import mindustry.entities.units.WeaponMount;
-import mindustry.gen.*;
-import mindustry.graphics.Drawf;
+import mindustry.gen.EntityMapping;
+import mindustry.gen.Sounds;
+import mindustry.gen.Teamc;
+import mindustry.gen.Unit;
 import mindustry.graphics.Layer;
 import mindustry.graphics.MultiPacker;
 import mindustry.graphics.Pal;
@@ -46,40 +44,37 @@ import mindustry.world.meta.BlockFlag;
 import mindustry.world.meta.Env;
 import newhorizon.NHSetting;
 import newhorizon.NewHorizon;
-import newhorizon.expand.bullets.type.*;
-import newhorizon.expand.bullets.behavior.common.AccelBehavior;
+import newhorizon.content.*;
+import newhorizon.content.bullets.UnitBullets;
+import newhorizon.content.weapons.special.LymphWeapon;
+import newhorizon.content.weapons.special.PesterPointDefenseWeapon;
+import newhorizon.expand.block.turrets.AdaptedShootHelix;
+import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.drawer.ContinuousLaserDrawer;
+import newhorizon.expand.bullets.type.DelayedPointBulletType;
 import newhorizon.expand.bullets.type.NHBasicBulletType;
+import newhorizon.expand.bullets.type.NHContinuousLaserBulletType;
+import newhorizon.expand.bullets.type.NHRailBulletType;
 import newhorizon.expand.units.AncientEngine;
 import newhorizon.expand.units.ablility.AdaptedHealAbility;
 import newhorizon.expand.units.ablility.ShockWaveAbility;
 import newhorizon.expand.units.ablility.TurretShield;
 import newhorizon.expand.units.ai.ProbeAI;
 import newhorizon.expand.units.ai.SurroundAI;
+import newhorizon.expand.units.probe.*;
 import newhorizon.expand.units.unitEntity.NucleoidEntity;
 import newhorizon.expand.units.unitEntity.PesterEntity;
 import newhorizon.expand.units.unitEntity.ProbeEntity;
-import newhorizon.expand.units.probe.ProbeMiningAI;
-import newhorizon.expand.units.probe.ProbeMiningEntity;
-import newhorizon.expand.units.probe.ProbeFactoryPart;
-import newhorizon.expand.units.probe.ProbeScannerAI;
-import newhorizon.expand.units.probe.ProbeScannerEntity;
-import newhorizon.expand.units.unitType.AncientUnitType;
-import newhorizon.expand.units.unitType.NHUnitType;
 import newhorizon.expand.units.unitEntity.SynapticClusterEntity;
-import newhorizon.expand.units.unitType.ProbePhantomUnitType;
-import newhorizon.expand.units.unitType.ProbeUnitType;
-import newhorizon.expand.units.unitType.SynapticClusterUnitType;
+import newhorizon.expand.units.unitType.*;
 import newhorizon.util.func.NHPixmap;
-import newhorizon.util.game.PosLightning;
 import newhorizon.util.graphic.DrawFunc;
 import newhorizon.util.graphic.EffectWrapper;
-import newhorizon.content.bullets.UnitBullets;
-import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.*;
-import static arc.math.Angles.randLenVectors;
 
-import newhorizon.content.*;
-import static newhorizon.content.NHUnitTypes.*;
+import static arc.graphics.g2d.Draw.color;
+import static arc.graphics.g2d.Lines.lineAngle;
+import static arc.math.Angles.randLenVectors;
+import static newhorizon.content.NHUnitTypes.probeProductionCommand;
 import static newhorizon.content.weapons.NHWeapons.*;
 
 public class AncientUnitTypes {
@@ -220,7 +215,7 @@ public class AncientUnitTypes {
                                 layer = groundLayer + 0.01f;
                             }});
                     bullet =
-                            new RailBulletType() {
+                            new NHRailBulletType() {
                                 {
                                     length = 200f;
                                     damage = 75f;
@@ -242,20 +237,9 @@ public class AncientUnitTypes {
                                     shootEffect = FxPresets.triShoot;
 
                                     lineEffect = FxBuilder.triLine(40, 2f, 600f);
+
+                                    behavior(new TileDebuffBehavior(0.25f, 240f));
                                 }
-
-                                @Override
-                                public void hitTile(
-                                        Bullet b,
-                                        Building build,
-                                        float x,
-                                        float y,
-                                        float initialHealth,
-                                        boolean direct) {
-                                    super.hitTile(b, build, x, y, initialHealth, direct);
-
-                                    build.applySlowdown(0.25f, 240f);
-                                        }
                             };
                 }});
 
@@ -430,7 +414,7 @@ public class AncientUnitTypes {
                         xRand = 1f;
 
                         reload = 390;
-                        bullet = new RailBulletType() {
+                        bullet = new NHRailBulletType() {
                             {
                                 length = 320f;
                                 damage = 160f;
@@ -449,20 +433,9 @@ public class AncientUnitTypes {
                                 shootEffect = FxPresets.triShoot;
 
                                 lineEffect = FxBuilder.triLine(7, 1f, 0f);
+
+                                behavior(new TileDebuffBehavior(0.25f, 180f));
                             }
-
-                            @Override
-                            public void hitTile(
-                                    Bullet b,
-                                    Building build,
-                                    float x,
-                                    float y,
-                                    float initialHealth,
-                                    boolean direct) {
-                                super.hitTile(b, build, x, y, initialHealth, direct);
-
-                                build.applySlowdown(0.25f, 180f);
-                                    }
                         };
                     }
 
@@ -927,7 +900,7 @@ public class AncientUnitTypes {
                     shootCone = 5f;
 
                     bullet =
-                            new ContinuousLaserBulletType() {
+                            new NHContinuousLaserBulletType() {
                                 {
                                     length = 800f;
                                     lightningColor = hitColor = lightColor = NHColor.ancient;
@@ -955,157 +928,16 @@ public class AncientUnitTypes {
                                             new Color[]{
                                                 Color.white.cpy().a(0), Color.white, Color.white
                                             };
-                                }
 
-                                @Override
-                                public void init(Bullet b) {
-                                    super.init(b);
-
-                                    FxPresets.lightningHitLarge.at(b.x, b.y, b.team.color);
-                                    Sounds.shootLaser.at(b);
-                                }
-
-                                @Override
-                                public void hit(Bullet b, float x, float y) {
-                                    hitEffect.at(x, y, b.rotation(), b.team.color);
-                                    hitSound.at(x, y, hitSoundPitch, hitSoundVolume);
-
-                                    Effect.shake(hitShake, hitShake, b);
-
-                                    if (fragOnHit) {
-                                        createFrags(b, x, y);
-                                    }
-                                    createPuddles(b, x, y);
-                                    createIncend(b, x, y);
-                                    createUnits(b, x, y);
-
-                                    if (suppressionRange > 0) {
-                                        // bullets are pooled, require separate Vec2 instance
-                                        Damage.applySuppression(
-                                                b.team,
-                                                b.x,
-                                                b.y,
-                                                suppressionRange,
-                                                suppressionDuration,
-                                                0f,
-                                                suppressionEffectChance,
-                                                new Vec2(b.x, b.y));
-                                    }
-
-                                    createSplashDamage(b, x, y);
-
-                                    for (int i = 0; i < lightning; i++) {
-                                        Lightning.create(
-                                                b,
-                                                b.team.color,
-                                                lightningDamage < 0 ? damage : lightningDamage,
-                                                x,
-                                                y,
-                                                b.rotation()
-                                                        + Mathf.range(lightningCone / 2)
-                                                        + lightningAngle,
-                                                lightningLength
-                                                        + Mathf.random(lightningLengthRand));
-                                    }
-
-                                    if (!Vars.headless && Mathf.chanceDelta(0.1))
-                                        PosLightning.createEffect(
-                                                b, Tmp.v1.set(x, y), b.team.color, 1, 2.2f);
-                                    if (b.owner instanceof Healthc h) {
-                                        h.heal(80);
-                                    }
-                                }
-
-                                public void applyDamage(Bullet b) {
-                                    Damage.collideLine(
-                                            b,
-                                            b.team,
-                                            b.x,
-                                            b.y,
-                                            b.rotation(),
-                                            currentLength(b),
-                                            largeHit,
-                                            laserAbsorb,
-                                            pierceCap);
-                                }
-
-                                @Override
-                                public void draw(Bullet b) {
-                                    float realLength = Damage.findLaserLength(b, length);
-                                    float fout =
-                                            Mathf.clamp(
-                                                    b.time > b.lifetime - fadeTime
-                                                            ? 1f
-                                                                    - (b.time
-                                                                                    - (lifetime
-                                                                                            - fadeTime))
-                                                                            / fadeTime
-                                                            : 1f);
-                                    float baseLen = realLength * fout;
-                                    float rot = b.rotation();
-
-                                    for (int i = 0; i < colors.length; i++) {
-                                        Draw.color(
-                                                Tmp.c1
-                                                        .set(b.team.color)
-                                                        .lerp(
-                                                                colors[i],
-                                                                (float) i
-                                                                        / (colors.length + 1f))
-                                                        .mul(
-                                                                1f
-                                                                        + Mathf.absin(
-                                                                                Time.time, 1f,
-                                                                                0.1f)));
-
-                                        float colorFin = i / (float) (colors.length - 1);
-                                        float baseStroke =
-                                                Mathf.lerp(strokeFrom, strokeTo, colorFin);
-                                        float stroke =
-                                                (width + Mathf.absin(Time.time, oscScl, oscMag))
-                                                        * fout
-                                                        * baseStroke;
-                                        float ellipseLenScl =
-                                                Mathf.lerp(
-                                                        1 - i / (float) (colors.length),
-                                                        1f,
-                                                        pointyScaling);
-
-                                        Lines.stroke(stroke);
-                                        Lines.lineAngle(
-                                                b.x, b.y, rot, baseLen - frontLength, false);
-
-                                        // back ellipse
-                                        Drawf.flameFront(
-                                                b.x,
-                                                b.y,
-                                                divisions,
-                                                rot + 180f,
-                                                backLength,
-                                                stroke / 2f);
-
-                                        // front ellipse
-                                        Tmp.v1.trnsExact(rot, baseLen - frontLength);
-                                        Drawf.flameFront(
-                                                b.x + Tmp.v1.x,
-                                                b.y + Tmp.v1.y,
-                                                divisions,
-                                                rot,
-                                                frontLength * ellipseLenScl,
-                                                stroke / 2f);
-                                    }
-
-                                    Tmp.v1.trns(b.rotation(), baseLen * 1.1f);
-
-                                    Drawf.light(
-                                            b.x,
-                                            b.y,
-                                            b.x + Tmp.v1.x,
-                                            b.y + Tmp.v1.y,
-                                            lightStroke,
-                                            b.team.color,
-                                            0.7f);
-                                    Draw.reset();
+                                    behavior(new InitFxBehavior(FxPresets.lightningHitLarge, Sounds.shootLaser) {{
+                                        teamColor = true;
+                                    }});
+                                    behavior(new TeamColorFxBehavior() {{
+                                        healOwner = true;
+                                        healAmount = 80f;
+                                        posLightningChance = 0.1f;
+                                    }});
+                                    behavior(new ContinuousLaserDrawer());
                                 }
                             };
                 }});
@@ -1427,14 +1259,19 @@ public class AncientUnitTypes {
                                                             backColor, 18f, 20, 2),
                                                     FxBuilder.sharpBlast(
                                                             backColor, frontColor, 120f, 40f));
-                                }
 
-                                @Override
-                                public void createFrags(Bullet b, float x, float y) {
-                                    super.createFrags(b, x, y);
-
-                                    Bullet bu =
-                                            UnitBullets.nucleoid_blackHole.create(b, x, y, 0);
+                                    FragHitBehavior blackHoleFrag = new FragHitBehavior();
+                                    blackHoleFrag.fragBullet = UnitBullets.nucleoid_blackHole;
+                                    blackHoleFrag.fragBullets = 1;
+                                    blackHoleFrag.fragOnHit = true;
+                                    blackHoleFrag.fragOnDespawn = false;
+                                    blackHoleFrag.despawnOnlyIfNoFrags = false;
+                                    blackHoleFrag.fragSpread = 0f;
+                                    blackHoleFrag.fragRandomSpread = 0f;
+                                    blackHoleFrag.fragOffsetMin = blackHoleFrag.fragOffsetMax = 0f;
+                                    blackHoleFrag.fragVelocityMin = blackHoleFrag.fragVelocityMax = 1f;
+                                    blackHoleFrag.fragLifeMin = blackHoleFrag.fragLifeMax = 1f;
+                                    behavior(blackHoleFrag);
                                 }
                             };
 
@@ -1520,24 +1357,8 @@ public class AncientUnitTypes {
                                     trailWidth = 2f;
                                     trailLength = 12;
                                 }
-                            }
 
-                            @Override
-                            public void updateHoming(Bullet b) {
-                                if (b.time >= this.homingDelay) {
-                                    if (b.owner instanceof Unit u) {
-                                        if (u.isPlayer()) {
-                                            Player p = u.getPlayer();
-                                            b.vel.setAngle(
-                                                    Angles.moveToward(
-                                                            b.rotation(),
-                                                            b.angleTo(p.mouseX, p.mouseY),
-                                                            homingPower
-                                                                    * Time.delta
-                                                                    * 50f));
-                                        } else super.updateHoming(b);
-                                    } else super.updateHoming(b);
-                                }
+                                behavior(new PlayerAimHomingBehavior());
                             }
                         };
 

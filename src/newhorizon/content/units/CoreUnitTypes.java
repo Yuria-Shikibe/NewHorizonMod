@@ -1,24 +1,10 @@
 package newhorizon.content.units;
 
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
-import arc.graphics.Color;
-import arc.struct.ObjectSet;
 import mindustry.ai.types.BuilderAI;
 import mindustry.content.Fx;
 import mindustry.content.StatusEffects;
 import mindustry.entities.abilities.ShieldArcAbility;
 import mindustry.entities.abilities.ShieldRegenFieldAbility;
-import mindustry.entities.bullet.BasicBulletType;
 import mindustry.entities.pattern.ShootAlternate;
 import mindustry.entities.pattern.ShootMulti;
 import mindustry.entities.pattern.ShootPattern;
@@ -28,15 +14,15 @@ import mindustry.gen.Sounds;
 import mindustry.type.UnitType;
 import mindustry.type.Weapon;
 import newhorizon.NewHorizon;
-import newhorizon.content.NHColor;
 import newhorizon.content.FxBuilder;
 import newhorizon.content.FxPresets;
-import newhorizon.content.bullets.WeaponBullets;
+import newhorizon.content.NHColor;
 import newhorizon.content.NHSounds;
-import newhorizon.content.NHStatusEffects;
-import newhorizon.expand.bullets.type.NHBasicBulletType;
-import newhorizon.expand.bullets.behavior.common.MultiTrailBehavior;
+import newhorizon.expand.bullets.behavior.basic.FlakBehavior;
+import newhorizon.expand.bullets.behavior.basic.LinearBrakeBehavior;
+import newhorizon.expand.bullets.behavior.common.TrailBehavior;
 import newhorizon.expand.bullets.trail.TracerTrailType;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.expand.units.BoostAbility;
 import newhorizon.expand.units.unitType.NHUnitType;
 import newhorizon.util.graphic.OptionalMultiEffect;
@@ -437,7 +423,7 @@ public class CoreUnitTypes {
                 shootSound = NHSounds.shootThermo3;
 
                 bullet = new NHBasicBulletType() {{
-                    MultiTrailBehavior trail = new MultiTrailBehavior();
+                    TrailBehavior trail = new TrailBehavior();
                     TracerTrailType tracer = trail.tracer();
                     tracer.randRange = 3f;
                     tracer.updateSpacing = 0.2f;

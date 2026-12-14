@@ -4,25 +4,9 @@ import arc.Events;
 import mindustry.Vars;
 import mindustry.game.EventType;
 import mindustry.net.Net;
-import newhorizon.expand.net.packet.ActiveAbilityTriggerPacket;
-import newhorizon.expand.net.packet.InterventionAlertPacket;
-import newhorizon.expand.net.packet.InterventionClearPacket;
-import newhorizon.expand.net.packet.InterventionScalePacket;
-import newhorizon.expand.net.packet.InterventionScaleRequestPacket;
-import newhorizon.expand.net.packet.InterventionSyncRequestPacket;
-import newhorizon.expand.net.packet.LongInfoMessageCallPacket;
-import newhorizon.expand.net.packet.RaidAlertPacket;
-import newhorizon.expand.net.packet.RaidBulletPacket;
-import newhorizon.expand.net.packet.RaidClearPacket;
-import newhorizon.expand.net.packet.RaidScalePacket;
-import newhorizon.expand.net.packet.RaidScaleRequestPacket;
-import newhorizon.expand.net.packet.RaidSyncRequestPacket;
-import newhorizon.expand.net.packet.WeatherEventAlertPacket;
-import newhorizon.expand.net.packet.WeatherEventSyncPacket;
-import newhorizon.expand.net.packet.WeatherEventSyncRequestPacket;
-import newhorizon.expand.net.packet.ProbeProductionRequestPacket;
 import newhorizon.expand.block.distribution.delivery.CargoDeliveryBuild;
 import newhorizon.expand.block.distribution.delivery.CargoDeliveryGraph;
+import newhorizon.expand.net.packet.*;
 
 public class NHRegister {
     static {

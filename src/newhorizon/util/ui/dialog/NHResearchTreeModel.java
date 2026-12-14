@@ -1,25 +1,18 @@
 package newhorizon.util.ui.dialog;
 
 import arc.Core;
-import arc.struct.IntMap;
 import arc.struct.ObjectMap;
 import arc.struct.ObjectSet;
 import arc.struct.Seq;
 import mindustry.content.TechTree.TechNode;
 import mindustry.ctype.UnlockableContent;
-import mindustry.type.Item;
-import mindustry.type.ItemStack;
-import mindustry.type.Liquid;
-import mindustry.type.LiquidStack;
-import mindustry.type.SectorPreset;
-import mindustry.type.UnitType;
+import mindustry.type.*;
 import mindustry.world.Block;
 import mindustry.world.blocks.production.GenericCrafter;
 import mindustry.world.consumers.Consume;
 import mindustry.world.consumers.ConsumeItems;
 import mindustry.world.consumers.ConsumeLiquid;
 import mindustry.world.consumers.ConsumeLiquids;
-import newhorizon.content.NHTechTree;
 import newhorizon.content.NHItems;
 import newhorizon.content.blocks.CraftingBlock;
 import newhorizon.expand.block.production.factory.MultiBlockCrafter;
@@ -28,70 +21,68 @@ import newhorizon.expand.block.special.JumpGate;
 import newhorizon.expand.logic.ThreatLevel;
 
 public final class NHResearchTreeModel {
-    public static final String MATERIALS = "materials";
-    public static final String FLUIDS = "fluids";
-    public static final String MINING = "mining";
-    public static final String LOGISTICS = "logistics";
-    public static final String POWER = "power";
-    public static final String FABRICATION = "fabrication";
-    public static final String COMBAT = "combat";
-    public static final String SYSTEMS = "systems";
-    public static final String MAPS = "maps";
+    public static final String MATERIALS = NHTechDisplayData.MATERIALS;
+    public static final String FLUIDS = NHTechDisplayData.FLUIDS;
+    public static final String MINING = NHTechDisplayData.MINING;
+    public static final String LOGISTICS = NHTechDisplayData.LOGISTICS;
+    public static final String POWER = NHTechDisplayData.POWER;
+    public static final String FABRICATION = NHTechDisplayData.FABRICATION;
+    public static final String COMBAT = NHTechDisplayData.COMBAT;
+    public static final String SYSTEMS = NHTechDisplayData.SYSTEMS;
+    public static final String MAPS = NHTechDisplayData.MAPS;
 
     private NHResearchTreeModel() {
     }
 
     public static Model build(TechNode root) {
         Model model = new Model();
-        for (NHTechTree.ProductionNode node : NHTechTree.itemProductionTree) {
-            visitProduction(model, node, MATERIALS, "materials", 0);
-        }
-        for (NHTechTree.ProductionNode node : NHTechTree.liquidProductionTree) {
-            visitProduction(model, node, FLUIDS, "liquids", 0);
-        }
-        for (NHTechTree.ProductionNode node : NHTechTree.blockTechTree) visitBlock(model, node, null);
-        if (root != null) {
-            root.each(node -> {
-                if (node != root && node.content != null && !model.assignments.containsKey(node.content)) {
-                    model.assign(node.content, fallback(node.content));
-                }
-            });
-        }
+        if (root == null) return model;
+
+        NHTechDisplayData.ensureLoaded();
+
+        ObjectMap<UnlockableContent, Integer> depths = new ObjectMap<>();
+        root.each(node -> {
+            if (node.content != null) depths.put(node.content, node.depth);
+        });
+
+        root.each(node -> {
+            if (node == root || node.content == null) return;
+
+            Block parent = nearestBlock(node.parent);
+            Assignment assignment = classify(node.content, parent, node.depth, depths);
+            NHTechDisplayData.Group displayGroup = NHTechDisplayData.group(node.content);
+            if (displayGroup != null) {
+                assignment = new Assignment(displayGroup.category, displayGroup.key, assignment.threat);
+                model.addGroup(new Group(displayGroup.key, displayGroup.category,
+                        Core.bundle.get(displayGroup.titleKey), displayGroup.icon, displayGroup.order));
+            } else {
+                model.addGroup(groupFor(node.content, parent, assignment));
+            }
+            model.assign(node.content, assignment);
+        });
+
         return model;
     }
 
-    private static void visitProduction(Model model, NHTechTree.ProductionNode node, String category,
-                                        String groupKey, int depth) {
-        if (node == null || node.content == null) return;
-        int threat = node.content instanceof Item ? itemThreat((Item) node.content)
-                : node.content instanceof Liquid ? liquidThreat((Liquid) node.content) : 0;
-        model.addGroup(new Group(groupKey, category, groupTitle(groupKey, node.content), null));
-        model.assign(node.content, new Assignment(category, groupKey, threat));
-        for (NHTechTree.ProductionNode child : node.children) {
-            visitProduction(model, child, category, groupKey, depth + 1);
+    private static Block nearestBlock(TechNode node) {
+        while (node != null) {
+            if (node.content instanceof Block block) return block;
+            node = node.parent;
         }
+        return null;
     }
 
-    private static void visitBlock(Model model, NHTechTree.ProductionNode node, Block parent) {
-        if (node == null || node.content == null) return;
-        Block current = node.content instanceof Block ? (Block) node.content : parent;
-        Assignment assignment = classify(node.content, current);
-        model.addGroup(groupFor(node.content, current, assignment));
-        model.assign(node.content, assignment);
-        for (NHTechTree.ProductionNode child : node.children) visitBlock(model, child, current);
-    }
-
-    private static Assignment classify(UnlockableContent content, Block parent) {
-        if (content instanceof UnitType) {
-            return new Assignment(COMBAT, unitGroup(parent), unitThreat(parent, (UnitType) content));
+    private static Assignment classify(UnlockableContent content, Block parent, int depth,
+                                       ObjectMap<UnlockableContent, Integer> depths) {
+        if (content instanceof UnitType unit) {
+            return new Assignment(COMBAT, unitGroup(parent), unitThreat(parent, unit, depths));
         }
-        if (!(content instanceof Block)) return fallback(content);
-        Block block = (Block) content;
+        if (!(content instanceof Block block)) return fallback(content, depth, depths);
         if (block == CraftingBlock.eutecticPurifierGraphite || block == CraftingBlock.eutecticPurifierSilicon) {
-            return new Assignment(FABRICATION, "factory-" + NHItems.silicar.name, blockThreat(block));
+            return new Assignment(FABRICATION, "factory-" + NHItems.silicar.name, blockThreat(block, depths));
         }
         if (block == CraftingBlock.processorCompactor) {
-            return new Assignment(FABRICATION, new String(new char[]{'f', 'a', 'c', 't', 'o', 'r', 'y', '-'}) + NHItems.seniorProcessor.name, blockThreat(block));
+            return new Assignment(FABRICATION, "factory-" + NHItems.seniorProcessor.name, blockThreat(block, depths));
         }
         String category;
         String group;
@@ -130,7 +121,7 @@ public final class NHResearchTreeModel {
             }
             default -> { category = SYSTEMS; group = "systems"; }
         }
-        return new Assignment(category, group, blockThreat(block));
+        return new Assignment(category, group, blockThreat(block, depths));
     }
 
     private static Group groupFor(UnlockableContent content, Block parent, Assignment assignment) {
@@ -147,23 +138,23 @@ public final class NHResearchTreeModel {
         else if (key.startsWith("unit-gate-")) {
             asset = key.substring("unit-gate-".length()) + "-jump-gate";
         } else if (key.startsWith("fluid-factory-")) {
-            asset = content instanceof Block ? "liquid-logistics-" + resourceTier((Block) content) : "liquid-logistics-2";
+            asset = content instanceof Block ? "liquid-logistics-" + resourceTier((Block) content, new ObjectMap<>()) : "liquid-logistics-2";
         } else if (key.startsWith("factory-")) {
             asset = processAsset(key.substring("factory-".length()));
         }
-        return new Group(key, assignment.category, groupTitle(key, content), asset);
+        return new Group(key, assignment.category, groupTitle(key, content), asset, 1000);
     }
 
     private static String logisticsGroup(Block block) {
         if (hasMultipleSteel(block)) return "logistics-3";
         String prefix = block.name.contains("extend") ? "logistics-extend-" : "logistics-";
-        return prefix + resourceTier(block);
+        return prefix + resourceTier(block, new ObjectMap<>());
     }
 
     private static String liquidLogisticsGroup(Block block) {
         if (hasMultipleSteel(block)) return "liquid-logistics-3";
         String prefix = block.name.contains("extend") ? "liquid-logistics-extend-" : "liquid-logistics-";
-        return prefix + resourceTier(block);
+        return prefix + resourceTier(block, new ObjectMap<>());
     }
 
     private static boolean hasMultipleSteel(Block block) {
@@ -231,18 +222,19 @@ public final class NHResearchTreeModel {
             case "surge-alloy" -> "process-surge-alloy-node";
             case "thermo-core-positive" -> "process-thermo-core-positive-node";
             case "thermo-core-negative" -> "process-thermo-core-negative-node";
-            case "fusion-energy" -> "process-fusion-core-energy-node";
+            case "fusion-core-energy" -> "process-fusion-core-energy-node";
             case "zeta" -> "process-zeta-node";
             default -> null;
         };
     }
 
-    private static Assignment fallback(UnlockableContent content) {
+    private static Assignment fallback(UnlockableContent content, int depth,
+                                       ObjectMap<UnlockableContent, Integer> depths) {
         if (content instanceof SectorPreset) return new Assignment(MAPS, "maps", 0);
-        if (content instanceof Item) return new Assignment(MATERIALS, "materials", itemThreat((Item) content));
-        if (content instanceof Liquid) return new Assignment(FLUIDS, "liquids", liquidThreat((Liquid) content));
+        if (content instanceof Item item) return new Assignment(MATERIALS, "materials", itemThreat(item, depth));
+        if (content instanceof Liquid) return new Assignment(FLUIDS, "liquids", liquidThreat(depth));
         if (content instanceof UnitType) return new Assignment(COMBAT, "combat-unit-production", 0);
-        if (content instanceof Block) return new Assignment(SYSTEMS, "systems", blockThreat((Block) content));
+        if (content instanceof Block block) return new Assignment(SYSTEMS, "systems", blockThreat(block, depths));
         return new Assignment(SYSTEMS, "systems", 0);
     }
 
@@ -265,22 +257,19 @@ public final class NHResearchTreeModel {
     }
 
     private static UnlockableContent firstOutput(Block block) {
-        if (block instanceof RecipeGenericCrafter) {
-            RecipeGenericCrafter crafter = (RecipeGenericCrafter) block;
+        if (block instanceof RecipeGenericCrafter crafter) {
             for (newhorizon.expand.type.Recipe recipe : crafter.recipes) {
                 if (!recipe.outputItem.isEmpty()) return recipe.outputItem.first().item;
                 if (!recipe.outputLiquid.isEmpty()) return recipe.outputLiquid.first().liquid;
             }
         }
-        if (block instanceof MultiBlockCrafter) {
-            MultiBlockCrafter crafter = (MultiBlockCrafter) block;
+        if (block instanceof MultiBlockCrafter crafter) {
             if (crafter.outputItems != null && crafter.outputItems.length > 0) return crafter.outputItems[0].item;
             if (crafter.outputItem != null) return crafter.outputItem.item;
             if (crafter.outputLiquids != null && crafter.outputLiquids.length > 0) return crafter.outputLiquids[0].liquid;
             if (crafter.outputLiquid != null) return crafter.outputLiquid.liquid;
         }
-        if (block instanceof GenericCrafter) {
-            GenericCrafter crafter = (GenericCrafter) block;
+        if (block instanceof GenericCrafter crafter) {
             if (crafter.outputItems != null && crafter.outputItems.length > 0) return crafter.outputItems[0].item;
             if (crafter.outputItem != null) return crafter.outputItem.item;
             if (crafter.outputLiquids != null && crafter.outputLiquids.length > 0) return crafter.outputLiquids[0].liquid;
@@ -289,13 +278,11 @@ public final class NHResearchTreeModel {
         return null;
     }
 
-    private static int resourceTier(Block block) {
-        int maxDepth = 0;
+    private static int resourceTier(Block block, ObjectMap<UnlockableContent, Integer> depths) {
         int maxThreat = 0;
         if (block.requirements != null) {
             for (ItemStack stack : block.requirements) {
-                maxDepth = Math.max(maxDepth, itemDepth(stack.item, NHTechTree.itemProductionTree, 0));
-                maxThreat = Math.max(maxThreat, itemThreat(stack.item));
+                maxThreat = Math.max(maxThreat, itemThreat(stack.item, depth(depths, stack.item)));
             }
         }
         if (block.consumers != null) {
@@ -303,112 +290,97 @@ public final class NHResearchTreeModel {
                 if (consume instanceof ConsumeItems) {
                     ItemStack[] stacks = ((ConsumeItems) consume).items;
                     if (stacks != null) for (ItemStack stack : stacks) {
-                        maxDepth = Math.max(maxDepth, itemDepth(stack.item, NHTechTree.itemProductionTree, 0));
-                        maxThreat = Math.max(maxThreat, itemThreat(stack.item));
+                        maxThreat = Math.max(maxThreat, itemThreat(stack.item, depth(depths, stack.item)));
                     }
                 } else if (consume instanceof ConsumeLiquid) {
                     Liquid liquid = ((ConsumeLiquid) consume).liquid;
-                    maxDepth = Math.max(maxDepth, liquidDepth(liquid, NHTechTree.liquidProductionTree, 0));
-                    maxThreat = Math.max(maxThreat, liquidThreat(liquid));
+                    maxThreat = Math.max(maxThreat, liquidThreat(depth(depths, liquid)));
                 } else if (consume instanceof ConsumeLiquids) {
                     LiquidStack[] stacks = ((ConsumeLiquids) consume).liquids;
                     if (stacks != null) for (LiquidStack stack : stacks) {
-                        maxDepth = Math.max(maxDepth, liquidDepth(stack.liquid, NHTechTree.liquidProductionTree, 0));
-                        maxThreat = Math.max(maxThreat, liquidThreat(stack.liquid));
+                        maxThreat = Math.max(maxThreat, liquidThreat(depth(depths, stack.liquid)));
                     }
                 }
             }
         }
-        if (block instanceof RecipeGenericCrafter) {
-            RecipeGenericCrafter crafter = (RecipeGenericCrafter) block;
+        if (block instanceof RecipeGenericCrafter crafter) {
             for (newhorizon.expand.type.Recipe recipe : crafter.recipes) {
                 for (ItemStack stack : recipe.inputItem) {
-                    maxDepth = Math.max(maxDepth, itemDepth(stack.item, NHTechTree.itemProductionTree, 0));
-                    maxThreat = Math.max(maxThreat, itemThreat(stack.item));
+                    maxThreat = Math.max(maxThreat, itemThreat(stack.item, depth(depths, stack.item)));
                 }
                 for (LiquidStack stack : recipe.inputLiquid) {
-                    maxDepth = Math.max(maxDepth, liquidDepth(stack.liquid, NHTechTree.liquidProductionTree, 0));
-                    maxThreat = Math.max(maxThreat, liquidThreat(stack.liquid));
+                    maxThreat = Math.max(maxThreat, liquidThreat(depth(depths, stack.liquid)));
                 }
             }
         }
-        if (maxDepth >= 4 || maxThreat >= 9) return 3;
-        if (maxDepth >= 2 || maxThreat >= 4) return 2;
+        if (maxThreat >= 9) return 3;
+        if (maxThreat >= 4) return 2;
         return 1;
     }
-    private static int blockThreat(Block block) {
+
+    private static int blockThreat(Block block, ObjectMap<UnlockableContent, Integer> depths) {
         int result = 0;
         if (block.requirements != null) {
-            for (ItemStack stack : block.requirements) result = Math.max(result, itemThreat(stack.item));
+            for (ItemStack stack : block.requirements) {
+                result = Math.max(result, itemThreat(stack.item, depth(depths, stack.item)));
+            }
         }
         if (block.consumers != null) {
             for (Consume consume : block.consumers) {
                 if (consume instanceof ConsumeItems) {
                     ItemStack[] stacks = ((ConsumeItems) consume).items;
-                    if (stacks != null) for (ItemStack stack : stacks) result = Math.max(result, itemThreat(stack.item));
+                    if (stacks != null) for (ItemStack stack : stacks) {
+                        result = Math.max(result, itemThreat(stack.item, depth(depths, stack.item)));
+                    }
                 } else if (consume instanceof ConsumeLiquid) {
-                    result = Math.max(result, liquidThreat(((ConsumeLiquid) consume).liquid));
+                    result = Math.max(result, liquidThreat(depth(depths, ((ConsumeLiquid) consume).liquid)));
                 } else if (consume instanceof ConsumeLiquids) {
                     LiquidStack[] stacks = ((ConsumeLiquids) consume).liquids;
-                    if (stacks != null) for (LiquidStack stack : stacks) result = Math.max(result, liquidThreat(stack.liquid));
+                    if (stacks != null) for (LiquidStack stack : stacks) {
+                        result = Math.max(result, liquidThreat(depth(depths, stack.liquid)));
+                    }
                 }
             }
         }
-        if (block instanceof RecipeGenericCrafter) {
-            RecipeGenericCrafter crafter = (RecipeGenericCrafter) block;
+        if (block instanceof RecipeGenericCrafter crafter) {
             for (newhorizon.expand.type.Recipe recipe : crafter.recipes) {
-                for (ItemStack stack : recipe.inputItem) result = Math.max(result, itemThreat(stack.item));
-                for (LiquidStack stack : recipe.inputLiquid) result = Math.max(result, liquidThreat(stack.liquid));
+                for (ItemStack stack : recipe.inputItem) {
+                    result = Math.max(result, itemThreat(stack.item, depth(depths, stack.item)));
+                }
+                for (LiquidStack stack : recipe.inputLiquid) {
+                    result = Math.max(result, liquidThreat(depth(depths, stack.liquid)));
+                }
             }
         }
         return result;
     }
 
-    private static int unitThreat(Block parent, UnitType unit) {
-        int result = parent == null ? 0 : blockThreat(parent);
-        if (parent instanceof JumpGate) {
-            JumpGate gate = (JumpGate) parent;
+    private static int unitThreat(Block parent, UnitType unit, ObjectMap<UnlockableContent, Integer> depths) {
+        int result = parent == null ? 0 : blockThreat(parent, depths);
+        if (parent instanceof JumpGate gate) {
             for (JumpGate.UnitRecipe recipe : gate.recipeList) {
                 if (recipe.unitType != unit || recipe.recipe == null) continue;
-                for (ItemStack stack : recipe.recipe.inputItem) result = Math.max(result, itemThreat(stack.item));
-                for (LiquidStack stack : recipe.recipe.inputLiquid) result = Math.max(result, liquidThreat(stack.liquid));
+                for (ItemStack stack : recipe.recipe.inputItem) {
+                    result = Math.max(result, itemThreat(stack.item, depth(depths, stack.item)));
+                }
+                for (LiquidStack stack : recipe.recipe.inputLiquid) {
+                    result = Math.max(result, liquidThreat(depth(depths, stack.liquid)));
+                }
             }
         }
         return result;
     }
 
-    private static int itemThreat(Item item) {
-        int result = 0;
-        if (ThreatLevel.threatMap != null) {
-            for (IntMap.Entry<Seq<Item>> entry : ThreatLevel.threatMap) {
-                if (entry.value.contains(item)) result = Math.max(result, entry.key);
-            }
-        }
-        int depth = itemDepth(item, NHTechTree.itemProductionTree, 0);
-        return Math.max(result, depth < 0 ? 0 : depth);
+    private static int itemThreat(Item item, int depth) {
+        return Math.max(ThreatLevel.getItemThreat(item), Math.max(0, depth));
     }
 
-    private static int itemDepth(Item item, Seq<NHTechTree.ProductionNode> roots, int depth) {
-        for (NHTechTree.ProductionNode node : roots) {
-            if (node.content == item) return depth;
-            int child = itemDepth(item, node.children, depth + 1);
-            if (child >= 0) return child;
-        }
-        return -1;
+    private static int liquidThreat(int depth) {
+        return Math.max(0, depth) + 1;
     }
 
-    private static int liquidThreat(Liquid liquid) {
-        int depth = liquidDepth(liquid, NHTechTree.liquidProductionTree, 0);
-        return depth < 0 ? 0 : depth + 1;
-    }
-
-    private static int liquidDepth(Liquid liquid, Seq<NHTechTree.ProductionNode> roots, int depth) {
-        for (NHTechTree.ProductionNode node : roots) {
-            if (node.content == liquid) return depth;
-            int child = liquidDepth(liquid, node.children, depth + 1);
-            if (child >= 0) return child;
-        }
-        return -1;
+    private static int depth(ObjectMap<UnlockableContent, Integer> depths, UnlockableContent content) {
+        return depths.get(content, 0);
     }
 
     public static final class Model {
@@ -446,12 +418,18 @@ public final class NHResearchTreeModel {
         public final String category;
         public final String title;
         public final String asset;
+        public final int order;
 
         private Group(String key, String category, String title, String asset) {
+            this(key, category, title, asset, 1000);
+        }
+
+        private Group(String key, String category, String title, String asset, int order) {
             this.key = key;
             this.category = category;
             this.title = title;
             this.asset = asset;
+            this.order = order;
         }
     }
 }

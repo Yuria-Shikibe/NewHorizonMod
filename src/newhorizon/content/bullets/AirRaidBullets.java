@@ -2,39 +2,24 @@ package newhorizon.content.bullets;
 
 
 import arc.graphics.Color;
-import arc.graphics.g2d.Draw;
 import arc.math.Interp;
 import arc.math.Mathf;
 import arc.util.Tmp;
 import mindustry.content.Fx;
-import mindustry.entities.*;
 import mindustry.entities.abilities.MoveEffectAbility;
-import mindustry.entities.bullet.*;
-import mindustry.entities.effect.MultiEffect;
-import mindustry.gen.*;
+import mindustry.entities.bullet.BulletType;
+import mindustry.entities.bullet.ExplosionBulletType;
+import mindustry.gen.Sounds;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.graphics.Pal;
 import mindustry.type.UnitType;
 import mindustry.type.Weapon;
-import newhorizon.expand.bullets.behavior.basic.*;
-import newhorizon.expand.bullets.behavior.laser.*;
-import newhorizon.expand.bullets.behavior.point.*;
-import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.content.*;
 import newhorizon.expand.bullets.config.*;
-import newhorizon.expand.bullets.drawer.*;
-import newhorizon.expand.bullets.trail.*;
-import newhorizon.expand.bullets.type.*;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.expand.units.AdaptedMissileUnitType;
 import newhorizon.util.graphic.OptionalMultiEffect;
-import newhorizon.content.NHBullets;
-import newhorizon.content.NHColor;
-import newhorizon.content.FxBuilder;
-import newhorizon.content.FxPresets;
-import newhorizon.content.NHStatusEffects;
-
-import static arc.graphics.g2d.Draw.color;
-import static arc.graphics.g2d.Lines.*;
 
 public class AirRaidBullets {
     public static UnitType endOfEra_airRaidMissile;
@@ -46,13 +31,13 @@ public class AirRaidBullets {
             behavior(
                     new TrailConfig() {{
                         trailLength = 14;
-                        trailColor = NHColor.darkEnrColor;
+                        trailColor = NHColor.darkEnergy;
                         trailChance = 0.075f;
                         trailEffect = FxPresets.polyTrail;
                         trailParam = 6;
                     }},
                     new DrawConfig() {{
-                        backColor = NHColor.darkEnrColor;
+                        backColor = NHColor.darkEnergy;
                         frontColor = Color.white;
                         width = 20f;
                         height = 66f;
@@ -60,12 +45,12 @@ public class AirRaidBullets {
                         shrinkY = 0f;
                         sprite = NHBullets.STRIKE;
                     }},
-                    new LightRenderConfig() {{
+                    new LightConfig() {{
                         drawSize = 120f;
-                        lightColor = NHColor.darkEnrColor;
+                        lightColor = NHColor.darkEnergy;
                     }},
                     new LightningConfig() {{
-                        lightningColor = NHColor.darkEnrColor;
+                        lightningColor = NHColor.darkEnergy;
                         lightning = 3;
                         lightningCone = 360;
                         lightningLengthRand = 20;
@@ -93,12 +78,12 @@ public class AirRaidBullets {
                     new EffectConfig() {{
                         hitEffect = new OptionalMultiEffect(
                                 FxPresets.largeDarkEnergyHit,
-                                FxBuilder.square(NHColor.darkEnrColor, 100f, 3, 80f, 8f),
+                                FxBuilder.square(NHColor.darkEnergy, 100f, 3, 80f, 8f),
                                 FxPresets.largeDarkEnergyHitCircle
                         );
-                        despawnEffect = FxBuilder.instHit(NHColor.darkEnrColor, 4, 180f);
-                        shootEffect = FxBuilder.instShoot(NHColor.darkEnrColor, Color.white);
-                        smokeEffect = FxBuilder.square(NHColor.darkEnrColor, 50f, 3, 80f, 5f);
+                        despawnEffect = FxBuilder.instHit(NHColor.darkEnergy, 4, 180f);
+                        shootEffect = FxBuilder.instShoot(NHColor.darkEnergy, Color.white);
+                        smokeEffect = FxBuilder.square(NHColor.darkEnergy, 50f, 3, 80f, 5f);
                     }}
             );
         }};
@@ -123,7 +108,7 @@ public class AirRaidBullets {
             lowAltitude = true;
             engineSize = 2.75f;
             engineOffset = 23f;
-            engineColor = trailColor = NHColor.darkEnrColor;
+            engineColor = trailColor = NHColor.darkEnergy;
             engineLayer = Layer.effect;
             trailLength = 45;
             deathExplosionEffect = Fx.none;
@@ -133,7 +118,7 @@ public class AirRaidBullets {
                 effect = FxPresets.hugeSmoke;
                 rotation = 180f;
                 y = -22f;
-                color = Color.grays(0.6f).lerp(NHColor.darkEnrColor, 0.5f).a(0.9f);
+                color = Color.grays(0.6f).lerp(NHColor.darkEnergy, 0.5f).a(0.9f);
                 interval = 5f;
             }});
 
@@ -150,7 +135,7 @@ public class AirRaidBullets {
                 shake = 12;
 
                 bullet = new ExplosionBulletType(4200, 150f) {{
-                    trailColor = lightColor = lightningColor = hitColor = NHColor.darkEnrColor;
+                    trailColor = lightColor = lightningColor = hitColor = NHColor.darkEnergy;
 
                     suppressionRange = 600f;
                     suppressionDuration = 600f;
@@ -171,7 +156,7 @@ public class AirRaidBullets {
 
                     shootEffect = new OptionalMultiEffect(
                             FxPresets.largeDarkEnergyHit,
-                            FxBuilder.blast(NHColor.darkEnrColor, 140f),
+                            FxBuilder.blast(NHColor.darkEnergy, 140f),
                             FxPresets.largeDarkEnergyHitCircle,
                             FxBuilder.subEffect(150, splashDamageRadius * 0.66f, 13, 34f, Interp.pow2Out, (i, x, y, rot, fin) -> {
                                 float fout = Interp.pow2Out.apply(1 - fin);

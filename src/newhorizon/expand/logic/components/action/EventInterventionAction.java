@@ -17,17 +17,11 @@ import mindustry.type.StatusEffect;
 import mindustry.type.UnitType;
 import mindustry.ui.Styles;
 import mindustry.world.Tile;
-import newhorizon.content.NHContent;
 import newhorizon.content.FxPresets;
+import newhorizon.content.NHContent;
 import newhorizon.content.NHSounds;
 import newhorizon.expand.entities.Spawner;
-import newhorizon.expand.game.DefaultIntervention;
-import newhorizon.expand.game.DefaultSpecialEvent;
-import newhorizon.expand.game.InterventionState;
-import newhorizon.expand.game.InterventionSync;
-import newhorizon.expand.game.NHDifficulty;
-import newhorizon.expand.game.RaidLogic;
-import newhorizon.expand.game.SpecialEvent;
+import newhorizon.expand.game.*;
 import newhorizon.expand.logic.ParseUtil;
 import newhorizon.expand.logic.components.Action;
 import newhorizon.expand.logic.components.ui.HudMarker;
@@ -36,10 +30,7 @@ import newhorizon.expand.net.NHCall;
 import newhorizon.util.func.NHFunc;
 import newhorizon.util.ui.NHUIFunc;
 
-import static mindustry.Vars.headless;
-import static mindustry.Vars.net;
-import static mindustry.Vars.state;
-import static mindustry.Vars.tilesize;
+import static mindustry.Vars.*;
 import static newhorizon.util.ui.TableFunc.OFFSET;
 
 public class EventInterventionAction extends Action {
@@ -194,7 +185,7 @@ public class EventInterventionAction extends Action {
             return;
         }
         // World processors also run on remote clients. CSS-created interventions must not
-        // present locally there — the server alert packet owns client UI (seeds would differ).
+        // present locally there - the server alert packet owns client UI (seeds would differ).
         if (RaidLogic.isRemoteClient() && !presentationOnly) {
             presentationSuppressed = true;
             lifeTimer = duration;

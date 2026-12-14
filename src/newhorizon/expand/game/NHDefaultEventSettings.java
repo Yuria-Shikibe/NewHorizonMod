@@ -42,7 +42,7 @@ public final class NHDefaultEventSettings {
 
     public static boolean enabledByDefault(Planet planet) {
         if (planet == Planets.serpulo || planet == Planets.erekir) return false;
-        if (planet == NHPlanets.midantha || planet == NHPlanets.ringWorld) return true;
+        if (planet == NHPlanets.midantha) return true;
         return true;
     }
 
