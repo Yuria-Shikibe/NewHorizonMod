@@ -14,34 +14,34 @@ import newhorizon.content.NHSounds;
 import newhorizon.content.NHStatusEffects;
 import newhorizon.expand.ability.passive.AccumulateAccelerate;
 import newhorizon.expand.bullets.behavior.common.TileDebuffBehavior;
-import newhorizon.expand.bullets.type.NHRailBulletType;
+import newhorizon.expand.bullets.behavior.laser.RailBehavior;
+import newhorizon.expand.bullets.type.NHLaserBulletType;
 import newhorizon.expand.units.ai.SniperAI;
 import newhorizon.expand.units.unitType.NHUnitType;
 
 public class Destruction extends NHUnitType {
-    public BulletType gauss = new NHRailBulletType() {
-        {
-            length = 360f;
-            damage = 300f;
+    public BulletType gauss = new NHLaserBulletType() {{
+        behavior(
+                new RailBehavior() {{
+                    endEffect = FxPresets.triEnd;
+                    lineEffect = FxBuilder.triLine(40, 2f, 1200f);
+                }},
+                new TileDebuffBehavior(0.25f, 180f)
+        );
 
-            hitColor = Pal.techBlue;
-            hitEffect = endEffect = Fx.hitBulletColor;
-            pierceDamageFactor = 0.4f;
+        length = 360f;
+        damage = 300f;
 
-            status = NHStatusEffects.emp1;
-            statusDuration = 180f;
+        hitColor = Pal.techBlue;
+        hitEffect = Fx.hitBulletColor;
+        pierceDamageFactor = 0.4f;
 
-            smokeEffect = Fx.colorSpark;
+        status = NHStatusEffects.emp1;
+        statusDuration = 180f;
 
-            endEffect = FxPresets.triEnd;
-
-            shootEffect = FxPresets.triShoot;
-
-            lineEffect = FxBuilder.triLine(40, 2f, 1200f);
-
-            behavior(new TileDebuffBehavior(0.25f, 180f));
-        }
-    };
+        smokeEffect = Fx.colorSpark;
+        shootEffect = FxPresets.triShoot;
+    }};
 
     public Destruction() {
         super("destruction");

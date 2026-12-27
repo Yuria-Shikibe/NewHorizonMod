@@ -172,6 +172,11 @@ public final class CompositeBulletBehavior implements BulletBehavior {
     }
 
     @Override
+    public void hit(BulletType type, Bullet b, float x, float y, boolean createFrags) {
+        for (BulletBehavior behavior : behaviors) behavior.hit(type, b, x, y, createFrags);
+    }
+
+    @Override
     public void hitTile(BulletType type, Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
         for (BulletBehavior behavior : behaviors) behavior.hitTile(type, b, build, x, y, initialHealth, direct);
     }
@@ -193,6 +198,30 @@ public final class CompositeBulletBehavior implements BulletBehavior {
     public boolean createSplash(BulletType type, Bullet b, float x, float y) {
         for (BulletBehavior behavior : behaviors) {
             if (behavior.createSplash(type, b, x, y)) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean replaceTestCollision() {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.replaceTestCollision()) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean testCollision(BulletType type, Bullet bullet, Building tile) {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.replaceTestCollision()) return behavior.testCollision(type, bullet, tile);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean handlePierce(BulletType type, Bullet b, float initialHealth, float x, float y) {
+        for (BulletBehavior behavior : behaviors) {
+            if (behavior.handlePierce(type, b, initialHealth, x, y)) return true;
         }
         return false;
     }

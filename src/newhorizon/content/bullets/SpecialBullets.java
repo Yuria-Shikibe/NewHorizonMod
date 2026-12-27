@@ -8,7 +8,7 @@ import newhorizon.content.FxPresets;
 import newhorizon.content.NHColor;
 import newhorizon.expand.bullets.behavior.common.FireSprayBehavior;
 import newhorizon.expand.bullets.drawer.FireSquareDrawer;
-import newhorizon.expand.bullets.type.NHFireBulletType;
+import newhorizon.expand.bullets.type.NHBasicBulletType;
 
 public class SpecialBullets {
     public static BulletType lightningAir, ultFireball;
@@ -25,19 +25,18 @@ public class SpecialBullets {
             lightColor = Color.white;
         }};
 
-        ultFireball = new NHFireBulletType(1f, 10) {
-            {
-                colorFrom = NHColor.lightSkyFront;
-                colorMid = NHColor.lightSkyBack;
+        ultFireball = new NHBasicBulletType(1f, 10f) {{
+            behavior(
+                    new FireSprayBehavior() {{
+                        colorFrom = NHColor.lightSkyFront;
+                        colorMid = NHColor.lightSkyBack;
+                        radius = 4f;
+                    }},
+                    new FireSquareDrawer()
+            );
 
-                lifetime = 12f;
-                radius = 4f;
-
-                trailEffect = FxPresets.ultFireBurn;
-
-                behavior(new FireSprayBehavior());
-                behavior(new FireSquareDrawer());
-            }
-        };
+            lifetime = 12f;
+            trailEffect = FxPresets.ultFireBurn;
+        }};
     }
 }

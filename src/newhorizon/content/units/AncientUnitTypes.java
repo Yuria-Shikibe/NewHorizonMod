@@ -50,11 +50,12 @@ import newhorizon.content.weapons.special.LymphWeapon;
 import newhorizon.content.weapons.special.PesterPointDefenseWeapon;
 import newhorizon.expand.block.turrets.AdaptedShootHelix;
 import newhorizon.expand.bullets.behavior.common.*;
+import newhorizon.expand.bullets.behavior.laser.RailBehavior;
 import newhorizon.expand.bullets.drawer.ContinuousLaserDrawer;
 import newhorizon.expand.bullets.type.DelayedPointBulletType;
 import newhorizon.expand.bullets.type.NHBasicBulletType;
 import newhorizon.expand.bullets.type.NHContinuousLaserBulletType;
-import newhorizon.expand.bullets.type.NHRailBulletType;
+import newhorizon.expand.bullets.type.NHLaserBulletType;
 import newhorizon.expand.units.AncientEngine;
 import newhorizon.expand.units.ablility.AdaptedHealAbility;
 import newhorizon.expand.units.ablility.ShockWaveAbility;
@@ -215,32 +216,30 @@ public class AncientUnitTypes {
                                 layer = groundLayer + 0.01f;
                             }});
                     bullet =
-                            new NHRailBulletType() {
-                                {
-                                    length = 200f;
-                                    damage = 75f;
+                            new NHLaserBulletType() {{
+                                behavior(
+                                        new RailBehavior() {{
+                                            endEffect = FxPresets.triEnd;
+                                            lineEffect = FxBuilder.triLine(40, 2f, 600f);
+                                        }},
+                                        new TileDebuffBehavior(0.25f, 240f)
+                                );
 
-                                    hitColor = NHColor.ancient;
-                                    hitEffect = endEffect = FxPresets.emped;
-                                    // pierceDamageFactor = 0.4f;
-                                    pierceCap = 3;
-                                    pierce = true;
-                                    pierceBuilding = true;
+                                length = 200f;
+                                damage = 75f;
 
-                                    status = NHStatusEffects.emp1;
-                                    statusDuration = 60f;
+                                hitColor = NHColor.ancient;
+                                hitEffect = FxPresets.emped;
+                                pierceCap = 3;
+                                pierce = true;
+                                pierceBuilding = true;
 
-                                    smokeEffect = Fx.colorSpark;
+                                status = NHStatusEffects.emp1;
+                                statusDuration = 60f;
 
-                                    endEffect = FxPresets.triEnd;
-
-                                    shootEffect = FxPresets.triShoot;
-
-                                    lineEffect = FxBuilder.triLine(40, 2f, 600f);
-
-                                    behavior(new TileDebuffBehavior(0.25f, 240f));
-                                }
-                            };
+                                smokeEffect = Fx.colorSpark;
+                                shootEffect = FxPresets.triShoot;
+                            }};
                 }});
 
             }
@@ -414,29 +413,28 @@ public class AncientUnitTypes {
                         xRand = 1f;
 
                         reload = 390;
-                        bullet = new NHRailBulletType() {
-                            {
-                                length = 320f;
-                                damage = 160f;
+                        bullet = new NHLaserBulletType() {{
+                            behavior(
+                                    new RailBehavior() {{
+                                        endEffect = FxPresets.triEnd;
+                                        lineEffect = FxBuilder.triLine(7, 1f, 0f);
+                                    }},
+                                    new TileDebuffBehavior(0.25f, 180f)
+                            );
 
-                                hitColor = NHColor.ancientLightMid;
-                                hitEffect = endEffect = Fx.hitBulletColor;
-                                pierceDamageFactor = 0.4f;
+                            length = 320f;
+                            damage = 160f;
 
-                                status = NHStatusEffects.emp1;
-                                statusDuration = 180f;
+                            hitColor = NHColor.ancientLightMid;
+                            hitEffect = Fx.hitBulletColor;
+                            pierceDamageFactor = 0.4f;
 
-                                smokeEffect = Fx.colorSpark;
+                            status = NHStatusEffects.emp1;
+                            statusDuration = 180f;
 
-                                endEffect = FxPresets.triEnd;
-
-                                shootEffect = FxPresets.triShoot;
-
-                                lineEffect = FxBuilder.triLine(7, 1f, 0f);
-
-                                behavior(new TileDebuffBehavior(0.25f, 180f));
-                            }
-                        };
+                            smokeEffect = Fx.colorSpark;
+                            shootEffect = FxPresets.triShoot;
+                        }};
                     }
 
                     @Override

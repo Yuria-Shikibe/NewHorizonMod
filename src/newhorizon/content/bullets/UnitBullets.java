@@ -27,7 +27,6 @@ import newhorizon.expand.bullets.drawer.BlackHoleTargetDrawer;
 import newhorizon.expand.bullets.drawer.GuardianOrbDrawer;
 import newhorizon.expand.bullets.trail.VanillaTrailType;
 import newhorizon.expand.bullets.type.NHBasicBulletType;
-import newhorizon.expand.bullets.type.NHEmpBulletType;
 import newhorizon.expand.bullets.type.NHLaserBulletType;
 import newhorizon.expand.units.unitEntity.PesterEntity;
 import newhorizon.util.func.NHInterp;
@@ -640,58 +639,61 @@ public class UnitBullets {
             }
         };
 
-        saviour_emp = new NHEmpBulletType() {
-            {
-                float rad = 100f;
+        saviour_emp = new NHBasicBulletType() {{
+            float rad = 100f;
 
-                rangeOverride = 400f;
-                scaleLife = true;
-                lightOpacity = 0.7f;
-                healPercent = 20f;
-                timeIncrease = 3f;
-                timeDuration = 60f * 20f;
-                powerDamageScl = 3f;
-                damage = 100;
-                hitColor = lightColor = Pal.heal;
-                lightRadius = 70f;
-                shootEffect = Fx.hitEmpSpark;
-                smokeEffect = Fx.healWave;
-                lifetime = 60f;
-                lightningColor = backColor = Pal.heal;
-                frontColor = Color.white;
+            rangeOverride = 400f;
+            scaleLife = true;
+            lightOpacity = 0.7f;
+            healPercent = 20f;
+            damage = 100;
+            hitColor = lightColor = Pal.heal;
+            lightRadius = 70f;
+            shootEffect = Fx.hitEmpSpark;
+            smokeEffect = Fx.healWave;
+            lifetime = 60f;
+            lightningColor = backColor = Pal.heal;
+            frontColor = Color.white;
 
-                lightning = 3;
-                lightningDamage = damage;
-                lightningLength = 7;
-                lightningLengthRand = 16;
+            lightning = 3;
+            lightningDamage = damage;
+            lightningLength = 7;
+            lightningLengthRand = 16;
 
-                width = 16f;
-                height = 35f;
-                speed = 8f;
-                trailLength = 20;
-                trailWidth = 2.7f;
-                trailColor = Pal.heal;
-                trailInterval = 3f;
-                splashDamage = damage * 0.75f;
-                splashDamageRadius = rad;
-                hitShake = 4f;
-                trailRotation = true;
-                status = StatusEffects.electrified;
-                hitSound = Sounds.beamPlasma;
+            width = 16f;
+            height = 35f;
+            speed = 8f;
+            trailLength = 20;
+            trailWidth = 2.7f;
+            trailColor = Pal.heal;
+            trailInterval = 3f;
+            splashDamage = damage * 0.75f;
+            splashDamageRadius = rad;
+            hitShake = 4f;
+            trailRotation = true;
+            status = StatusEffects.electrified;
+            hitSound = Sounds.beamPlasma;
 
-                trailEffect = new Effect(16f, e -> {
-                    color(Pal.heal);
-                    for (int s : Mathf.signs) {
-                        DrawFunc.tri(e.x, e.y, 4f, 30f * Mathf.curve(e.fin(), 0, 0.1f) * e.fout(0.9f), e.rotation + 135f * s);
-                    }
-                });
+            trailEffect = new Effect(16f, e -> {
+                color(Pal.heal);
+                for (int s : Mathf.signs) {
+                    DrawFunc.tri(e.x, e.y, 4f, 30f * Mathf.curve(e.fin(), 0, 0.1f) * e.fout(0.9f), e.rotation + 135f * s);
+                }
+            });
 
-                hitEffect = new OptionalMultiEffect(FxBuilder.blast(backColor, rad), FxBuilder.hitSpark(backColor, 120f, 40, rad * 1.7f, 2.5f, 12f));
-                despawnEffect = FxBuilder.crossBlast(backColor, rad * 1.8f, 45);
+            hitEffect = new OptionalMultiEffect(FxBuilder.blast(backColor, rad), FxBuilder.hitSpark(backColor, 120f, 40, rad * 1.7f, 2.5f, 12f));
+            despawnEffect = FxBuilder.crossBlast(backColor, rad * 1.8f, 45);
 
-                behavior(new ExtinguishOnHitBehavior(rad, 3000f));
-            }
-        };
+            behavior(
+                    new EmpBehavior() {{
+                        radius = rad;
+                        timeIncrease = 3f;
+                        timeDuration = 60f * 20f;
+                        powerDamageScl = 3f;
+                    }},
+                    new ExtinguishOnHitBehavior(rad, 3000f)
+            );
+        }};
 
         sin_annMissile = new NHBasicBulletType(5.6f, 80f, NHBullets.STRIKE) {{
             behavior(

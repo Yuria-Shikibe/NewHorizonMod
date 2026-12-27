@@ -120,6 +120,10 @@ public final class BehaviorForwarder {
         behavior.hit(type, b, x, y);
     }
 
+    public void hit(BulletType type, Bullet b, float x, float y, boolean createFrags) {
+        behavior.hit(type, b, x, y, createFrags);
+    }
+
     public void hitTile(BulletType type, Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
         behavior.hitTile(type, b, build, x, y, initialHealth, direct);
     }
@@ -134,6 +138,18 @@ public final class BehaviorForwarder {
 
     public boolean createSplash(BulletType type, Bullet b, float x, float y) {
         return behavior.createSplash(type, b, x, y);
+    }
+
+    public boolean replaceTestCollision() {
+        return behavior.replaceTestCollision();
+    }
+
+    public boolean testCollision(BulletType type, Bullet bullet, Building tile) {
+        return behavior.testCollision(type, bullet, tile);
+    }
+
+    public boolean handlePierce(BulletType type, Bullet b, float initialHealth, float x, float y) {
+        return behavior.handlePierce(type, b, initialHealth, x, y);
     }
 
     public void despawned(BulletType type, Bullet b) {

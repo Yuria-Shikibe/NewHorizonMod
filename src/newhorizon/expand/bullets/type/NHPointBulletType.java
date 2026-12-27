@@ -94,8 +94,26 @@ public class NHPointBulletType extends PointLaserBulletType implements BehaviorH
 
     @Override
     public void hit(Bullet b, float x, float y) {
-        if (!forwarder.preHit(this, b, x, y)) super.hit(b, x, y);
-        forwarder.hit(this, b, x, y);
+        hit(b, x, y, true);
+    }
+
+    @Override
+    public void hit(Bullet b, float x, float y, boolean createFrags) {
+        if (!forwarder.preHit(this, b, x, y)) super.hit(b, x, y, createFrags);
+        forwarder.hit(this, b, x, y, createFrags);
+    }
+
+    @Override
+    public void handlePierce(Bullet b, float initialHealth, float x, float y) {
+        if (!forwarder.handlePierce(this, b, initialHealth, x, y)) {
+            super.handlePierce(b, initialHealth, x, y);
+        }
+    }
+
+    @Override
+    public boolean testCollision(Bullet bullet, Building tile) {
+        if (forwarder.replaceTestCollision()) return forwarder.testCollision(this, bullet, tile);
+        return super.testCollision(bullet, tile);
     }
 
     @Override

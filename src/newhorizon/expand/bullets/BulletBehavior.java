@@ -92,6 +92,10 @@ public interface BulletBehavior {
     default void hit(BulletType type, Bullet b, float x, float y) {
     }
 
+    default void hit(BulletType type, Bullet b, float x, float y, boolean createFrags) {
+        hit(type, b, x, y);
+    }
+
     default void hitTile(BulletType type, Bullet b, Building build, float x, float y, float initialHealth, boolean direct) {
     }
 
@@ -103,6 +107,18 @@ public interface BulletBehavior {
     }
 
     default boolean createSplash(BulletType type, Bullet b, float x, float y) {
+        return false;
+    }
+
+    default boolean replaceTestCollision() {
+        return false;
+    }
+
+    default boolean testCollision(BulletType type, Bullet bullet, Building tile) {
+        return true;
+    }
+
+    default boolean handlePierce(BulletType type, Bullet b, float initialHealth, float x, float y) {
         return false;
     }
 
