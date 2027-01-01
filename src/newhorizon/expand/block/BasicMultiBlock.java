@@ -2,7 +2,6 @@ package newhorizon.expand.block;
 
 import arc.graphics.g2d.Draw;
 import arc.graphics.g2d.Fill;
-import arc.math.Mathf;
 import arc.math.geom.Point2;
 import arc.math.geom.Vec2;
 import arc.struct.IntSeq;
@@ -31,13 +30,13 @@ import static mindustry.Vars.*;
 public abstract class BasicMultiBlock extends Block implements MultiBlock {
     public final int checkTimer = timers++;
     public IntSeq links = new IntSeq();
-    public int[] liquidOutputDirections = {-1};
     public boolean canMirror = true;
     public int[] rotations = {0, 1, 2, 3, 0, 1, 2, 3};
     public LinkBlock link;
 
     public BasicMultiBlock(String name) {
         super(name);
+        MultiBlockHealEffect.install();
         link = new LinkBlock(name + "-link-entity");
     }
 
@@ -65,6 +64,15 @@ public abstract class BasicMultiBlock extends Block implements MultiBlock {
             health = (int) (scaledHealth * count);
             if (armor == 0) armor = count;
         }
+
+        float maxExtent = size / 2f;
+        for (int i = 0; i < linkSize(); i++) {
+            Point2 p = getLink(i);
+            maxExtent = Math.max(maxExtent, Math.abs(p.x) + 0.5f);
+            maxExtent = Math.max(maxExtent, Math.abs(p.y) + 0.5f);
+        }
+        clipSize = Math.max(clipSize, maxExtent * 2f * tilesize);
+        lightClipSize = Math.max(lightClipSize, clipSize);
 
         link.liquidCapacity = liquidCapacity;
         link.outputsLiquid = outputsLiquid;
@@ -113,7 +121,6 @@ public abstract class BasicMultiBlock extends Block implements MultiBlock {
         public Seq<Building[]> linkProximityMap;
         public Tile teamPos, statusPos;
         public int dumpIndex = 0;
-        public float[] linkHeat = new float[4];
 
         @Override
         public void created() {
@@ -140,7 +147,6 @@ public abstract class BasicMultiBlock extends Block implements MultiBlock {
                 linkCreated = true;
                 updateLinkProximity();
             }
-            //period check to avoid invalid link entity, todo need improvement
             if (timer(checkTimer, 60)) {
                 boolean linkValid = true;
                 for (Tile t : getLinkTiles(tile, size, rotation)) {
@@ -161,7 +167,6 @@ public abstract class BasicMultiBlock extends Block implements MultiBlock {
             if(linkProximityMap == null) linkProximityMap = new Seq<>();
             if (linkEntities != null) {
                 linkProximityMap.clear();
-                //add link entity's proximity
                 for (Building link : linkEntities) {
                     for (Building linkProx : link.proximity) {
                         if (linkProx != this && !linkEntities.contains(linkProx)) {
@@ -172,7 +177,6 @@ public abstract class BasicMultiBlock extends Block implements MultiBlock {
                     }
                 }
 
-                //add self entity's proximity
                 for (Building prox : proximity) {
                     if (!linkEntities.contains(prox)) {
                         if (checkValidPair(prox, this)) {
@@ -181,24 +185,6 @@ public abstract class BasicMultiBlock extends Block implements MultiBlock {
                     }
                 }
             }
-        }
-
-        @Override
-        public float calculateHeat(float[] sideHeat) {
-            float total = super.calculateHeat(sideHeat);
-            if (linkEntities == null) return total;
-
-            if (linkHeat.length != sideHeat.length) linkHeat = new float[sideHeat.length];
-            for (Building link : linkEntities) {
-                if (link == null || !link.isValid()) continue;
-
-                float linkTotal = link.calculateHeat(linkHeat);
-                total += linkTotal;
-                for (int i = 0; i < sideHeat.length; i++) {
-                    sideHeat[i] += linkHeat[i];
-                }
-            }
-            return total;
         }
 
         public boolean checkValidPair(Building target, Building source) {
@@ -277,19 +263,13 @@ public abstract class BasicMultiBlock extends Block implements MultiBlock {
                 Building[] pair = linkProximityMap.get(idx);
                 Building target = pair[0];
                 Building source = pair[1];
-                if (outputDir != -1 && Mathf.mod(relativeTo(target) - rotation, 4) != outputDir) continue;
+                if (outputDir != -1 && (outputDir + rotation) % 4 != relativeTo(target)) continue;
                 target = target.getLiquidDestination(source, liquid);
                 if (target != null && target.block.hasLiquids && canDumpLiquid(target, liquid) && target.liquids != null) {
                     float ofract = target.liquids.get(liquid) / target.block.liquidCapacity;
                     float fract = liquids.get(liquid) / block.liquidCapacity;
-                    if (ofract < fract) {
-                        float amount = (fract - ofract) * block.liquidCapacity / scaling;
-                        float flow = Math.min(target.block.liquidCapacity - target.liquids.get(liquid), amount);
-                        if (target.acceptLiquid(source, liquid)) {
-                            target.handleLiquid(source, liquid, flow);
-                            liquids.remove(liquid, flow);
-                        }
-                    }
+                    if (ofract < fract)
+                        transferLiquid(target, (fract - ofract) * block.liquidCapacity / scaling, liquid);
                 }
             }
         }
@@ -304,7 +284,7 @@ public abstract class BasicMultiBlock extends Block implements MultiBlock {
                 Building target = pair[0];
                 Building source = pair[1];
                 if (todump != null && getPayloads().get(todump.content()) > 0 && target.acceptPayload(source, todump)) {
-                    target.handlePayload(source, todump);
+                    target.handlePayload(this, todump);
                     getPayloads().remove(todump.content(), 1);
                     if (target instanceof PayloadConveyor.PayloadConveyorBuild) {
                         Fx.payloadDeposit.at(x, y, this.angleTo(target), new UnitAssembler.YeetData(new Vec2(target.x, target.y), todump.content()));
